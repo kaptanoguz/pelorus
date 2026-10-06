@@ -1,4 +1,4 @@
-# Claude Pelorus
+# Pelorus
 
 Offline deck log for commercial ships. Drafted on the bridge, signed by the officer, synced to the office when the link returns.
 
@@ -17,7 +17,3 @@ A voice note or an NMEA sentence can open a draft. It is not the official record
 ## Status
 
 Private repository. Product code is not licensed for reuse.
-
-## Contact
-
-hello@example.com
