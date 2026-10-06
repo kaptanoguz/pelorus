@@ -153,6 +153,121 @@
   @media (max-width: 900px) { .audit .grid { grid-template-columns: 1fr; gap: 36px; } }
   @media (max-width: 520px) { .checks li { grid-template-columns: 1fr; gap: 2px; } .chain .row { grid-template-columns: 1fr; gap: 2px; } }
 
+  /* Problem */
+  .cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 40px; border-top: 1px solid var(--line-2); }
+  .cols3 > div { padding: 24px 28px 4px 0; }
+  .cols3 > div + div { padding-left: 28px; border-left: 1px solid var(--line); }
+  .cols3 .num { font: 500 12px var(--mono); color: var(--amber); display: block; margin-bottom: 10px; }
+  .cols3 p { color: var(--muted); margin-top: 8px; }
+  @media (max-width: 820px) {
+    .cols3 { grid-template-columns: 1fr; }
+    .cols3 > div, .cols3 > div + div { padding: 22px 0; border-left: 0; border-bottom: 1px solid var(--line); }
+  }
+
+  /* Product */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 40px; }
+  .card { border: 1px solid var(--line-2); background: var(--night-2); border-radius: 3px; padding: 28px; }
+  .card .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 6px; }
+  .card h3 { font-family: var(--serif); font-weight: 400; font-size: 22px; }
+  .list { list-style: none; padding: 0; margin: 0; }
+  .list li { padding: 11px 0; border-bottom: 1px solid var(--line); color: var(--muted); }
+  .list li:last-child { border-bottom: 0; }
+  .list li b { color: var(--text); font-weight: 500; }
+  .card .not { margin-top: 14px; font: 400 12px var(--mono); color: var(--faint); }
+  @media (max-width: 820px) { .split { grid-template-columns: 1fr; } }
+
+  /* Differences */
+  .diff { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-top: 40px; border-top: 1px solid var(--line-2); border-left: 1px solid var(--line); }
+  .diff > div { min-width: 0; padding: 28px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .diff .num { font: 500 12px var(--mono); color: var(--amber); }
+  .diff h3 { margin: 10px 0 8px; }
+  .diff p { color: var(--muted); }
+  .diff .eg { margin-top: 16px; font: 400 12px/1.6 var(--mono); color: var(--muted); background: var(--night-2); border: 1px solid var(--line); padding: 10px 12px; border-radius: 2px; overflow-x: auto; white-space: pre; }
+  .diff .eg em { font-style: normal; color: var(--amber); }
+  @media (max-width: 820px) { .diff { grid-template-columns: 1fr; } .diff > div { padding: 24px 20px; } }
+
+  /* Books */
+  .books { width: 100%; border-collapse: collapse; margin-top: 40px; }
+  .books th, .books td { text-align: left; padding: 14px 16px 14px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .books th { font: 400 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--faint); border-bottom-color: var(--line-2); }
+  .books td:first-child { font-weight: 500; white-space: nowrap; }
+  .books td.desc { color: var(--muted); }
+  .books td:last-child { text-align: right; padding-right: 0; white-space: nowrap; }
+  .books tr.first td:first-child { color: var(--amber); }
+  @media (max-width: 680px) {
+    .books thead { display: none; }
+    .books tr { display: grid; grid-template-columns: 1fr auto; padding: 14px 0; border-bottom: 1px solid var(--line); }
+    .books td { border: 0; padding: 0; }
+    .books td.desc { grid-column: 1 / -1; order: 3; margin-top: 4px; }
+    .books td:first-child { white-space: normal; }
+  }
+
+  /* Sync */
+  .grid > * { min-width: 0; }
+  .sync .grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 56px; margin-top: 40px; align-items: start; }
+  .timeline { font: 400 12.5px/1.5 var(--mono); }
+  .timeline .row { display: grid; grid-template-columns: 64px 1fr; gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .timeline .row:last-child { border-bottom: 0; }
+  .timeline .t { color: var(--faint); }
+  .timeline .e { color: var(--text); }
+  .timeline .e small { display: block; color: var(--muted); font-size: 11.5px; }
+  .timeline .win { color: var(--amber); }
+  .rules { list-style: none; padding: 0; margin: 0; counter-reset: r; }
+  .rules li { counter-increment: r; display: grid; grid-template-columns: 36px 1fr; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .rules li:first-child { border-top: 1px solid var(--line); }
+  .rules li::before { content: counter(r, decimal-leading-zero); font: 500 12px/1.9 var(--mono); color: var(--amber); }
+  .rules li p { color: var(--muted); margin-top: 2px; }
+  @media (max-width: 900px) { .sync .grid { grid-template-columns: 1fr; gap: 36px; } }
+
+  /* Roadmap */
+  .principle {
+    margin-top: 32px; padding: 18px 20px; border: 1px solid var(--line-2); border-left: 2px solid var(--amber);
+    background: var(--night-2); max-width: 760px;
+  }
+  .principle p + p { margin-top: 8px; color: var(--muted); }
+  .steps { list-style: none; padding: 0; margin: 40px 0 0; display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line-2); }
+  .steps li { padding: 20px 20px 8px 0; position: relative; }
+  .steps li + li { padding-left: 20px; border-left: 1px solid var(--line); }
+  .steps .when { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+  .steps li.now .when { color: var(--amber); }
+  .steps h3 { margin: 8px 0 6px; font-size: 15px; }
+  .steps p { color: var(--muted); font-size: 14px; }
+  .peers { margin-top: 36px; color: var(--muted); max-width: 72ch; font-size: 15px; }
+  .peers b { color: var(--text); font-weight: 500; }
+  @media (max-width: 980px) {
+    .steps { grid-template-columns: 1fr; }
+    .steps li, .steps li + li { padding: 16px 0; border-left: 0; border-bottom: 1px solid var(--line); }
+  }
+
+  /* Founder */
+  .founder .grid { display: grid; grid-template-columns: 220px 1fr; gap: 56px; }
+  .record { font: 400 12.5px/1.5 var(--mono); border-top: 1px solid var(--line-2); }
+  .record div { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .record span:first-child { color: var(--faint); }
+  .founder blockquote { margin: 0; font-family: var(--serif); font-size: clamp(20px, 2.4vw, 24px); line-height: 1.4; max-width: 34ch; }
+  .founder .body { color: var(--muted); margin-top: 20px; max-width: 62ch; }
+  .founder .body + .body { margin-top: 12px; }
+  @media (max-width: 820px) { .founder .grid { grid-template-columns: 1fr; gap: 28px; } .founder .grid > :first-child { order: 2; } }
+
+  /* Contact */
+  .contact .grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 56px; margin-top: 8px; }
+  form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  label { display: grid; gap: 6px; font: 500 12px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  label.full { grid-column: 1 / -1; }
+  input, select, textarea {
+    font: 400 15px var(--sans); color: var(--text); background: var(--night-2);
+    border: 1px solid var(--line-2); border-radius: 2px; padding: 10px 12px; width: 100%;
+    text-transform: none; letter-spacing: 0;
+  }
+  textarea { min-height: 120px; resize: vertical; }
+  input:focus, select:focus, textarea:focus, .btn:focus-visible, .tabs button:focus-visible, a:focus-visible { outline: 1px solid var(--amber); outline-offset: 2px; }
+  form .row-end { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  form .row-end small { color: var(--faint); font-size: 13px; }
+  .direct { margin-top: 24px; font: 400 14px var(--mono); }
+  .direct a { color: var(--amber); }
+  @media (max-width: 820px) { .contact .grid { grid-template-columns: 1fr; gap: 32px; } }
+  @media (max-width: 520px) { form { grid-template-columns: 1fr; } }
+
   /* Footer */
   footer { padding: 36px 0 48px; font-size: 13px; color: var(--muted); }
   footer .wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
@@ -246,6 +361,128 @@
   </div>
 </section>
 
+<!-- Problem -->
+<section id="problem">
+  <div class="wrap">
+    <div class="eyebrow">The problem</div>
+    <h2>The paper log is honest. It is also slow, and it is hard to search.</h2>
+    <div class="cols3">
+      <div>
+        <span class="num">01 · Ink</span>
+        <h3>Corrections, strike-throughs, handwriting at 0400</h3>
+        <p>A wrong figure gets a single line and initials. After a heavy-weather watch the page is correct and almost unreadable, and the next officer has to work out what the handover actually said.</p>
+      </div>
+      <div>
+        <span class="num">02 · Noon, again</span>
+        <h3>The same noon position typed four times</h3>
+        <p>Deck log, noon report, the office email, the charterer's form. Each copy is one more place for a transposed digit, and nobody can say which one was first.</p>
+      </div>
+      <div>
+        <span class="num">03 · Searching</span>
+        <h3>Flipping pages while the inspector waits</h3>
+        <p>"Show me the steering gear tests for the last two weeks." The entries exist. Finding them across three books and two months, with the PSC officer standing at the chart table, is the hard part.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Product -->
+<section id="product">
+  <div class="wrap">
+    <div class="eyebrow">The product</div>
+    <h2>One record. The ship writes it, the office reads it.</h2>
+    <p class="lead">The ship keeps working with no internet. The office gets a copy, not the right to overwrite a signed entry.</p>
+    <div class="split">
+      <div class="card">
+        <div class="card-head"><h3>On the ship</h3><span class="tag amber">Primary record</span></div>
+        <ul class="list">
+          <li><b>Watch flow in paper-log order.</b> Hourly position, handover, soundings, weather, steering, engine movements.</li>
+          <li><b>Offline core.</b> Runs on the bridge with no link. Recording never waits for the office.</li>
+          <li><b>Drafts from sensors and voice.</b> NMEA 0183/2000, Signal K and voice notes prefill a draft. The officer confirms.</li>
+          <li><b>Signature closes the entry.</b> Officer of the watch signs; master countersigns where the book requires it.</li>
+          <li><b>Audit mode on board.</b> A fixed PDF and hash chain for any date range, without calling the office.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>In the office</h3><span class="tag">Synced copy</span></div>
+        <ul class="list">
+          <li><b>Fleet daily.</b> One view of the last signed entries across the fleet.</li>
+          <li><b>Missing watches.</b> Unsigned or absent watch entries, flagged per vessel and per day.</li>
+          <li><b>ORB consistency.</b> Oil Record Book entries that do not add up, raised for the ship to check (MARPOL phase).</li>
+          <li><b>Revisions, not overwrites.</b> An office correction becomes a separate, named revision with a reason.</li>
+          <li><b>Export.</b> PDF and structured data for the DPA, the superintendent, or an investigation.</li>
+        </ul>
+        <p class="not">Not a fleet-performance or voyage-optimisation suite.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Differences -->
+<section id="differences">
+  <div class="wrap">
+    <div class="eyebrow">Four differences</div>
+    <h2>Built from the watch, not from a form.</h2>
+    <div class="diff">
+      <div>
+        <span class="num">01</span>
+        <h3>The watch flow was written by a master</h3>
+        <p>Entries come in the order a paper deck log is kept: hourly position, watch handover, soundings, weather, steering, engine movements. An officer who knows the paper book knows where to type.</p>
+        <div class="eg">0800  handover 2/O → C/O
+      pos · co/spd · wind/sea · baro
+      steering: auto · gyro error 1°E
+      <em>signed 2/O 0802</em></div>
+      </div>
+      <div>
+        <span class="num">02</span>
+        <h3>Offline on board. The ship's entry wins.</h3>
+        <p>The core runs on the ship. When the link drops, recording carries on. When it returns, the office syncs. If both sides changed the same entry, the ship's signed entry stands and the office change is kept as its own revision.</p>
+        <div class="eg">link  down 02:14 → up 09:41 UTC
+sync  38 entries · 1 conflict
+      <em>ship entry kept</em> · office rev #1 stored</div>
+      </div>
+      <div>
+        <span class="num">03</span>
+        <h3>Sensors draft. Officers record.</h3>
+        <p>NMEA 0183/2000 and Signal K fill a draft with time, position, course, speed, wind, depth and engine hours. The source is shown on the line. A sensor reading is never the official record until the officer confirms it.</p>
+        <div class="eg">depth   14.2 m   <em>src: NMEA 2000 PGN 128267</em>
+wind    NW 18 kn <em>src: Signal K</em>
+status  draft · awaiting OOW</div>
+      </div>
+      <div>
+        <span class="num">04</span>
+        <h3>A voice note opens a draft, nothing more</h3>
+        <p>Speak the entry on the bridge wing and a draft appears. It does not lock until the officer has read and signed it. If the transcription invents something, it is corrected before signing and never reaches the audit trail.</p>
+        <div class="eg">voice  "pilot on board one four two zero"
+draft  1420 pilot embarked
+      <em>unsigned</em> · edit or sign</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Books -->
+<section id="books">
+  <div class="wrap">
+    <div class="eyebrow">Record books</div>
+    <h2>Deck log first. Engine and MARPOL books after it is stable.</h2>
+    <p class="lead">For merchant ships, not yachts. One book is finished properly before the next one starts.</p>
+    <div class="scroll-x">
+      <table class="books">
+        <thead><tr><th>Book</th><th>Scope</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr class="first"><td>Deck log</td><td class="desc">Watch entries, positions, weather, steering, soundings, master's remarks.</td><td><span class="tag amber">First · in development</span></td></tr>
+          <tr><td>Engine log</td><td class="desc">Watch readings, engine movements, running hours.</td><td><span class="tag">Next</span></td></tr>
+          <tr><td>Oil Record Book Part I</td><td class="desc">Machinery space operations, MARPOL Annex I.</td><td><span class="tag">MARPOL phase</span></td></tr>
+          <tr><td>Oil Record Book Part II</td><td class="desc">Cargo and ballast operations on oil tankers, MARPOL Annex I.</td><td><span class="tag">MARPOL phase</span></td></tr>
+          <tr><td>Garbage Record Book</td><td class="desc">Discharges and incineration, MARPOL Annex V.</td><td><span class="tag">MARPOL phase</span></td></tr>
+          <tr><td>Ballast Water Record Book</td><td class="desc">Uptake, treatment and discharge under the BWM Convention.</td><td><span class="tag">With MARPOL books</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
 <!-- Audit -->
 <section id="audit" class="audit">
   <div class="wrap">
@@ -293,6 +530,108 @@
   </div>
 </section>
 
+<!-- Sync and backup -->
+<section id="sync" class="sync">
+  <div class="wrap">
+    <div class="eyebrow">Sync and backup</div>
+    <h2>The ship does not wait for the satellite.</h2>
+    <p class="lead">Every entry is written on board first. The office copy follows when there is a link, and once it lands, the signed record exists in two places.</p>
+    <div class="grid">
+      <ol class="rules">
+        <li><div><h3>Written on board first</h3><p>The ship system is the primary record. A lost link, a slow VSAT or a dead office server does not stop an entry or a signature.</p></div></li>
+        <li><div><h3>Synced when the link returns</h3><p>Queued entries go to the office in order, with their hashes, so the office copy can be checked against the ship's chain.</p></div></li>
+        <li><div><h3>On conflict, the ship's entry wins</h3><p>If the office changed something the ship also changed, the ship's signed entry stands. The office change is kept as a separate revision with name, time and reason. Nothing is overwritten.</p></div></li>
+        <li><div><h3>Two copies of the signed record</h3><p>After sync the signed record is held on board and in the office. Either side can rebuild an audit package without the other.</p></div></li>
+      </ol>
+      <div>
+        <div class="panel">
+          <div class="panel-head"><span><b>SYNC LOG</b> · MV EXAMPLE</span><span class="status"><span class="dot on"></span>LINK UP</span></div>
+          <div class="timeline">
+            <div class="row"><span class="t">0214</span><span class="e">Link lost<small>recording continues locally</small></span></div>
+            <div class="row"><span class="t">0400</span><span class="e">Watch handover signed · 2/O → C/O<small>queued · 1 of 38</small></span></div>
+            <div class="row"><span class="t">0730</span><span class="e">Office edits 0600 wind force (stale copy)<small>made before the ship's 0600 entry arrived</small></span></div>
+            <div class="row"><span class="t">0941</span><span class="e">Link restored · 38 entries sent<small>chain verified in office</small></span></div>
+            <div class="row"><span class="t">0941</span><span class="e win">Conflict on 0600 · ship entry kept<small>office change stored as revision #1, reason required</small></span></div>
+          </div>
+        </div>
+        <p class="illus">Illustrative log. Times in UTC.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Approval roadmap -->
+<section id="roadmap">
+  <div class="wrap">
+    <div class="eyebrow">Approval roadmap</div>
+    <h2>Not approved yet. Here is the order we intend to apply.</h2>
+    <div class="principle">
+      <p>The design follows the electronic record book principles of IMO resolution MEPC.312(74).</p>
+      <p>Type approval and flag acceptance are applied for once the ship system is stable on board. Until then, the paper book stays the official record.</p>
+    </div>
+    <ol class="steps">
+      <li class="now"><span class="when">Now</span><h3>Design to MEPC.312(74)</h3><p>Signatures, audit trail, tamper evidence and export built in from the first entry.</p></li>
+      <li><span class="when">Next</span><h3>Deck log stable on board</h3><p>Trial vessels run it alongside the paper log until watchkeepers trust it.</p></li>
+      <li><span class="when">Then</span><h3>Type approval</h3><p>Application to a classification society for the deck log.</p></li>
+      <li><span class="when">Then</span><h3>Flag acceptance</h3><p>Applications flag by flag, following each administration's own process.</p></li>
+      <li><span class="when">After</span><h3>Engine and MARPOL books</h3><p>Engine log, ORB I/II, Garbage and Ballast Water record books, through the same steps.</p></li>
+    </ol>
+    <p class="peers"><b>If you need an approved electronic log on board today,</b> NAVTOR and NAPA have type approvals and flag acceptances in place and are proven across large fleets. We are building something narrower: a deck log shaped by the watch, offline first, with the ship's signed entry as the record.</p>
+  </div>
+</section>
+
+<!-- Founder -->
+<section id="founder" class="founder">
+  <div class="wrap">
+    <div class="eyebrow">Founder</div>
+    <div class="grid">
+      <div class="record">
+        <div><span>First ship</span><span>2002</span></div>
+        <div><span>Master, deep-sea</span><span>2018 →</span></div>
+        <div><span>Vessels</span><span>Merchant</span></div>
+        <div><span>Writes from</span><span>The bridge</span></div>
+      </div>
+      <div>
+        <blockquote>Written from the bridge. At sea since 2002, deep-sea master since 2018.</blockquote>
+        <p class="body">Ship Digital Log Books is built by a serving merchant master who has kept the deck log as a cadet, as officer of the watch and as master, and has opened it for port state, flag and class inspections more times than anyone keeps count of.</p>
+        <p class="body">The screens follow the paper book because that is how watchkeepers already think. The rules come from the bridge: nothing becomes official until an officer signs it, and nothing the office does can quietly change what the ship signed.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Contact -->
+<section id="contact" class="contact">
+  <div class="wrap grid">
+    <div>
+      <div class="eyebrow">Contact</div>
+      <h2>Tell us about your ships.</h2>
+      <p class="lead">We are looking for a small number of operators to run the deck log on board alongside the paper book. Masters, DPAs and technical superintendents are all welcome to write.</p>
+      <p class="direct">Or write directly: <a href="mailto:hello@example.com">hello@example.com</a></p>
+    </div>
+    <form id="contact-form" action="mailto:hello@example.com" method="post" enctype="text/plain">
+      <label>Name<input name="name" autocomplete="name" required></label>
+      <label>Role<input name="role" placeholder="Master, DPA, superintendent"></label>
+      <label>Company<input name="company" autocomplete="organization"></label>
+      <label>Vessel type
+        <select name="vessel">
+          <option>Bulk carrier</option>
+          <option>Tanker</option>
+          <option>Container</option>
+          <option>General cargo</option>
+          <option>Gas carrier</option>
+          <option>Other</option>
+        </select>
+      </label>
+      <label class="full">Message<textarea name="message" placeholder="Fleet size, flags, how you keep the log today."></textarea></label>
+      <div class="row-end">
+        <button class="btn primary" type="submit">Open email</button>
+        <small>Opens your mail client. Nothing is sent from this page.</small>
+      </div>
+    </form>
+  </div>
+</section>
+
 </main>
 
 <footer>
@@ -331,6 +670,19 @@
         document.getElementById("audit-note").textContent = notes[b.dataset.k];
         document.getElementById("audit-kind").textContent = labels[b.dataset.k];
       });
+    });
+  })();
+
+  // Contact form: compose a mailto link (works without JS through the form's mailto action).
+  (function () {
+    var f = document.getElementById("contact-form");
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var d = new FormData(f);
+      var subject = "Ship Digital Log Books: " + (d.get("company") || d.get("name"));
+      var body = ["Name: " + d.get("name"), "Role: " + d.get("role"), "Company: " + d.get("company"),
+                  "Vessel type: " + d.get("vessel"), "", d.get("message")].join("\n");
+      location.href = "mailto:hello@example.com?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
     });
   })();
 </script>
