@@ -1,4 +1,4 @@
-# Claude Pelorus
+# Pelorus
 
 Offline deck log for commercial ships. Drafted on the bridge, signed by the officer, synced to the office when the link returns.
 

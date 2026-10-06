@@ -249,24 +249,7 @@
   .founder .body + .body { margin-top: 12px; }
   @media (max-width: 820px) { .founder .grid { grid-template-columns: 1fr; gap: 28px; } .founder .grid > :first-child { order: 2; } }
 
-  /* Contact */
-  .contact .grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 56px; margin-top: 8px; }
-  form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  label { display: grid; gap: 6px; font: 500 12px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-  label.full { grid-column: 1 / -1; }
-  input, select, textarea {
-    font: 400 15px var(--sans); color: var(--text); background: var(--night-2);
-    border: 1px solid var(--line-2); border-radius: 2px; padding: 10px 12px; width: 100%;
-    text-transform: none; letter-spacing: 0;
-  }
-  textarea { min-height: 120px; resize: vertical; }
-  input:focus, select:focus, textarea:focus, .btn:focus-visible, .tabs button:focus-visible, a:focus-visible { outline: 1px solid var(--amber); outline-offset: 2px; }
-  form .row-end { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-  form .row-end small { color: var(--faint); font-size: 13px; }
-  .direct { margin-top: 24px; font: 400 14px var(--mono); }
-  .direct a { color: var(--amber); }
-  @media (max-width: 820px) { .contact .grid { grid-template-columns: 1fr; gap: 32px; } }
-  @media (max-width: 520px) { form { grid-template-columns: 1fr; } }
+  .btn:focus-visible, .tabs button:focus-visible, a:focus-visible { outline: 1px solid var(--amber); outline-offset: 2px; }
 
   /* Footer */
   footer { padding: 36px 0 48px; font-size: 13px; color: var(--muted); }
@@ -602,32 +585,10 @@ draft  1420 pilot embarked
 
 <!-- Contact -->
 <section id="contact" class="contact">
-  <div class="wrap grid">
-    <div>
-      <div class="eyebrow">Contact</div>
-      <h2>Tell us about your ships.</h2>
-      <p class="lead">We are looking for a small number of operators to run the deck log on board alongside the paper book. Masters, DPAs and technical superintendents are all welcome to write.</p>
-    </div>
-    <form id="contact-form" action="mailto:hello@example.com" method="post" enctype="text/plain">
-      <label>Name<input name="name" autocomplete="name" required></label>
-      <label>Role<input name="role" placeholder="Master, DPA, superintendent"></label>
-      <label>Company<input name="company" autocomplete="organization"></label>
-      <label>Vessel type
-        <select name="vessel">
-          <option>Bulk carrier</option>
-          <option>Tanker</option>
-          <option>Container</option>
-          <option>General cargo</option>
-          <option>Gas carrier</option>
-          <option>Other</option>
-        </select>
-      </label>
-      <label class="full">Message<textarea name="message" placeholder="Fleet size, flags, how you keep the log today."></textarea></label>
-      <div class="row-end">
-        <button class="btn primary" type="submit">Open email</button>
-        <small>Opens your mail client. Nothing is sent from this page.</small>
-      </div>
-    </form>
+  <div class="wrap">
+    <div class="eyebrow">Contact</div>
+    <h2>Tell us about your ships.</h2>
+    <p class="lead">We are looking for a small number of operators to run the deck log on board alongside the paper book.</p>
   </div>
 </section>
 
@@ -669,19 +630,6 @@ draft  1420 pilot embarked
         document.getElementById("audit-note").textContent = notes[b.dataset.k];
         document.getElementById("audit-kind").textContent = labels[b.dataset.k];
       });
-    });
-  })();
-
-  // Contact form: compose a mailto link (works without JS through the form's mailto action).
-  (function () {
-    var f = document.getElementById("contact-form");
-    f.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var d = new FormData(f);
-      var subject = "Pelorus: " + (d.get("company") || d.get("name"));
-      var body = ["Name: " + d.get("name"), "Role: " + d.get("role"), "Company: " + d.get("company"),
-                  "Vessel type: " + d.get("vessel"), "", d.get("message")].join("\n");
-      location.href = "mailto:hello@example.com?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
     });
   })();
 </script>
