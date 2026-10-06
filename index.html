@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ship Digital Log Books</title>
+<meta name="description" content="Offline deck log for merchant ships. Drafted on the bridge, signed by the officer, synced to the office when the link returns.">
+<meta name="theme-color" content="#0a111c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0a111c;
+    --night-2: #0f1827;
+    --night-3: #142034;
+    --deck: #262c34;
+    --deck-2: #323a44;
+    --line: #1f2b3d;
+    --line-2: #2c3a50;
+    --text: #d5dbe3;
+    --muted: #8b96a6;
+    --faint: #5f6b7c;
+    --amber: #e3a23b;
+    --amber-dim: rgba(227, 162, 59, .14);
+    --serif: "Newsreader", Georgia, serif;
+    --sans: "IBM Plex Sans", Arial, sans-serif;
+    --mono: "IBM Plex Mono", "Courier New", monospace;
+    --wrap: 1120px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+  body {
+    margin: 0;
+    background: var(--night);
+    color: var(--text);
+    font: 400 16px/1.6 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  ::selection { background: var(--amber); color: var(--night); }
+  .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 24px; }
+  .mono { font-family: var(--mono); }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 400; letter-spacing: -.005em; margin: 0; }
+  h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.2; max-width: 22ch; }
+  h2 { font-size: clamp(24px, 3vw, 30px); line-height: 1.25; max-width: 30ch; }
+  h3 { font-family: var(--sans); font-size: 16px; font-weight: 600; letter-spacing: 0; }
+  p { margin: 0; }
+  .lead { color: var(--muted); max-width: 62ch; margin-top: 14px; }
+
+  /* Nav */
+  .nav {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(10, 17, 28, .92);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav .wrap { display: flex; align-items: center; gap: 24px; height: 56px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600; font-size: 15px; white-space: nowrap; }
+  .brand svg { flex: none; }
+  .nav ul { display: flex; gap: 20px; list-style: none; margin: 0 0 0 auto; padding: 0; font-size: 14px; }
+  .nav ul a { text-decoration: none; color: var(--muted); }
+  .nav ul a:hover { color: var(--text); }
+  .nav .clock { font: 500 12px var(--mono); color: var(--muted); white-space: nowrap; border-left: 1px solid var(--line-2); padding-left: 18px; }
+  .nav .clock b { color: var(--amber); font-weight: 500; }
+  .nav .cta {
+    font-size: 14px; text-decoration: none; padding: 6px 12px;
+    border: 1px solid var(--amber); color: var(--amber); border-radius: 2px; white-space: nowrap;
+  }
+  .nav .cta:hover { background: var(--amber); color: var(--night); }
+  @media (max-width: 980px) { .nav ul { display: none; } .nav .clock { margin-left: auto; } }
+  @media (max-width: 520px) { .nav .clock { display: none; } .nav .cta { margin-left: auto; } }
+
+  /* Sections */
+  section { border-bottom: 1px solid var(--line); padding: 88px 0; }
+  .eyebrow {
+    font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: .08em;
+    color: var(--amber); margin-bottom: 14px; display: flex; gap: 10px; align-items: center;
+  }
+  .eyebrow::before { content: ""; width: 18px; height: 1px; background: var(--amber); }
+  @media (max-width: 640px) { section { padding: 60px 0; } }
+
+  /* Hero */
+  .hero { padding: 72px 0 80px; }
+  .hero .grid { display: grid; grid-template-columns: 1fr 1.05fr; gap: 56px; align-items: center; }
+  .hero .promise { color: var(--muted); font-size: 18px; margin-top: 18px; max-width: 46ch; }
+  .hero .captain {
+    margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line-2);
+    font: 400 13px var(--mono); color: var(--muted); max-width: 46ch;
+  }
+  .hero .captain span { color: var(--text); }
+  .hero .actions { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+  .btn {
+    display: inline-block; text-decoration: none; font-size: 15px; font-weight: 500;
+    padding: 10px 18px; border-radius: 2px; border: 1px solid var(--line-2); color: var(--text);
+    background: none; cursor: pointer; font-family: var(--sans);
+  }
+  .btn:hover { border-color: var(--muted); }
+  .btn.primary { background: var(--amber); border-color: var(--amber); color: var(--night); }
+  .btn.primary:hover { filter: brightness(1.08); }
+  @media (max-width: 900px) { .hero .grid { grid-template-columns: 1fr; gap: 40px; } }
+
+  /* Log panel (illustrative UI) */
+  .panel { background: var(--night-2); border: 1px solid var(--line-2); border-radius: 3px; overflow: hidden; }
+  .panel-head {
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 10px 14px; border-bottom: 1px solid var(--line-2); background: var(--deck);
+    font: 500 12px var(--mono); color: var(--muted);
+  }
+  .panel-head b { color: var(--text); font-weight: 500; }
+  .status { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); display: inline-block; }
+  .dot.on { background: var(--amber); }
+  .log { width: 100%; border-collapse: collapse; font: 400 12.5px/1.45 var(--mono); }
+  .log th, .log td { text-align: left; padding: 8px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .log th { color: var(--faint); font-weight: 400; text-transform: uppercase; font-size: 11px; letter-spacing: .06em; }
+  .log td { color: var(--text); }
+  .log .src { color: var(--faint); font-size: 11px; display: block; }
+  .log .src.sensor { color: var(--amber); }
+  .log tr.draft td { background: var(--amber-dim); }
+  .panel-foot {
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 10px 14px; font: 400 11.5px var(--mono); color: var(--muted);
+  }
+  .tag {
+    display: inline-block; font: 500 10.5px var(--mono); letter-spacing: .06em; text-transform: uppercase;
+    padding: 2px 6px; border: 1px solid var(--line-2); border-radius: 2px; color: var(--muted);
+  }
+  .tag.amber { border-color: var(--amber); color: var(--amber); }
+  .illus { font: 400 11px var(--mono); color: var(--faint); margin-top: 8px; }
+  .scroll-x { overflow-x: auto; }
+
+  /* Audit */
+  .audit .grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 56px; margin-top: 40px; }
+  .tabs { display: flex; gap: 0; border: 1px solid var(--line-2); border-radius: 2px; width: max-content; max-width: 100%; overflow-x: auto; }
+  .tabs button {
+    font: 500 13px var(--mono); color: var(--muted); background: none; border: 0;
+    padding: 9px 14px; cursor: pointer; border-right: 1px solid var(--line-2); white-space: nowrap;
+  }
+  .tabs button:last-child { border-right: 0; }
+  .tabs button[aria-selected="true"] { background: var(--deck); color: var(--amber); }
+  .audit-note { margin-top: 20px; color: var(--muted); min-height: 5.2em; }
+  .checks { list-style: none; padding: 0; margin: 24px 0 0; border-top: 1px solid var(--line); }
+  .checks li { display: grid; grid-template-columns: 140px 1fr; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .checks li span:first-child { font: 400 12px/1.9 var(--mono); color: var(--faint); text-transform: uppercase; letter-spacing: .05em; }
+  .chain { font: 400 12px/1.5 var(--mono); }
+  .chain .row { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 9px 14px; border-bottom: 1px solid var(--line); }
+  .chain .row:last-child { border-bottom: 0; }
+  .chain .k { color: var(--faint); }
+  .chain .h { color: var(--text); word-break: break-all; }
+  .chain .h i { font-style: normal; color: var(--amber); }
+  .chain .sig { color: var(--muted); }
+  @media (max-width: 900px) { .audit .grid { grid-template-columns: 1fr; gap: 36px; } }
+  @media (max-width: 520px) { .checks li { grid-template-columns: 1fr; gap: 2px; } .chain .row { grid-template-columns: 1fr; gap: 2px; } }
+
+  /* Footer */
+  footer { padding: 36px 0 48px; font-size: 13px; color: var(--muted); }
+  footer .wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  footer .legal { font-family: var(--mono); font-size: 12px; max-width: 70ch; }
+  footer .legal b { color: var(--text); font-weight: 500; }
+</style>
+</head>
+<body>
+
+<nav class="nav" aria-label="Primary">
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true">
+        <rect x="1.5" y="3.5" width="19" height="15" stroke="#8b96a6"/>
+        <path d="M11 3.5v15" stroke="#8b96a6"/>
+        <path d="M4 8h4.5M4 11h4.5M4 14h4.5M13.5 8H18M13.5 11H18" stroke="#8b96a6"/>
+        <path d="M13.5 14H18" stroke="#e3a23b"/>
+      </svg>
+      Ship Digital Log Books
+    </a>
+    <ul>
+      <li><a href="#problem">Problem</a></li>
+      <li><a href="#product">Product</a></li>
+      <li><a href="#books">Books</a></li>
+      <li><a href="#audit">Audit</a></li>
+      <li><a href="#sync">Sync</a></li>
+      <li><a href="#roadmap">Approval</a></li>
+      <li><a href="#founder">Founder</a></li>
+    </ul>
+    <span class="clock" aria-label="Current UTC time"><b id="utc">--:--:--</b> UTC</span>
+    <a class="cta" href="#contact">Contact</a>
+  </div>
+</nav>
+
+<main id="top">
+
+<!-- Hero -->
+<section class="hero">
+  <div class="wrap grid">
+    <div>
+      <div class="eyebrow">Deck log for merchant ships</div>
+      <h1>The deck log, written the way the watch is kept.</h1>
+      <p class="promise">Offline on the ship. Signed before it is official. Ready when the surveyor asks.</p>
+      <div class="actions">
+        <a class="btn primary" href="#contact">Talk to us about your fleet</a>
+        <a class="btn" href="#audit">See audit mode</a>
+      </div>
+      <p class="captain"><span>Written from the bridge.</span> At sea since 2002, deep-sea master since 2018.</p>
+    </div>
+
+    <div>
+      <div class="panel" role="img" aria-label="Illustrative deck log screen showing hourly entries with their data sources">
+        <div class="panel-head">
+          <span><b>DECK LOG</b> · 04–08 WATCH · 2/O</span>
+          <span class="status"><span class="dot"></span>OFFICE LINK: NONE · RECORDING LOCALLY</span>
+        </div>
+        <div class="scroll-x">
+          <table class="log">
+            <thead>
+              <tr><th>Time</th><th>Position</th><th>Co / Spd</th><th>Wind · Sea</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>0500</td>
+                <td>36°12.4′N<br>014°48.9′E<span class="src">signed · 2/O</span></td>
+                <td>097° / 12.6</td>
+                <td>NW 4 · 3</td>
+              </tr>
+              <tr>
+                <td>0600</td>
+                <td>36°10.1′N<br>015°04.3′E<span class="src">signed · 2/O</span></td>
+                <td>097° / 12.4</td>
+                <td>NW 4 · 3</td>
+              </tr>
+              <tr class="draft">
+                <td>0700<span class="src">DRAFT</span></td>
+                <td>36°07.9′N<br>015°19.6′E<span class="src sensor">src: NMEA 0183 GGA · GPS1</span></td>
+                <td>097° / 12.5<span class="src sensor">src: NMEA VTG</span></td>
+                <td>NW 5 · 3<span class="src">src: manual</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="panel-foot">
+          <span>0700 is a draft until the OOW reads and signs it.</span>
+          <span class="tag amber">Unsigned</span>
+        </div>
+      </div>
+      <p class="illus">Illustrative screen. Sample values, not a real voyage.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Audit -->
+<section id="audit" class="audit">
+  <div class="wrap">
+    <div class="eyebrow">Audit mode</div>
+    <h2>Pick the days the inspector asked for. Hand over a closed package.</h2>
+    <p class="lead">Audit mode builds a fixed record for a chosen date range: an unchangeable PDF in the page layout a surveyor expects, the hash chain that proves nothing was edited afterwards, every signature, and who entered each line.</p>
+
+    <div class="grid">
+      <div>
+        <div class="tabs" role="tablist" aria-label="Inspection type">
+          <button role="tab" aria-selected="true" data-k="psc">PSC</button>
+          <button role="tab" aria-selected="false" data-k="flag">Flag</button>
+          <button role="tab" aria-selected="false" data-k="class">Class</button>
+          <button role="tab" aria-selected="false" data-k="ism">ISM internal</button>
+        </div>
+        <p class="audit-note" id="audit-note" aria-live="polite">Port State Control usually asks for a specific window: the last 14 days of steering gear tests, the arrival draft, the passage plan check. Choose the range, print or send the PDF, and keep looking at the officer, not the pages.</p>
+        <ul class="checks">
+          <li><span>Range</span><span>Any span of days, fixed at export. Later revisions are listed, not merged in.</span></li>
+          <li><span>Document</span><span>Read-only PDF, laid out like the paper book page by page.</span></li>
+          <li><span>Integrity</span><span>Each entry carries the hash of the one before it. A changed line breaks the chain.</span></li>
+          <li><span>Signatures</span><span>Officer of the watch, master, and any office revision with name, time and reason.</span></li>
+          <li><span>Provenance</span><span>For every value: typed, sensor draft, or voice draft, and who confirmed it.</span></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="panel-head">
+            <span><b>AUDIT PACKAGE</b> · <span id="audit-kind">PSC</span></span>
+            <span>2026-09-21 → 2026-10-04 UTC</span>
+          </div>
+          <div class="chain">
+            <div class="row"><span class="k">entry</span><span class="h">2026-10-04 0700 · deck log · pos/co/spd/wind</span></div>
+            <div class="row"><span class="k">prev hash</span><span class="h">9f3c…a41e<i>7b02</i></span></div>
+            <div class="row"><span class="k">this hash</span><span class="h">c18d…07fa<i>e963</i></span></div>
+            <div class="row"><span class="k">entered</span><span class="sig">sensor draft (NMEA 0183) · confirmed by 2/O</span></div>
+            <div class="row"><span class="k">signed</span><span class="sig">2/O 0704 UTC · Master 0812 UTC</span></div>
+            <div class="row"><span class="k">revisions</span><span class="sig">1 · office, 2026-10-05, "wind force corrected from 5 to 4 per OOW", shown separately</span></div>
+            <div class="row"><span class="k">pdf</span><span class="sig">deck-log_2026-09-21_2026-10-04.pdf · 14 days · 342 entries · sha-256 listed on cover</span></div>
+          </div>
+        </div>
+        <p class="illus">Illustrative package. Hashes and names are placeholders.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="legal"><b>A drafting aid is not the official record.</b> The official record closes only with the signature of the responsible officer.</p>
+    <p class="mono">© 2026 Claude Pelorus. All rights reserved.</p>
+  </div>
+</footer>
+
+<script>
+  // UTC clock in the nav.
+  (function () {
+    var el = document.getElementById("utc");
+    function pad(n) { return String(n).padStart(2, "0"); }
+    function tick() {
+      var d = new Date();
+      el.textContent = pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()) + ":" + pad(d.getUTCSeconds());
+    }
+    tick();
+    setInterval(tick, 1000);
+  })();
+
+  // Audit mode tabs.
+  (function () {
+    var notes = {
+      psc: "Port State Control usually asks for a specific window: the last 14 days of steering gear tests, the arrival draft, the passage plan check. Choose the range, print or send the PDF, and keep looking at the officer, not the pages.",
+      flag: "Flag inspections look at the record as the flag defines it. The package keeps the book's own page order and shows each signature where the paper page would carry it.",
+      "class": "Class surveyors check entries against their survey items. Pick the period since the last survey and the package lists every entry, every revision, and the chain that ties them.",
+      ism: "For the ISM internal audit, the package shows missed or late watch entries and every office revision with its reason, so findings come from the record, not from memory."
+    };
+    var labels = { psc: "PSC", flag: "FLAG", "class": "CLASS", ism: "ISM INTERNAL" };
+    var tabs = document.querySelectorAll(".tabs button");
+    tabs.forEach(function (b) {
+      b.addEventListener("click", function () {
+        tabs.forEach(function (t) { t.setAttribute("aria-selected", t === b ? "true" : "false"); });
+        document.getElementById("audit-note").textContent = notes[b.dataset.k];
+        document.getElementById("audit-kind").textContent = labels[b.dataset.k];
+      });
+    });
+  })();
+</script>
+</body>
+</html>
