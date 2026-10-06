@@ -2,7 +2,7 @@
 
 Offline deck log for commercial ships. Drafted on the bridge, signed by the officer, synced to the office when the link returns.
 
-Written from the bridge. At sea since 2002, deep-sea master since 2018.
+Written from the bridge. At sea since 2002, master mariner since 2018.
 
 ## What this is
 
