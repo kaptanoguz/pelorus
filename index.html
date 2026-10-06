@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ship Digital Log Books</title>
+<title>Pelorus</title>
 <meta name="description" content="Offline deck log for merchant ships. Drafted on the bridge, signed by the officer, synced to the office when the link returns.">
 <meta name="theme-color" content="#0a111c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -286,7 +286,7 @@
         <path d="M4 8h4.5M4 11h4.5M4 14h4.5M13.5 8H18M13.5 11H18" stroke="#8b96a6"/>
         <path d="M13.5 14H18" stroke="#e3a23b"/>
       </svg>
-      Ship Digital Log Books
+      Pelorus
     </a>
     <ul>
       <li><a href="#problem">Problem</a></li>
@@ -564,16 +564,16 @@ draft  1420 pilot embarked
 <section id="roadmap">
   <div class="wrap">
     <div class="eyebrow">Approval roadmap</div>
-    <h2>Not approved yet. Here is the order we intend to apply.</h2>
+    <h2>Not class approved. Not flag accepted. Here is the order we intend to apply.</h2>
     <div class="principle">
       <p>The design follows the electronic record book principles of IMO resolution MEPC.312(74).</p>
-      <p>Type approval and flag acceptance are applied for once the ship system is stable on board. Until then, the paper book stays the official record.</p>
+      <p>Type approval and flag acceptance are applied for only after the ship system is stable on board. Until then, the paper book stays the official record.</p>
     </div>
     <ol class="steps">
       <li class="now"><span class="when">Now</span><h3>Design to MEPC.312(74)</h3><p>Signatures, audit trail, tamper evidence and export built in from the first entry.</p></li>
       <li><span class="when">Next</span><h3>Deck log stable on board</h3><p>Trial vessels run it alongside the paper log until watchkeepers trust it.</p></li>
-      <li><span class="when">Then</span><h3>Type approval</h3><p>Application to a classification society for the deck log.</p></li>
-      <li><span class="when">Then</span><h3>Flag acceptance</h3><p>Applications flag by flag, following each administration's own process.</p></li>
+      <li><span class="when">Then</span><h3>Apply for type approval</h3><p>Application to a classification society for the deck log, once the ship system is stable.</p></li>
+      <li><span class="when">Then</span><h3>Apply for flag acceptance</h3><p>Applications flag by flag, following each administration's own process.</p></li>
       <li><span class="when">After</span><h3>Engine and MARPOL books</h3><p>Engine log, ORB I/II, Garbage and Ballast Water record books, through the same steps.</p></li>
     </ol>
     <p class="peers"><b>If you need an approved electronic log on board today,</b> NAVTOR and NAPA have type approvals and flag acceptances in place and are proven across large fleets. We are building something narrower: a deck log shaped by the watch, offline first, with the ship's signed entry as the record.</p>
@@ -593,7 +593,7 @@ draft  1420 pilot embarked
       </div>
       <div>
         <blockquote>Written from the bridge. At sea since 2002, deep-sea master since 2018.</blockquote>
-        <p class="body">Ship Digital Log Books is built by a serving merchant master who has kept the deck log as a cadet, as officer of the watch and as master, and has opened it for port state, flag and class inspections more times than anyone keeps count of.</p>
+        <p class="body">Pelorus is built by a serving merchant master who has kept the deck log as a cadet, as officer of the watch and as master, and has opened it for port state, flag and class inspections more times than anyone keeps count of.</p>
         <p class="body">The screens follow the paper book because that is how watchkeepers already think. The rules come from the bridge: nothing becomes official until an officer signs it, and nothing the office does can quietly change what the ship signed.</p>
       </div>
     </div>
@@ -637,7 +637,7 @@ draft  1420 pilot embarked
 <footer>
   <div class="wrap">
     <p class="legal"><b>A drafting aid is not the official record.</b> The official record closes only with the signature of the responsible officer.</p>
-    <p class="mono">© 2026 Claude Pelorus. All rights reserved.</p>
+    <p class="mono">© 2026 Pelorus. All rights reserved.</p>
   </div>
 </footer>
 
@@ -679,7 +679,7 @@ draft  1420 pilot embarked
     f.addEventListener("submit", function (e) {
       e.preventDefault();
       var d = new FormData(f);
-      var subject = "Ship Digital Log Books: " + (d.get("company") || d.get("name"));
+      var subject = "Pelorus: " + (d.get("company") || d.get("name"));
       var body = ["Name: " + d.get("name"), "Role: " + d.get("role"), "Company: " + d.get("company"),
                   "Vessel type: " + d.get("vessel"), "", d.get("message")].join("\n");
       location.href = "mailto:hello@example.com?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
