@@ -1,20 +1,20 @@
-// The dashboard cards. Approve, dismiss and sign work against the current
-// data layer; starting a checklist and opening a quick-action draft come next.
+// The dashboard cards. Approve, dismiss and sign go to the ship server when
+// VITE_SHIP_API_URL is set; starting a checklist and opening a quick-action
+// draft come next.
 
 import { useState, type ReactNode } from "react";
 import {
-  bridgeApi,
   useApproveEntry,
   useAssignedChecklists,
-  useBridgeStatus,
+  useCrew,
   useDismissEntry,
   useOperationalNotes,
   usePendingEntries,
   useRecentActivity,
-  useSignEntry,
   useSuggestedEvents,
 } from "../api/queries";
-import { DEMO_PIN } from "../api/mock";
+import { useWatchStore } from "../state/watchStore";
+import { useWatchOfficer } from "../state/useWatchOfficer";
 import type { AssignedChecklist, FieldValue, Officer, QueuedEntry, SourceKind } from "../api/types";
 import { formatClock } from "../lib/format";
 import { DismissDialog } from "./DismissDialog";
@@ -33,7 +33,7 @@ import {
   PilotIcon,
 } from "./icons";
 import { Panel } from "./Panel";
-import { PinSignatureModal } from "./PinSignatureModal";
+import { PinSignatureModal, RANK_LABEL } from "./PinSignatureModal";
 import { ProgressRing, Tag, buttonPrimary, buttonSecondary, type Tone } from "./ui";
 
 const SOURCE_LABEL: Record<SourceKind, string> = {
@@ -216,10 +216,35 @@ function PendingCard({
   );
 }
 
+/** Who approves and dismisses at this station. The PIN dialog offers them as the signer. */
+function WatchOfficerPicker() {
+  const crew = useCrew();
+  const officerId = useWatchStore((s) => s.officerId);
+  const setOfficerId = useWatchStore((s) => s.setOfficerId);
+  const active = (crew.data ?? []).filter((m) => m.active);
+  return (
+    <label className="mb-3 flex flex-wrap items-center gap-3 px-2 text-sm">
+      <span className="text-xs font-medium uppercase tracking-[0.06em] text-muted">Officer on watch</span>
+      <select
+        value={active.some((m) => m.user_id === officerId) ? (officerId ?? "") : ""}
+        onChange={(ev) => setOfficerId(ev.target.value || null)}
+        disabled={!crew.data}
+        className="min-h-touch flex-1 rounded-xl border border-line bg-raised px-3 text-ink"
+      >
+        <option value="">{crew.isError ? "Crew list unavailable" : "Choose officer"}</option>
+        {active.map((m) => (
+          <option key={m.user_id} value={m.user_id}>
+            {m.name}, {RANK_LABEL[m.rank]}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 export function PendingQueuePanel() {
   const query = usePendingEntries();
-  const officer = useBridgeStatus().data?.officer_on_watch ?? null;
-  const sign = useSignEntry();
+  const officer = useWatchOfficer();
   const dismiss = useDismissEntry();
   const [signing, setSigning] = useState<QueuedEntry | null>(null);
   const [dismissing, setDismissing] = useState<QueuedEntry | null>(null);
@@ -233,28 +258,28 @@ export function PendingQueuePanel() {
         count={(d) => d.length}
         footnote="A pending line is a draft. Approving puts it in the log; signing with the officer's PIN locks it. Sensor values only fill the draft; the source is shown on every value."
       >
-        {(entries) =>
-          entries.length === 0 ? (
-            <p className="px-2 py-3 text-sm text-muted">Nothing waiting.</p>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {entries.map((entry) => (
-                <PendingCard key={entry.current.entry_id} entry={entry} officer={officer} onSign={setSigning} onDismiss={setDismissing} />
-              ))}
-            </ul>
-          )
-        }
+        {(entries) => (
+          <>
+            <WatchOfficerPicker />
+            {entries.length === 0 ? (
+              <p className="px-2 py-3 text-sm text-muted">Nothing waiting.</p>
+            ) : (
+              <ul className="flex flex-col gap-3">
+                {entries.map((entry) => (
+                  <PendingCard key={entry.current.entry_id} entry={entry} officer={officer} onSign={setSigning} onDismiss={setDismissing} />
+                ))}
+              </ul>
+            )}
+          </>
+        )}
       </Panel>
-      {signing && officer && (
+      {signing && (
         <PinSignatureModal
-          entry={signing}
-          signer={officer}
-          demo={bridgeApi.isDemo}
-          demoPin={bridgeApi.isDemo ? DEMO_PIN : undefined}
+          entryId={signing.current.entry_id}
+          currentRevision={signing.revision}
+          entry={signing.current}
+          defaultSignerId={officer?.officer_id}
           onClose={() => setSigning(null)}
-          onSign={(pin) =>
-            sign.mutateAsync({ entry_id: signing.current.entry_id, revision: signing.revision, signer_id: officer.officer_id, pin })
-          }
         />
       )}
       {dismissing && officer && (

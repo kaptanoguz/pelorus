@@ -1,15 +1,26 @@
-import type { ActivityItem, AssignedChecklist, BridgeStatus, OperationalNote, QueuedEntry, SignRequest, SuggestedEvent } from "./types";
+import type {
+  ActivityItem,
+  AssignedChecklist,
+  BridgeStatus,
+  CrewMember,
+  OperationalNote,
+  QueuedEntry,
+  SignRequest,
+  SigningPolicy,
+  SuggestedEvent,
+} from "./types";
 
 /**
  * What the bridge UI needs from the ship server.
  *
- * core/ has no ship-side HTTP API for the UI yet (only the office sync
- * endpoints in core/pelorus_core/sync). Until it exists the app runs on
- * `mockBridgeApi` (./mock.ts). The FastAPI routes added later implement this
- * interface; components only ever see it through the hooks in ./queries.ts.
+ * The entry queue, approve, dismiss, sign and the crew list come from the
+ * ship server (core/pelorus_core/main.py) through ./http.ts when
+ * VITE_SHIP_API_URL is set. Status, checklists, quick events, activity and
+ * notes have no ship route yet and stay on the demo layer (./mock.ts).
+ * Components only ever see this interface through the hooks in ./queries.ts.
  */
 export interface BridgeApi {
-  /** True for the demo data layer: the UI says so wherever a check is not real (e.g. the PIN). */
+  /** True when the entry queue is demo data. Signing is then refused: it is never checked in the browser. */
   readonly isDemo: boolean;
   getStatus(): Promise<BridgeStatus>;
   getAssignedChecklists(): Promise<AssignedChecklist[]>;
@@ -23,9 +34,28 @@ export interface BridgeApi {
   getOperationalNotes(): Promise<OperationalNote[]>;
   /** APPROVED -> SIGNED (core LogSigned). Needs the signer's PIN; a signed revision is locked. */
   signEntry(req: SignRequest): Promise<QueuedEntry>;
+  /** Crew enrolled on board. Names, ranks and roles only. */
+  getCrew(): Promise<CrewMember[]>;
+  getSigningPolicy(): Promise<SigningPolicy>;
 }
 
-/** The ship server refused the PIN. `attemptsLeft` is null when the server does not say. */
+/** 409 stale_revision: the entry changed after the officer opened it. Nothing was written. */
+export class StaleRevision extends Error {
+  constructor(message = "The entry changed since it was opened") {
+    super(message);
+    this.name = "StaleRevision";
+  }
+}
+
+/** 423 locked: too many wrong PINs in a row. `lockedUntil` comes from the ship server. */
+export class AccountLocked extends Error {
+  constructor(readonly lockedUntil: Date | null) {
+    super("Signing locked after too many wrong PINs");
+    this.name = "AccountLocked";
+  }
+}
+
+/** 401 invalid_pin. `attemptsLeft` is null when the server does not say (unknown or inactive user). */
 export class PinRejected extends Error {
   constructor(
     message: string,

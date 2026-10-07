@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react";
-import { PinRejected, ShipServerUnreachable, SignRefused } from "../api/client";
-import type { Officer, QueuedEntry, Rank } from "../api/types";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AccountLocked, PinRejected, ShipServerUnreachable, SignRefused, StaleRevision } from "../api/client";
+import { bridgeApi, pendingKey, useCrew, useSignEntry, useSigningPolicy } from "../api/queries";
+import type { CrewMember, LogEntry, QueuedEntry, Rank, SignerRole } from "../api/types";
 import { formatClock } from "../lib/format";
 import { XIcon } from "./icons";
 import { ModalFrame, buttonPrimary, buttonSecondary } from "./ui";
@@ -8,7 +10,7 @@ import { ModalFrame, buttonPrimary, buttonSecondary } from "./ui";
 export const PIN_MIN = 4;
 export const PIN_MAX = 6;
 
-const RANK_LABEL: Record<Rank, string> = {
+export const RANK_LABEL: Record<Rank, string> = {
   master: "Master",
   chief_officer: "Chief Officer",
   second_officer: "Second Officer",
@@ -23,39 +25,80 @@ const RANK_LABEL: Record<Rank, string> = {
   office_staff: "Office",
 };
 
+const ROLE_LABEL: Record<SignerRole, string> = {
+  master: "Master",
+  oow: "OOW",
+  chief_engineer: "Chief Engineer",
+  duty_engineer: "Duty Engineer",
+};
+
 interface Props {
-  entry: QueuedEntry;
-  signer: Officer;
-  /** Sends the PIN. Rejects with PinRejected, SignRefused or ShipServerUnreachable. */
-  onSign: (pin: string) => Promise<unknown>;
+  entryId: string;
+  /** The revision the officer is reading. If the entry has moved on, the ship server signs nothing (409). */
+  currentRevision: number;
+  /** For the dialog header: title, book, code, time. */
+  entry: LogEntry;
+  /** Preselected signer, normally the officer on watch. */
+  defaultSignerId?: string | null;
   onClose: () => void;
-  /** The PIN is checked by the demo layer, not by the ship server. Shown in the dialog. */
-  demo: boolean;
-  /** The PIN the demo layer accepts, shown in the demo notice. */
-  demoPin?: string;
+  onSigned?: (signed: QueuedEntry) => void;
 }
 
-function errorText(e: unknown): string {
-  if (e instanceof PinRejected) {
-    return e.attemptsLeft == null ? `${e.message}. Try again.` : `${e.message}. ${e.attemptsLeft} attempts left.`;
+type Problem = { tone: "caution" | "alarm"; text: string; reload?: boolean };
+
+function problem(e: unknown, signer: CrewMember | undefined, now: Date): Problem {
+  if (e instanceof StaleRevision) {
+    return {
+      tone: "caution",
+      text: "This entry changed after you opened it. Nothing was signed. Reload it and read it again.",
+      reload: true,
+    };
   }
-  if (e instanceof SignRefused) return e.message;
-  if (e instanceof ShipServerUnreachable) return "Ship server unreachable. The entry is not signed; try again when the link is back.";
-  return "Signing failed. The entry is not signed.";
+  if (e instanceof PinRejected) {
+    if (e.attemptsLeft == null) return { tone: "caution", text: "PIN not accepted." };
+    const n = e.attemptsLeft;
+    return { tone: "caution", text: `PIN not accepted. ${n} ${n === 1 ? "attempt" : "attempts"} left before signing is locked.` };
+  }
+  if (e instanceof AccountLocked) {
+    const who = signer ? ` for ${signer.name}` : "";
+    if (!e.lockedUntil) return { tone: "alarm", text: `Too many wrong PINs. Signing${who} is locked for 5 minutes.` };
+    const min = Math.max(1, Math.ceil((e.lockedUntil.getTime() - now.getTime()) / 60_000));
+    return {
+      tone: "alarm",
+      text: `Too many wrong PINs. Signing${who} is locked until ${formatClock(e.lockedUntil).slice(0, 5)} Z (${min} min). Another officer can sign meanwhile.`,
+    };
+  }
+  if (e instanceof SignRefused) return { tone: "alarm", text: e.message };
+  if (e instanceof ShipServerUnreachable) {
+    return { tone: "alarm", text: "Ship server unreachable. The entry is not signed; try again when the link is back." };
+  }
+  return { tone: "alarm", text: "Signing failed. The entry is not signed." };
 }
 
 /**
- * Signing dialog. Every signature needs the signer's 4-6 digit PIN, checked
- * by the ship server against the signer's role (RBAC). A signed revision is
+ * Signing dialog. The signer is picked from the crew enrolled on board (only
+ * those whose role may sign this book) and enters a 4-6 digit PIN. The ship
+ * server checks the PIN and the role and writes the signature; nothing is
+ * checked in the browser and nothing is queued offline. A signed revision is
  * locked; a later change is a correction with a new signature.
  */
-export function PinSignatureModal({ entry, signer, onSign, onClose, demo, demoPin }: Props) {
+export function PinSignatureModal({ entryId, currentRevision, entry, defaultSignerId, onClose, onSigned }: Props) {
+  const crew = useCrew();
+  const policy = useSigningPolicy();
+  const sign = useSignEntry();
+  const client = useQueryClient();
+  const [signerId, setSignerId] = useState<string | null>(defaultSignerId ?? null);
   const [pin, setPin] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Problem | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const e = entry.current;
-  const valid = pin.length >= PIN_MIN && pin.length <= PIN_MAX;
+  const busy = sign.isPending;
+
+  const signers = useMemo(() => {
+    const allowed = new Set(policy.data?.book_roles[entry.book] ?? []);
+    return (crew.data ?? []).filter((m) => m.active && m.roles.some((r) => allowed.has(r)));
+  }, [crew.data, policy.data, entry.book]);
+  const signer = signers.find((m) => m.user_id === signerId);
+  const valid = !!signer && pin.length >= PIN_MIN && pin.length <= PIN_MAX;
 
   useEffect(() => input.current?.focus(), []);
 
@@ -72,19 +115,22 @@ export function PinSignatureModal({ entry, signer, onSign, onClose, demo, demoPi
   };
 
   const submit = async () => {
-    if (!valid || busy) return;
-    setBusy(true);
+    if (!valid || busy || !signer) return;
     setError(null);
     try {
-      await onSign(pin);
+      const signed = await sign.mutateAsync({ entry_id: entryId, revision: currentRevision, signer_id: signer.user_id, pin });
+      onSigned?.(signed);
       onClose();
     } catch (err) {
-      setError(errorText(err));
+      setError(problem(err, signer, new Date()));
       setPin("");
       input.current?.focus();
-    } finally {
-      setBusy(false);
     }
+  };
+
+  const reload = () => {
+    void client.invalidateQueries({ queryKey: pendingKey });
+    onClose();
   };
 
   const key =
@@ -97,9 +143,9 @@ export function PinSignatureModal({ entry, signer, onSign, onClose, demo, demoPi
           <h2 id="sign-title" className="text-sm font-semibold uppercase tracking-[0.06em] text-accent">
             Sign entry
           </h2>
-          <p className="text-lg font-semibold text-ink">{e.title}</p>
+          <p className="text-lg font-semibold text-ink">{entry.title}</p>
           <p className="font-mono text-sm text-muted">
-            {formatClock(new Date(e.occurred_at))}Z · {e.book} · {e.entry_code} · rev {entry.revision}
+            {formatClock(new Date(entry.occurred_at))}Z · {entry.book} · {entry.entry_code} · rev {currentRevision}
           </p>
         </div>
         <button
@@ -113,20 +159,52 @@ export function PinSignatureModal({ entry, signer, onSign, onClose, demo, demoPi
         </button>
       </div>
 
-      <div className="flex flex-col gap-1 rounded-xl bg-raised px-4 py-3 text-sm">
-        <span className="text-ink">
-          Signing as <span className="font-semibold">{signer.name}</span>, {RANK_LABEL[signer.rank]}
-        </span>
+      <fieldset className="flex flex-col gap-2" disabled={busy}>
+        <legend className="mb-2 text-xs font-medium uppercase tracking-[0.06em] text-muted">Signing officer</legend>
+        {crew.isPending || policy.isPending ? (
+          <p className="text-sm text-muted">Loading crew…</p>
+        ) : crew.isError || policy.isError ? (
+          <p role="alert" className="text-sm font-medium text-alarm">
+            Crew list unavailable from the ship server. The entry cannot be signed now.
+          </p>
+        ) : signers.length === 0 ? (
+          <p className="text-sm text-muted">No crew member enrolled on board may sign the {entry.book} book.</p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {signers.map((m) => (
+              <label
+                key={m.user_id}
+                className="flex min-h-touch cursor-pointer items-center gap-3 rounded-xl border border-line bg-raised px-4 has-[:checked]:border-accent"
+              >
+                <input
+                  type="radio"
+                  name="signer"
+                  value={m.user_id}
+                  checked={signerId === m.user_id}
+                  onChange={() => {
+                    setSignerId(m.user_id);
+                    setError(null);
+                  }}
+                  className="h-5 w-5 accent-accent"
+                />
+                <span className="text-sm text-ink">
+                  <span className="font-semibold">{m.name}</span>, {RANK_LABEL[m.rank]}
+                  <span className="text-muted"> · {m.roles.map((r) => ROLE_LABEL[r]).join(", ")}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        )}
         <span className="text-xs leading-relaxed text-muted">
-          Signing locks revision {entry.revision}. A later change is a correction with its own signature; the signed
-          values stay readable.
+          Signing locks revision {currentRevision}. A later change is a correction with its own signature; the signed values
+          stay readable.
         </span>
-      </div>
+      </fieldset>
 
-      {demo && (
+      {bridgeApi.isDemo && (
         <p className="rounded-xl bg-caution/10 px-4 py-3 text-xs leading-relaxed text-caution">
-          Demo: this PIN is checked in the browser against a fixed demo PIN, not by the ship server. No signature is
-          written and no role check is real.{demoPin && ` Demo PIN: ${demoPin}.`}
+          Demo data: this screen is not connected to the ship server, so nothing can be signed. A PIN is only ever checked
+          by the ship server.
         </p>
       )}
 
@@ -158,9 +236,19 @@ export function PinSignatureModal({ entry, signer, onSign, onClose, demo, demoPi
         />
 
         {error && (
-          <p role="alert" className="text-sm font-medium text-alarm">
-            {error}
-          </p>
+          <div
+            role="alert"
+            className={`flex flex-col gap-3 rounded-xl px-4 py-3 text-sm font-medium ${
+              error.tone === "alarm" ? "bg-alarm/10 text-alarm" : "bg-caution/10 text-caution"
+            }`}
+          >
+            <span>{error.text}</span>
+            {error.reload && (
+              <button type="button" onClick={reload} className={`${buttonSecondary} self-start`}>
+                Reload entry
+              </button>
+            )}
+          </div>
         )}
 
         {/* On-screen keypad: tablets on a rolling ship, gloves. */}

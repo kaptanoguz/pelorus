@@ -119,12 +119,35 @@ export interface QueuedEntry {
   dismissed_reason?: string | null;
 }
 
-/** Sign request. The PIN goes to the ship server, which checks it against the signer's role (RBAC). */
+/** core: models.SignerRole. The capacity an officer signs in. */
+export type SignerRole = "master" | "oow" | "chief_engineer" | "duty_engineer";
+
+/** core: auth.crew.CrewMember, as GET /v1/auth/crew returns it. Never carries the PIN hash. */
+export interface CrewMember {
+  user_id: string;
+  name: string;
+  rank: Rank;
+  roles: SignerRole[];
+  active: boolean;
+}
+
+/** core: auth.api.SigningPolicy. Which role may sign which book. */
+export interface SigningPolicy {
+  role_ranks: Partial<Record<SignerRole, Rank[]>>;
+  book_roles: Partial<Record<Book, SignerRole[]>>;
+}
+
+/**
+ * POST /v1/entries/{entry_id}/sign. The PIN goes to the ship server, which
+ * checks it and the signer's role (RBAC). `revision` is the one the officer
+ * read; if the entry has moved on, nothing is signed (409 stale_revision).
+ */
 export interface SignRequest {
   entry_id: string;
   revision: number;
   signer_id: string;
   pin: string;
+  role?: SignerRole;
 }
 
 /** core: checklist.RunStatus / ItemStatus */

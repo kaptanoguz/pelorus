@@ -1,0 +1,64 @@
+// The ship server routes the bridge UI calls today (core/pelorus_core/main.py):
+// the entry queue, approve, dismiss, sign, and the crew list for the signer
+// picker. Errors arrive as {"detail": {"error": kind, "message", ...}}.
+
+import { AccountLocked, PinRejected, ShipServerUnreachable, SignRefused, StaleRevision, type BridgeApi } from "./client";
+import type { CrewMember, QueuedEntry, SignRequest, SigningPolicy } from "./types";
+
+export type ShipEntriesApi = Pick<
+  BridgeApi,
+  "getPendingEntries" | "approveEntry" | "dismissEntry" | "signEntry" | "getCrew" | "getSigningPolicy"
+>;
+
+const TIMEOUT_MS = 10_000;
+
+interface ErrorDetail {
+  error?: string;
+  message?: string;
+  attempts_left?: number | null;
+  locked_until?: string | null;
+}
+
+function toError(status: number, body: unknown): Error {
+  const raw = (body as { detail?: unknown } | null)?.detail;
+  const d: ErrorDetail = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as ErrorDetail) : {};
+  const message = d.message ?? `Ship server answered ${status}`;
+  if (status === 401 && d.error === "invalid_pin") return new PinRejected("PIN not accepted", d.attempts_left ?? null);
+  if (status === 423) return new AccountLocked(d.locked_until ? new Date(d.locked_until) : null);
+  if (status === 409 && d.error === "stale_revision") return new StaleRevision(message);
+  if (status >= 500) return new ShipServerUnreachable(`Ship server error (${status})`);
+  return new SignRefused(message);
+}
+
+export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) => fetch(...a)): ShipEntriesApi {
+  const root = baseUrl.replace(/\/+$/, "");
+
+  async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+    let res: Response;
+    try {
+      res = await fetcher(`${root}${path}`, {
+        method,
+        headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch {
+      throw new ShipServerUnreachable();
+    }
+    const data: unknown = await res.json().catch(() => null);
+    if (!res.ok) throw toError(res.status, data);
+    return data as T;
+  }
+
+  return {
+    getPendingEntries: () => call<QueuedEntry[]>("GET", "/v1/entries/queue"),
+    approveEntry: (entryId, revision, officerId) =>
+      call<QueuedEntry>("POST", `/v1/entries/${encodeURIComponent(entryId)}/approve`, { revision, officer_id: officerId }),
+    dismissEntry: (entryId, revision, officerId, reason) =>
+      call<QueuedEntry>("POST", `/v1/entries/${encodeURIComponent(entryId)}/dismiss`, { revision, officer_id: officerId, reason }),
+    signEntry: ({ entry_id, ...body }: SignRequest) =>
+      call<QueuedEntry>("POST", `/v1/entries/${encodeURIComponent(entry_id)}/sign`, body),
+    getCrew: () => call<CrewMember[]>("GET", "/v1/auth/crew"),
+    getSigningPolicy: () => call<SigningPolicy>("GET", "/v1/auth/policy"),
+  };
+}

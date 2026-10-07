@@ -1,4 +1,4 @@
-import { NAV_STALE_MS, useBridgeStatus } from "./api/queries";
+import { NAV_STALE_MS, bridgeApi, useBridgeStatus } from "./api/queries";
 import { AppShell } from "./components/AppShell";
 import { DashboardLayout } from "./components/DashboardLayout";
 import {
@@ -10,6 +10,7 @@ import {
 } from "./components/panels";
 import { TopStatusBar } from "./components/TopStatusBar";
 import { useNow } from "./lib/useNow";
+import { useWatchOfficer } from "./state/useWatchOfficer";
 
 function StatusRow() {
   const now = useNow();
@@ -26,13 +27,15 @@ function StatusRow() {
 }
 
 export function App() {
-  const officer = useBridgeStatus().data?.officer_on_watch ?? null;
+  const officer = useWatchOfficer();
   return (
     <AppShell
       officer={officer}
       notice={
         <p className="border-b border-line bg-caution/10 px-5 py-1.5 text-xs text-caution">
-          Demo data. The bridge screen is not yet connected to the ship server; nothing here comes from a sensor or the log.
+          {bridgeApi.isDemo
+            ? "Demo data. The bridge screen is not connected to the ship server; nothing here comes from a sensor or the log, and nothing can be signed."
+            : "Demo data except pending approvals. Status, checklists, quick actions, activity and notes are not yet read from the ship server."}
         </p>
       }
     >
