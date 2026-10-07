@@ -20,7 +20,7 @@ from pelorus_core.events import CountersignedEntry, NewEvent, PageCountersigned 
 from pelorus_core.hashing import countersign_hash  # noqa: E402
 from pelorus_core.logbook import Logbook  # noqa: E402
 from pelorus_core.marpol import MARPOL_CODES, EntryTemplate, FieldKind  # noqa: E402
-from pelorus_core.models import Book, FieldValue, LogEntry, Officer, Origin, Rank  # noqa: E402
+from pelorus_core.models import Book, FieldValue, LogEntry, Officer, Origin, Rank, SignerRole  # noqa: E402
 from pelorus_core.reports import LAYOUTS, ReportRequest, render_report, verify_page  # noqa: E402
 
 from .conftest import IMO  # noqa: E402
@@ -550,7 +550,9 @@ def test_printed_book_titles_and_items(store, books):
 # --- master's page countersignature ------------------------------------------
 
 
-def countersign_page(logbook: Logbook, book: Book, day: date, master: Officer = MASTER) -> str:
+def countersign_page(
+    logbook: Logbook, book: Book, day: date, master: Officer = MASTER, role: SignerRole = SignerRole.MASTER
+) -> str:
     """Write a PageCountersigned the way ``CountersignService.countersign`` does, without the PIN step."""
     status = CountersignService(logbook, None).page(book, day, 0)  # type: ignore[arg-type]
     prev = status.countersignatures[-1].sign_hash if status.countersignatures else None
@@ -562,10 +564,11 @@ def countersign_page(logbook: Logbook, book: Book, day: date, master: Officer = 
         master_id=master.officer_id,
         master_name=master.name,
         master_rank=master.rank,
+        signer_role=role,
         signed_at=at,
         entries=tuple(CountersignedEntry(entry_id=i, revision=r, sign_hash=h) for i, r, h in refs),
         prev_sign_hash=prev,
-        sign_hash=countersign_hash(book.value, day, 0, master.officer_id, at, refs, prev),
+        sign_hash=countersign_hash(book.value, day, 0, master.officer_id, at, refs, prev, role.value),
     )
     stream = page_stream_id(IMO, book, day, 0)
     logbook.store.append(
@@ -614,6 +617,17 @@ def test_countersigned_day_prints_the_masters_electronic_signature(store, logboo
     assert report.seals[0] != before.seals[0]
     req = request(book).model_copy(update={"through_sequence": data.through.sequence})
     assert all(verify_page(store.read_all(), req, n, s) for n, s in enumerate(report.seals, start=1))
+
+
+def test_chief_engineer_countersignature_prints_on_the_engine_log(store, logbook, books, chief_engineer):
+    h = countersign_page(logbook, Book.ENGINE, date(2026, 10, 7), chief_engineer, SignerRole.CHIEF_ENGINEER)
+    report = render(store, Book.ENGINE)
+    assert [(c.signer_role, c.valid) for c in report.data.countersignatures] == [(SignerRole.CHIEF_ENGINEER, True)]
+    first = flat(text_of(report.pdf)[0])
+    assert "Chief Engineer: countersigned electronically (PIN) by M. Kaya, Chief Engineer" in first
+    assert h in nospace(first)
+    assert "Master: countersigned" not in first
+    assert "Master: " in first and "Signature ____" in first  # the master's line stays for ink
 
 
 def test_correction_after_countersign_prints_as_not_valid(store, logbook, books, chief_engineer):

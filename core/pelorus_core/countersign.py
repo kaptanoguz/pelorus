@@ -1,8 +1,10 @@
-"""The master's countersignature of a log book page.
+"""The countersignature of a log book page.
 
 A page is one book's entries dated on one day in ship's time (the same day
 the inspector PDF puts on a deck log page). The master reviews the page and
-countersigns it with their PIN; the countersignature is a ``PageCountersigned``
+countersigns it with their PIN; on the engine log the chief engineer may
+countersign it instead (``COUNTERSIGN_ROLES``). One countersignature covers a
+page as it stands, whoever gave it; the countersignature is a ``PageCountersigned``
 event on the page's own stream in the ship chain, so it syncs to the office
 mirror like every other event.
 
@@ -34,7 +36,20 @@ from .projection import EntryState, EntryStatus, InvalidTransition
 # uuid5 namespace for page streams: one stream per vessel, book, day and zone.
 PAGE_NAMESPACE = UUID("3f0c2a52-6a0e-5b8e-9a43-6d1f0e7c2b11")
 
-COUNTERSIGN_ROLES = frozenset({Role.MASTER})
+# Who may countersign a page of each book. The master countersigns every book.
+COUNTERSIGN_ROLES: dict[Book, frozenset[Role]] = {b: frozenset({Role.MASTER}) for b in Book}
+COUNTERSIGN_ROLES[Book.ENGINE] = frozenset({Role.MASTER, Role.CHIEF_ENGINEER})
+
+
+def countersign_role(book: Book, roles: Iterable[Role]) -> Role | None:
+    """The role a crew member countersigns this book in: master first, else
+    chief engineer where the book allows it; None if they may not."""
+    held = COUNTERSIGN_ROLES.get(book, frozenset()) & set(roles)
+    for role in (Role.MASTER, Role.CHIEF_ENGINEER):
+        if role in held:
+            return role
+    return None
+
 
 _UNSIGNED = (EntryStatus.PENDING, EntryStatus.APPROVED, EntryStatus.AMENDED)
 
@@ -202,8 +217,13 @@ class CountersignService:
         when they pressed Countersign; if the page has changed since, nothing
         is written."""
         member = self.auth.verify(user_id, pin)  # PIN first, as for an entry signature
-        if not COUNTERSIGN_ROLES & set(member.roles):
-            raise NotAuthorized("only the master countersigns a page")
+        role = countersign_role(book, member.roles)
+        if role is None:
+            raise NotAuthorized(
+                "only the master or the chief engineer countersigns an engine log page"
+                if book is Book.ENGINE
+                else "only the master countersigns a page"
+            )
         if self.logbook.origin is not Origin.SHIP:
             raise NotAuthorized("pages are countersigned on board")
         stream = page_stream_id(self.logbook.vessel_imo, book, day, utc_offset_min)
@@ -229,10 +249,13 @@ class CountersignService:
             master_id=officer.officer_id,
             master_name=officer.name,
             master_rank=officer.rank,
+            signer_role=role,
             signed_at=signed_at,
             entries=tuple(CountersignedEntry(entry_id=i, revision=r, sign_hash=h) for i, r, h in refs),
             prev_sign_hash=prev,
-            sign_hash=countersign_hash(book.value, day, utc_offset_min, officer.officer_id, signed_at, refs, prev),
+            sign_hash=countersign_hash(
+                book.value, day, utc_offset_min, officer.officer_id, signed_at, refs, prev, role.value
+            ),
         )
         self.logbook.store.append(
             NewEvent(
@@ -266,7 +289,8 @@ class _SeenEntry(Model):
 
 class CountersignBody(Model):
     """What the PinSignatureModal sends in countersign mode. ``entries`` are
-    the entries (and revisions) shown to the master on the page."""
+    the entries (and revisions) shown on the page. ``master_id`` is whoever
+    countersigns: the master, or the chief engineer on the engine log."""
 
     book_type: Book
     date: date

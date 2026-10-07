@@ -22,6 +22,7 @@
     "FieldKind": {
       "enum": [
         "quantity",
+        "number",
         "text",
         "choice",
         "time",
@@ -80,6 +81,45 @@
           "default": true,
           "title": "Required",
           "type": "boolean"
+        },
+        "minimum": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Lowest value allowed, for a quantity or a number.",
+          "title": "Minimum"
+        },
+        "maximum": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Highest value allowed, for a quantity or a number.",
+          "title": "Maximum"
+        },
+        "nmea": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "NmeaSnapshot attribute that fills the draft when the officer leaves the field empty (deck and engine log forms). The sensor only drafts; the officer's value wins.",
+          "title": "Nmea"
         }
       },
       "required": [
@@ -133,7 +173,7 @@
       "title": "Item"
     },
     "source": {
-      "description": "IMO text the row is taken from.",
+      "description": "IMO text the row is taken from, or for deck and engine log codes the Pelorus table.",
       "minLength": 1,
       "title": "Source",
       "type": "string"

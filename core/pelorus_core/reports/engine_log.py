@@ -19,7 +19,7 @@ from collections.abc import Sequence
 from reportlab.platypus import Flowable, Table
 
 from ..bridge.rules import NOON_FIELDS
-from ..models import Officer
+from ..models import Officer, SignerRole
 from .deck_log import DeckLogLayout, label, sign_line, tz_fmt
 from .layout import (
     BOLD,
@@ -37,7 +37,7 @@ from .layout import (
 from .model import ReportData, ReportLine
 
 _NOON = tuple(f.source for f in NOON_FIELDS)
-RPM = ("me_rpm_avg",)
+RPM = ("me_rpm_avg", "me_rpm")
 RUNNING = ("me_running_h",)
 DISTANCE = ("engine_distance_nm",)
 SLIP = ("slip_pct",)
@@ -115,7 +115,9 @@ class EngineLogLayout(DeckLogLayout):
             lines,
             data,
             [
-                sign_line("Chief Engineer", None),
+                *master_signature(
+                    lines, data, lambda days: sign_line("Chief Engineer", None, days), SignerRole.CHIEF_ENGINEER
+                ),
                 *master_signature(lines, data, lambda days: sign_line("Master", master, days)),
             ],
         )

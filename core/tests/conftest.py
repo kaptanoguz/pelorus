@@ -84,7 +84,7 @@ def make_entry(snapshot):
             entry_id=uuid4(),
             vessel_imo=IMO,
             book=book,
-            entry_code="HOURLY_POSITION",
+            entry_code="POSITION_NOTE",
             title="Hourly position",
             occurred_at=datetime(2026, 10, 7, 4, 0, tzinfo=UTC),
             fields={k: FieldValue(value=v, source=SourceKind.OFFICER) for k, v in fields.items()},

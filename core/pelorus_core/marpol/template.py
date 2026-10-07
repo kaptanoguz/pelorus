@@ -37,6 +37,7 @@ from ..models import Book, FieldValue, LogEntry, Model, NmeaSnapshot, OriginRef,
 
 class FieldKind(StrEnum):
     QUANTITY = "quantity"  # number >= 0 in the template's unit
+    NUMBER = "number"  # signed number in the template's unit: latitude, temperature, rpm astern
     TEXT = "text"  # tank names, oil grade, method, circumstances
     CHOICE = "choice"  # one of the template's choices
     TIME = "time"  # ISO 8601 date-time with offset, e.g. "2026-10-07T04:00:00+00:00"
@@ -74,13 +75,23 @@ class FieldSpec(Model):
     unit: str | None = None
     choices: tuple[str, ...] = ()
     required: bool = True
+    minimum: float | None = Field(default=None, description="Lowest value allowed, for a quantity or a number.")
+    maximum: float | None = Field(default=None, description="Highest value allowed, for a quantity or a number.")
+    nmea: str | None = Field(
+        default=None,
+        description="NmeaSnapshot attribute that fills the draft when the officer leaves the field empty "
+        "(deck and engine log forms). The sensor only drafts; the officer's value wins.",
+    )
 
     @model_validator(mode="after")
     def _valid(self) -> FieldSpec:
-        if (self.kind is FieldKind.QUANTITY) != (self.unit is not None):
-            raise ValueError("a quantity needs a unit, and only a quantity has one")
+        numeric = self.kind in (FieldKind.QUANTITY, FieldKind.NUMBER)
+        if numeric != (self.unit is not None):
+            raise ValueError("a quantity or number needs a unit, and only those have one")
         if (self.kind is FieldKind.CHOICE) != bool(self.choices):
             raise ValueError("a choice needs choices, and only a choice has them")
+        if not numeric and (self.minimum is not None or self.maximum is not None):
+            raise ValueError("only a quantity or number has a minimum or maximum")
         return self
 
     def problems(self, name: str, fv: FieldValue) -> list[str]:
@@ -95,7 +106,13 @@ class FieldSpec(Model):
                 return [f"{name}: must not be negative"]
             if fv.unit != self.unit:
                 return [f"{name}: unit must be {self.unit!r}, got {fv.unit!r}"]
-            return []
+            return self._range(name, v)
+        if k is FieldKind.NUMBER:
+            if isinstance(v, bool) or not isinstance(v, int | float):
+                return [f"{name}: expected a number in {self.unit}"]
+            if fv.unit != self.unit:
+                return [f"{name}: unit must be {self.unit!r}, got {fv.unit!r}"]
+            return self._range(name, v)
         if k is FieldKind.FLAG:
             return [] if isinstance(v, bool) else [f"{name}: expected yes/no"]
         if not isinstance(v, str) or not v.strip():
@@ -113,6 +130,13 @@ class FieldSpec(Model):
                 return [f"{name}: date-time needs a UTC offset"]
         return []
 
+    def _range(self, name: str, v: float) -> list[str]:
+        if self.minimum is not None and v < self.minimum:
+            return [f"{name}: must be at least {self.minimum:g} {self.unit}"]
+        if self.maximum is not None and v > self.maximum:
+            return [f"{name}: must be at most {self.maximum:g} {self.unit}"]
+        return []
+
 
 class EntryTemplate(Model):
     book: Book
@@ -120,7 +144,9 @@ class EntryTemplate(Model):
     title: str = Field(min_length=1)
     code: str | None = Field(default=None, description="The book's 'Code (letter)' column, e.g. 'C'.")
     item: str | None = Field(default=None, description="The book's 'Item (number)' column, e.g. '12.3'.")
-    source: str = Field(min_length=1, description="IMO text the row is taken from.")
+    source: str = Field(
+        min_length=1, description="IMO text the row is taken from, or for deck and engine log codes the Pelorus table."
+    )
     fields: dict[str, FieldSpec] = Field(default_factory=dict)
     all_or_none: tuple[tuple[str, ...], ...] = Field(
         default=(), description="Groups of optional fields that are filled together or not at all."
@@ -257,6 +283,9 @@ class CodeTable:
 
     def __len__(self) -> int:
         return len(self._by_key)
+
+    def __contains__(self, key: object) -> bool:
+        return key in self._by_key
 
     def get(self, book: Book, entry_code: str) -> EntryTemplate:
         return self._by_key[(book, entry_code)]

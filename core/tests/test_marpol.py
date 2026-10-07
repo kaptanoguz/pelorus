@@ -112,8 +112,8 @@ def test_every_template_names_its_source_and_quantities_have_units():
 
 
 def test_unknown_code_is_refused(logbook, draft, make_entry):
-    entry = make_entry(Book.ORB_PART_I)  # entry_code HOURLY_POSITION
-    with pytest.raises(TemplateViolation, match="no code 'HOURLY_POSITION'"):
+    entry = make_entry(Book.ORB_PART_I)  # entry_code POSITION_NOTE
+    with pytest.raises(TemplateViolation, match="no code 'POSITION_NOTE'"):
         logbook.create(entry, "CE-KAYA")
 
 

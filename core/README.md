@@ -214,6 +214,39 @@ book's exceptional code (Garbage `ACCIDENTAL_LOSS`, ORB `G` / Part II `N`,
 Cargo Record Book `I`, BWRB `E`) with the circumstances. The deck and engine
 log keep free codes.
 
+## Deck and engine log manual entry
+
+The deck and engine log keep free codes, but the manual entry form works from
+a code table of Pelorus's own codes (`pelorus_core/logcodes/`, not IMO
+codes), built on the same `EntryTemplate`:
+
+| Book | Codes |
+|---|---|
+| Deck | `HOURLY_POSITION` (position, COG, SOG, heading, depth, wind, sea, swell, weather, visibility, barometer, air and sea temperature), `WATCH_HANDOVER` |
+| Engine | `ER_WATCH_HANDOVER`, `ME_OPS`, `AE_OPS`, `FO_CHANGEOVER`, `MARPOL_REF`, `ER_TESTS_DRILLS` |
+
+- `GET /v1/log-codes?book=deck|engine`: the codes and fields the form shows
+  (kind, unit, choices, mandatory, range, NMEA source).
+- `POST /v1/entries/manual` `{book, entry_code, officer_id, request_id, occurred_at?, fields, remarks}`:
+  a PENDING draft. A field left empty that names an NMEA value is filled
+  from the snapshot of that moment, with its source; a typed value wins.
+  `request_id` is the idempotency key, as for quick events.
+- `validation.DeckLogValidator` / `EngineLogValidator` check entries with these
+  codes at approve and sign: mandatory fields (fuel type and sulphur content
+  on `FO_CHANGEOVER`), ranges, and the engine rules: ECA entry above
+  0.10 % m/m sulphur refused unless the EGCS is in use (MARPOL Annex VI
+  reg. 14.4), from and to fuel differ, ME/AE "Running" needs its readings,
+  bunkering, OWS and sludge point to ORB Part I (`MARPOL_REF` is a pointer;
+  the record is in that book), drills and training need subject and
+  participants, tests need a result.
+- Deck or engine codes not in the table (quick events, checklist lines, the
+  engine noon figures) are not checked against it.
+- `PELORUS_LOG_CODES`: JSON file replacing the table (deck and engine only).
+
+The engine log page can be countersigned by the chief engineer as well as
+the master (`PageCountersigned.signer_role`); one countersignature covers the
+page as it stands, and the PDF prints it on the chief engineer's line.
+
 ## Engine-deck bridge
 
 `pelorus_core.bridge` turns approved engine log figures into Pending Entries

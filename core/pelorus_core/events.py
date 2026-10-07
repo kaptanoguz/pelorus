@@ -15,7 +15,7 @@ from datetime import date as Date
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, Field, model_serializer
+from pydantic import AwareDatetime, Field, model_serializer, model_validator
 
 from .models import SHA256_HEX, Book, CorrectionEvent, LogEntry, Model, Origin, Rank, Signature, SignerRole
 
@@ -138,8 +138,11 @@ class CountersignedEntry(Model):
 
 
 class PageCountersigned(Model):
-    """The master's countersignature of one book's page: every entry of that
-    book dated on ``date`` in ship's time (``utc_offset_min``).
+    """The countersignature of one book's page: every entry of that book
+    dated on ``date`` in ship's time (``utc_offset_min``). The master
+    countersigns any book; the chief engineer may countersign the engine log
+    (``signer_role``). ``master_*`` name whoever countersigned; the names are
+    kept so earlier events read and hash as before.
 
     The master's PIN is verified on board before this is written. ``sign_hash``
     covers the page scope, the master, the time and the ``sign_hash`` of every
@@ -156,12 +159,18 @@ class PageCountersigned(Model):
     master_id: str = Field(min_length=1)
     master_name: str = Field(min_length=1)
     master_rank: Rank
-    signer_role: Literal[SignerRole.MASTER] = SignerRole.MASTER
+    signer_role: Literal[SignerRole.MASTER, SignerRole.CHIEF_ENGINEER] = SignerRole.MASTER
     signed_at: AwareDatetime
     entries: tuple[CountersignedEntry, ...] = Field(min_length=1)
     prev_sign_hash: str | None = Field(default=None, pattern=SHA256_HEX)
     sign_hash: str = Field(pattern=SHA256_HEX)
     method: Literal["pin+sha256-chain"] = "pin+sha256-chain"
+
+    @model_validator(mode="after")
+    def _role_for_book(self) -> PageCountersigned:
+        if self.signer_role is SignerRole.CHIEF_ENGINEER and self.book_type is not Book.ENGINE:
+            raise ValueError("the chief engineer countersigns only the engine log")
+        return self
 
 
 LogEvent = LogCreated | LogApproved | LogDismissed | LogCorrectionRequested | LogSigned
