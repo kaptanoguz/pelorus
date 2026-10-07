@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://esoramaritime.com/pelorus/schemas/signature.schema.json",
+  "$defs": {
+    "Rank": {
+      "enum": [
+        "master",
+        "chief_officer",
+        "second_officer",
+        "third_officer",
+        "chief_engineer",
+        "second_engineer",
+        "third_engineer",
+        "fourth_engineer",
+        "electro_technical_officer",
+        "cadet",
+        "rating",
+        "office_staff"
+      ],
+      "title": "Rank",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "An officer's signature on one revision of an entry.\n\n``sign_hash`` is SHA-256 over the canonical JSON of the signed revision,\nthe signer, the time and the previous signature hash on the same entry\n(see ``hashing.signature_hash``). Phase 1 seals with the hash chain;\na per-officer key signature is added in a later phase without changing\nthis shape (``method`` and ``key_id``).",
+  "properties": {
+    "entry_id": {
+      "format": "uuid",
+      "title": "Entry Id",
+      "type": "string"
+    },
+    "revision": {
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "signer_id": {
+      "minLength": 1,
+      "title": "Signer Id",
+      "type": "string"
+    },
+    "signer_name": {
+      "minLength": 1,
+      "title": "Signer Name",
+      "type": "string"
+    },
+    "signer_rank": {
+      "$ref": "#/$defs/Rank"
+    },
+    "signed_at": {
+      "format": "date-time",
+      "title": "Signed At",
+      "type": "string"
+    },
+    "prev_sign_hash": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Prev Sign Hash"
+    },
+    "sign_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Sign Hash",
+      "type": "string"
+    },
+    "method": {
+      "const": "sha256-chain",
+      "default": "sha256-chain",
+      "title": "Method",
+      "type": "string"
+    },
+    "key_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Key Id"
+    }
+  },
+  "required": [
+    "entry_id",
+    "revision",
+    "signer_id",
+    "signer_name",
+    "signer_rank",
+    "signed_at",
+    "sign_hash"
+  ],
+  "title": "Signature",
+  "type": "object"
+}

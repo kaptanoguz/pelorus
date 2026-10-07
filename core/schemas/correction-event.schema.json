@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://esoramaritime.com/pelorus/schemas/correction-event.schema.json",
+  "$defs": {
+    "Origin": {
+      "description": "Where an event was written. On conflict the ship record wins; an\noffice correction is kept as a separate revision and never overwrites.",
+      "enum": [
+        "ship",
+        "office"
+      ],
+      "title": "Origin",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One amended value, with who, when, why and the value it replaces.\n\n``field`` is either a key in ``LogEntry.fields`` (written ``fields.<key>``)\nor one of the top-level names in ``CORRECTABLE_TOP_LEVEL``.",
+  "properties": {
+    "correction_id": {
+      "format": "uuid",
+      "title": "Correction Id",
+      "type": "string"
+    },
+    "entry_id": {
+      "format": "uuid",
+      "title": "Entry Id",
+      "type": "string"
+    },
+    "base_revision": {
+      "description": "Revision the author was looking at.",
+      "minimum": 1,
+      "title": "Base Revision",
+      "type": "integer"
+    },
+    "field": {
+      "minLength": 1,
+      "title": "Field",
+      "type": "string"
+    },
+    "original_value": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Original Value"
+    },
+    "amended_value": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Amended Value"
+    },
+    "amended_unit": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Amended Unit"
+    },
+    "amendment_reason": {
+      "minLength": 3,
+      "title": "Amendment Reason",
+      "type": "string"
+    },
+    "author_id": {
+      "minLength": 1,
+      "title": "Author Id",
+      "type": "string"
+    },
+    "corrected_at": {
+      "format": "date-time",
+      "title": "Corrected At",
+      "type": "string"
+    },
+    "origin": {
+      "$ref": "#/$defs/Origin"
+    }
+  },
+  "required": [
+    "correction_id",
+    "entry_id",
+    "base_revision",
+    "field",
+    "original_value",
+    "amended_value",
+    "amendment_reason",
+    "author_id",
+    "corrected_at",
+    "origin"
+  ],
+  "title": "CorrectionEvent",
+  "type": "object"
+}

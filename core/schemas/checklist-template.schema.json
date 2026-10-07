@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://esoramaritime.com/pelorus/schemas/checklist-template.schema.json",
+  "$defs": {
+    "Book": {
+      "enum": [
+        "deck",
+        "engine",
+        "orb_part_i",
+        "orb_part_ii",
+        "garbage",
+        "ballast_water",
+        "annex_vi"
+      ],
+      "title": "Book",
+      "type": "string"
+    },
+    "ChecklistItem": {
+      "additionalProperties": false,
+      "properties": {
+        "item_id": {
+          "minLength": 1,
+          "title": "Item Id",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "is_log_trigger": {
+          "default": false,
+          "title": "Is Log Trigger",
+          "type": "boolean"
+        },
+        "log_template": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LogTemplate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "item_id",
+        "text"
+      ],
+      "title": "ChecklistItem",
+      "type": "object"
+    },
+    "FieldBinding": {
+      "additionalProperties": false,
+      "description": "Where a field in the pending entry gets its draft value.",
+      "properties": {
+        "source": {
+          "pattern": "^(nmea|item_note|constant)$",
+          "title": "Source",
+          "type": "string"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "NmeaSnapshot attribute when source='nmea'.",
+          "title": "Key"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "title": "FieldBinding",
+      "type": "object"
+    },
+    "LogTemplate": {
+      "additionalProperties": false,
+      "properties": {
+        "book": {
+          "$ref": "#/$defs/Book"
+        },
+        "entry_code": {
+          "minLength": 1,
+          "title": "Entry Code",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "fields": {
+          "additionalProperties": {
+            "$ref": "#/$defs/FieldBinding"
+          },
+          "title": "Fields",
+          "type": "object"
+        },
+        "remarks": {
+          "default": "",
+          "title": "Remarks",
+          "type": "string"
+        }
+      },
+      "required": [
+        "book",
+        "entry_code",
+        "title"
+      ],
+      "title": "LogTemplate",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "template_id": {
+      "minLength": 1,
+      "title": "Template Id",
+      "type": "string"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/ChecklistItem"
+      },
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+    },
+    "completion_log": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LogTemplate"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "template_id",
+    "version",
+    "title",
+    "items"
+  ],
+  "title": "ChecklistTemplate",
+  "type": "object"
+}
