@@ -1,6 +1,6 @@
 // The dashboard cards. Approve, dismiss and sign go to the ship server when
-// VITE_SHIP_API_URL is set; starting a checklist and opening a quick-action
-// draft come next.
+// VITE_SHIP_API_URL is set; starting a checklist comes next. Quick actions are
+// in ./QuickEventsPanel.tsx.
 
 import { useState, type ReactNode } from "react";
 import {
@@ -11,7 +11,6 @@ import {
   useOperationalNotes,
   usePendingEntries,
   useRecentActivity,
-  useSuggestedEvents,
 } from "../api/queries";
 import { useWatchStore } from "../state/watchStore";
 import { useWatchOfficer } from "../state/useWatchOfficer";
@@ -19,18 +18,11 @@ import type { AssignedChecklist, FieldValue, Officer, QueuedEntry, SourceKind } 
 import { formatClock } from "../lib/format";
 import { DismissDialog } from "./DismissDialog";
 import {
-  BoltIcon,
   CheckIcon,
-  ChevronIcon,
   ClockIcon,
   DocIcon,
-  DrillIcon,
-  EngineIcon,
-  FlagIcon,
-  FuelIcon,
   InboxIcon,
   ListIcon,
-  PilotIcon,
 } from "./icons";
 import { Panel } from "./Panel";
 import { PinSignatureModal, RANK_LABEL } from "./PinSignatureModal";
@@ -292,49 +284,6 @@ export function PendingQueuePanel() {
         />
       )}
     </>
-  );
-}
-
-// --- Quick actions -----------------------------------------------------------
-
-const QUICK_ICON: Record<string, ReactNode> = {
-  STANDBY_ENGINE: <EngineIcon size={28} />,
-  PILOT_ON_BOARD: <PilotIcon size={28} />,
-  END_OF_SEA_PASSAGE: <FlagIcon size={28} />,
-  BUNKER_OPERATION: <FuelIcon size={28} />,
-  SAFETY_DRILL: <DrillIcon size={28} />,
-};
-
-export function QuickEventsPanel() {
-  const query = useSuggestedEvents();
-  return (
-    <Panel
-      title="Quick actions"
-      icon={<BoltIcon />}
-      query={query}
-      footnote="A quick action opens a pending draft for the officer to check and sign. Not yet connected to the ship server."
-    >
-      {(events) => (
-        <div className="flex flex-col gap-3">
-          {events.map((ev) => (
-            <button
-              key={ev.event_code}
-              type="button"
-              disabled
-              title="Not yet connected to the ship server"
-              className="flex min-h-touch-lg items-center gap-4 rounded-xl border border-line px-4 py-3 text-left disabled:cursor-not-allowed"
-            >
-              <span className="text-accent">{QUICK_ICON[ev.event_code] ?? <BoltIcon size={28} />}</span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="font-semibold text-ink">{ev.label}</span>
-                <span className="text-sm text-muted">{ev.reason}</span>
-              </span>
-              <ChevronIcon className="text-muted" />
-            </button>
-          ))}
-        </div>
-      )}
-    </Panel>
   );
 }
 

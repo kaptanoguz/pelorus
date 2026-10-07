@@ -5,6 +5,7 @@ import type {
   CrewMember,
   OperationalNote,
   QueuedEntry,
+  QuickEntryRequest,
   SignRequest,
   SigningPolicy,
   SuggestedEvent,
@@ -15,8 +16,8 @@ import type {
  *
  * The entry queue, approve, dismiss, sign and the crew list come from the
  * ship server (core/pelorus_core/main.py) through ./http.ts when
- * VITE_SHIP_API_URL is set. Status, checklists, quick events, activity and
- * notes have no ship route yet and stay on the demo layer (./mock.ts).
+ * VITE_SHIP_API_URL is set, and so do the quick event buttons. Status,
+ * checklists, activity and notes have no ship route yet and stay on the demo layer (./mock.ts).
  * Components only ever see this interface through the hooks in ./queries.ts.
  */
 export interface BridgeApi {
@@ -26,6 +27,8 @@ export interface BridgeApi {
   getAssignedChecklists(): Promise<AssignedChecklist[]>;
   getPendingEntries(): Promise<QueuedEntry[]>;
   getSuggestedEvents(): Promise<SuggestedEvent[]>;
+  /** Quick event -> a PENDING draft with the navigation snapshot of this moment. Never queued offline. */
+  createQuickEntry(req: QuickEntryRequest): Promise<QueuedEntry>;
   /** PENDING -> APPROVED (core LogApproved). One tap, no PIN: approving does not lock the entry. */
   approveEntry(entryId: string, revision: number, officerId: string): Promise<QueuedEntry>;
   /** PENDING -> DISMISSED (core LogDismissed). The draft is kept with the reason; nothing is deleted. */

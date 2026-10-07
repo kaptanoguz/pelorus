@@ -13,14 +13,19 @@ npm run build      # typecheck + production build with service worker
 
 **Ship server.** Set `VITE_SHIP_API_URL` (e.g. `http://localhost:8080`, see
 `core/README.md`, "Ship server") and the pending queue, approve, dismiss, sign
-and the crew list come from the ship server. The server must list the UI's
+the crew list and the quick action buttons come from the ship server. The server must list the UI's
 origin in `PELORUS_CORS_ORIGINS`.
 
 ```
 VITE_SHIP_API_URL=http://localhost:8080 npm run dev
 ```
 
-Status, checklists, quick actions, activity and notes have no ship route yet
+A quick action opens a pending deck log draft (`POST /v1/entries`) with the
+navigation snapshot of the moment; it needs the officer on watch to be chosen,
+one press opens one draft (idempotency key), and with no answer from the
+server nothing is queued: the panel says so.
+
+Status, checklists, activity and notes have no ship route yet
 and stay on demo data (`src/api/mock.ts`); the banner says so. Without
 `VITE_SHIP_API_URL` everything is demo data and signing is refused. Degraded
 states can be tried from the address bar: `?mock=server-down`, `no-feed`,

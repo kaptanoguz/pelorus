@@ -268,6 +268,19 @@ PELORUS_VESSEL_IMO=9000001 PELORUS_STATION_TOKEN=<16+ chars> \
   /v1/entries/{id}/approve` and `/dismiss` (`{revision, officer_id, reason?}`).
   No PIN, but the officer must be an active enrolled crew member and the
   revision must match (409 `stale_revision`).
+- `GET /v1/quick-events` and `POST /v1/entries`
+  (`{quick_event, officer_id, request_id}`): a bridge quick event opens a
+  PENDING deck log draft with `NavState.snapshot()` at that moment. With no
+  feed or no fix the snapshot's status and reason go on the draft and the
+  fields stay empty; no last good value is carried. `request_id` is the
+  idempotency key (same key: 200 with the same draft). The officer must be
+  active and keep that book (403 otherwise). Codes `SBE`, `POB`, `EOSP` are
+  Pelorus's own deck log codes, not IMO codes; `PELORUS_QUICK_EVENTS` points
+  to a JSON file that replaces the table. Bunker operation and safety drill
+  are listed but disabled.
+- `PELORUS_NMEA` (`udp:10110`, `tcp:HOST:PORT`, `signalk:HOST:PORT`,
+  `serial:/dev/ttyUSB0:4800`) starts the NMEA listener for those snapshots;
+  unset, drafts record the snapshot as `unavailable`.
 - `/engine-deck/*` needs `Authorization: Bearer $PELORUS_STATION_TOKEN`;
   without a configured token it answers 503.
 - CORS: only the origins in `PELORUS_CORS_ORIGINS` (comma-separated; default

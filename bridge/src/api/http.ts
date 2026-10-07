@@ -1,13 +1,20 @@
 // The ship server routes the bridge UI calls today (core/pelorus_core/main.py):
-// the entry queue, approve, dismiss, sign, and the crew list for the signer
-// picker. Errors arrive as {"detail": {"error": kind, "message", ...}}.
+// the entry queue, approve, dismiss, sign, the crew list for the signer
+// picker, and the quick event buttons with POST /v1/entries. Errors arrive as {"detail": {"error": kind, "message", ...}}.
 
 import { AccountLocked, PinRejected, ShipServerUnreachable, SignRefused, StaleRevision, type BridgeApi } from "./client";
-import type { CrewMember, QueuedEntry, SignRequest, SigningPolicy } from "./types";
+import type { CrewMember, QuickEntryRequest, QueuedEntry, SignRequest, SigningPolicy, SuggestedEvent } from "./types";
 
 export type ShipEntriesApi = Pick<
   BridgeApi,
-  "getPendingEntries" | "approveEntry" | "dismissEntry" | "signEntry" | "getCrew" | "getSigningPolicy"
+  | "getPendingEntries"
+  | "approveEntry"
+  | "dismissEntry"
+  | "signEntry"
+  | "getCrew"
+  | "getSigningPolicy"
+  | "getSuggestedEvents"
+  | "createQuickEntry"
 >;
 
 const TIMEOUT_MS = 10_000;
@@ -60,5 +67,7 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
       call<QueuedEntry>("POST", `/v1/entries/${encodeURIComponent(entry_id)}/sign`, body),
     getCrew: () => call<CrewMember[]>("GET", "/v1/auth/crew"),
     getSigningPolicy: () => call<SigningPolicy>("GET", "/v1/auth/policy"),
+    getSuggestedEvents: () => call<SuggestedEvent[]>("GET", "/v1/quick-events"),
+    createQuickEntry: (req: QuickEntryRequest) => call<QueuedEntry>("POST", "/v1/entries", req),
   };
 }

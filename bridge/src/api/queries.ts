@@ -3,12 +3,12 @@ import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/re
 import type { BridgeApi } from "./client";
 import { httpEntriesApi } from "./http";
 import { mockBridgeApi } from "./mock";
-import type { SignRequest } from "./types";
+import type { QueuedEntry, QuickEntryRequest, SignRequest } from "./types";
 
 /**
- * With VITE_SHIP_API_URL set, the entry queue, approve, dismiss, sign and the
- * crew list go to the ship server; the rest stays on the demo layer until the
- * ship server has routes for it.
+ * With VITE_SHIP_API_URL set, the entry queue, approve, dismiss, sign, the
+ * crew list and the quick events go to the ship server; the rest stays on the
+ * demo layer until the ship server has routes for it.
  */
 export function makeBridgeApi(shipApiUrl: string | undefined): BridgeApi {
   if (!shipApiUrl) return mockBridgeApi;
@@ -87,6 +87,26 @@ export function useSignEntry() {
     retry: false,
     networkMode: "always",
     onSuccess: () => client.invalidateQueries({ queryKey: pendingKey }),
+  });
+}
+
+/**
+ * Opens a quick event draft. Like signing, never queued offline: with no
+ * answer from the ship server the press fails and says so. The new draft is
+ * put in the pending list at once, then the list is read again.
+ */
+export function useCreateQuickEntry() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (req: QuickEntryRequest) => bridgeApi.createQuickEntry(req),
+    retry: false,
+    networkMode: "always",
+    onSuccess: (entry) => {
+      client.setQueryData<QueuedEntry[]>(pendingKey, (list) =>
+        list && !list.some((e) => e.current.entry_id === entry.current.entry_id) ? [...list, entry] : list,
+      );
+      return client.invalidateQueries({ queryKey: pendingKey });
+    },
   });
 }
 

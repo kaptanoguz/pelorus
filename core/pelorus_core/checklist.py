@@ -336,7 +336,7 @@ class ChecklistEngine:
         self, tpl: LogTemplate, actor_id: str, occurred_at: datetime, note: str, origin_ref: OriginRef
     ) -> LogEntry:
         snapshot = self.snapshot_provider()
-        fields = {name: _bind(b, snapshot, note, origin_ref) for name, b in tpl.fields.items()}
+        fields = {name: bind_field(b, snapshot, note, origin_ref) for name, b in tpl.fields.items()}
         entry = LogEntry(
             entry_id=uuid4(),
             vessel_imo=self.logbook.vessel_imo,
@@ -353,7 +353,7 @@ class ChecklistEngine:
         return entry
 
 
-def _bind(b: FieldBinding, snapshot: NmeaSnapshot, note: str, origin_ref: OriginRef) -> FieldValue:
+def bind_field(b: FieldBinding, snapshot: NmeaSnapshot, note: str, origin_ref: OriginRef) -> FieldValue:
     if b.source == "nmea":
         if snapshot.status != "captured":
             return FieldValue(

@@ -202,12 +202,30 @@ export interface BridgeStatus {
   sync: SyncStatus;
 }
 
-/** A context-sensitive quick event button (right panel). Pressing one opens a draft, never a signed entry. */
+/**
+ * A quick event button (right panel), core quick_events.QuickEventView from
+ * GET /v1/quick-events. Pressing one opens a pending draft, never a signed
+ * entry. `entry_code` is a Pelorus deck log code (e.g. POB), not an IMO code.
+ */
 export interface SuggestedEvent {
   event_code: string;
   label: string;
   book: Book;
   reason: string;
+  entry_code: string | null;
+  /** False: shown but opens nothing; `disabled_reason` says why. */
+  enabled: boolean;
+  disabled_reason: string | null;
+}
+
+/**
+ * POST /v1/entries. `request_id` is the idempotency key: one per press,
+ * reused only to retry that press, so a double press never opens two drafts.
+ */
+export interface QuickEntryRequest {
+  quick_event: string;
+  officer_id: string;
+  request_id: string;
 }
 
 /** A line in the recent activity feed: what happened on board, newest first. */
