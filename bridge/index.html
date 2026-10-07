@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-theme="night">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <title>Pelorus Bridge</title>
+    <style>
+      /* Before CSS and JS load: black, so the screen never flashes white. */
+      html, body { background: #000; margin: 0; }
+    </style>
+    <script>
+      // Apply the saved theme before first paint. Default is night: a dark
+      // screen in daylight is only hard to read, a bright one at night costs
+      // the watch officer their night vision.
+      (function () {
+        try {
+          var saved = JSON.parse(localStorage.getItem("pelorus.theme") || "null");
+          var t = saved && saved.state && saved.state.theme;
+          if (t === "day" || t === "twilight" || t === "night") document.documentElement.dataset.theme = t;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

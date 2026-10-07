@@ -1,0 +1,179 @@
+// Shapes the bridge UI reads. They mirror the Python models in
+// core/pelorus_core (models.py, projection.py, checklist.py) and the JSON
+// Schemas in core/schemas; field names are kept identical so a future ship
+// API can return the core models as they are.
+
+/** core: models.Book */
+export type Book =
+  | "deck"
+  | "engine"
+  | "orb_part_i"
+  | "orb_part_ii"
+  | "garbage"
+  | "ballast_water"
+  | "annex_vi"
+  | "cargo_record";
+
+/** core: models.SourceKind. Shown next to every value. */
+export type SourceKind =
+  | "officer"
+  | "checklist"
+  | "quick_event"
+  | "nmea0183"
+  | "nmea2000"
+  | "signalk"
+  | "voice_note"
+  | "constant";
+
+export type Scalar = boolean | number | string | null;
+
+/** core: models.Rank */
+export type Rank =
+  | "master"
+  | "chief_officer"
+  | "second_officer"
+  | "third_officer"
+  | "chief_engineer"
+  | "second_engineer"
+  | "third_engineer"
+  | "fourth_engineer"
+  | "electro_technical_officer"
+  | "cadet"
+  | "rating"
+  | "office_staff";
+
+/** core: models.Officer */
+export interface Officer {
+  officer_id: string;
+  name: string;
+  rank: Rank;
+}
+
+/** core: models.FieldValue */
+export interface FieldValue {
+  value: Scalar;
+  unit?: string | null;
+  source: SourceKind;
+  source_ref?: string | null;
+}
+
+/** core: models.NmeaSnapshot.status */
+export type NmeaStatus = "captured" | "no_feed" | "no_fix" | "invalid_checksum" | "unavailable";
+
+/**
+ * core: models.NmeaSnapshot. When status is not "captured" the navigation
+ * values are null and `reason` says why; the UI never shows an old value.
+ */
+export interface NmeaSnapshot {
+  status: NmeaStatus;
+  captured_at?: string | null;
+  gps_utc?: string | null;
+  system_clock_offset_s?: number | null;
+  offset_measured_at?: string | null;
+  feed?: string | null;
+  reason?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  cog_deg?: number | null;
+  sog_kn?: number | null;
+  heading_deg?: number | null;
+  wind_dir_true_deg?: number | null;
+  wind_speed_kn?: number | null;
+  depth_m?: number | null;
+  engine_hours?: number | null;
+}
+
+/** core: models.OriginRef */
+export interface OriginRef {
+  kind: "checklist_item" | "checklist_completion" | "quick_event" | "voice_note" | "manual";
+  checklist_run_id?: string | null;
+  checklist_template_id?: string | null;
+  checklist_item_id?: string | null;
+}
+
+/** core: models.LogEntry */
+export interface LogEntry {
+  entry_id: string;
+  vessel_imo: string;
+  book: Book;
+  entry_code: string;
+  title: string;
+  occurred_at: string;
+  fields: Record<string, FieldValue>;
+  remarks: string;
+  author_id: string;
+  nmea_snapshot: NmeaSnapshot;
+  origin_ref: OriginRef;
+}
+
+/** core: projection.EntryStatus */
+export type EntryStatus = "pending" | "approved" | "signed" | "amended" | "dismissed";
+
+/** The slice of core projection.EntryState the queue needs. */
+export interface QueuedEntry {
+  status: EntryStatus;
+  revision: number;
+  current: LogEntry;
+  approved_by?: string | null;
+}
+
+/** Sign request. The PIN goes to the ship server, which checks it against the signer's role (RBAC). */
+export interface SignRequest {
+  entry_id: string;
+  revision: number;
+  signer_id: string;
+  pin: string;
+}
+
+/** core: checklist.RunStatus / ItemStatus */
+export type RunStatus = "in_progress" | "completed" | "abandoned";
+export type ItemStatus = "open" | "done" | "not_applicable";
+
+/** A checklist assigned to the current watch. Template fields from core: checklist.ChecklistTemplate. */
+export interface AssignedChecklist {
+  template_id: string;
+  version: number;
+  title: string;
+  due_at: string | null;
+  run: {
+    run_id: string;
+    status: RunStatus;
+    items: Record<string, ItemStatus>;
+  } | null;
+  item_count: number;
+}
+
+/**
+ * Ship-to-office sync, as seen from the ship (core: sync.ship.ShipSync).
+ * "halted" is ChainDiverged: sync stopped for manual inspection.
+ */
+export interface SyncStatus {
+  state: "online" | "offline" | "halted";
+  last_success_at: string | null;
+  unsent_events: number;
+  detail: string | null;
+}
+
+export interface Vessel {
+  name: string;
+  imo: string;
+  /** Ship's time zone set by the master, in minutes east of UTC. Not the PC's time zone. */
+  ship_time_offset_min: number;
+}
+
+/** Everything the top status bar shows, in one poll. */
+export interface BridgeStatus {
+  vessel: Vessel;
+  /** Officer logged in on this bridge station. */
+  officer_on_watch: Officer | null;
+  nav: NmeaSnapshot;
+  sync: SyncStatus;
+}
+
+/** A context-sensitive quick event button (right panel). Pressing one opens a draft, never a signed entry. */
+export interface SuggestedEvent {
+  event_code: string;
+  label: string;
+  book: Book;
+  reason: string;
+}
