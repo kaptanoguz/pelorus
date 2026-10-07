@@ -1,6 +1,7 @@
 # ruff: noqa: F811  (fixtures imported from other test modules are used as arguments)
 import json
 import sqlite3
+from datetime import UTC, date, datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -182,3 +183,89 @@ def test_settings_from_env(tmp_path):
     assert s.vessel_names == {IMO: "MV Pelorus Trader"} and s.vessel_tokens == {IMO: SHIP_TOKEN}
     with pytest.raises(ValueError):
         settings_from_env({"PELORUS_OFFICE_TOKEN": "short", "PELORUS_FLEET": str(fleet)})
+
+
+# --- missing watches -----------------------------------------------------------
+
+
+def missing(office, imo=IMO, **params):
+    q = {"from": DAY, "to": DAY, "book": "deck", **params}
+    return office.get(f"/v1/fleet/vessels/{imo}/missing-watches", params=q, headers=OFFICE)
+
+
+def watches(r, day=DAY):
+    return [a["watch"] for a in r.json()["alerts"] if a["ship_date"] == day]
+
+
+def test_missing_watches_follow_the_ships_clock(office, client, draft, push, clock):
+    draft()  # 04:00 UTC on 7 Oct
+    push()
+    clock.now = datetime(2026, 10, 9, tzinfo=UTC)
+    assert watches(missing(office)) == ["00-04", "08-12", "12-16", "16-20", "20-24"]  # 04-08 has it
+    # UTC-5: the entry is 23:00 on 6 Oct, in the 20-24 watch of that day, and 7 Oct has none.
+    r = missing(office, **{"from": "2026-10-06", "tz": -300})
+    assert watches(r, "2026-10-06") == ["00-04", "04-08", "08-12", "12-16", "16-20"]
+    assert watches(r, DAY) == ["00-04", "04-08", "08-12", "12-16", "16-20", "20-24"]
+    # UTC+5:30: 09:30 on 7 Oct, in 08-12.
+    assert "08-12" not in watches(missing(office, tz=330)) and "04-08" in watches(missing(office, tz=330))
+    # Alert times carry the ship's offset.
+    first = missing(office, tz=330).json()["alerts"][0]
+    assert first["starts_at"].endswith("+05:30") and first["starts_at"].startswith("2026-10-07T00:00:00")
+
+
+def test_ship_day_boundary_when_the_ship_changes_zone():
+    from pelorus_core.validation import find_missing_watches
+
+    now = datetime(2026, 10, 9, tzinfo=UTC)
+    # One instant, 20:00 UTC on 7 Oct, read in the zone the ship was in before and after
+    # moving two hours east at sea: 20:00 (day 7, 20-24) then 22:00 (day 7, 20-24),
+    # then 00:30 on day 8 in UTC+4:30 (the 00-04 watch of the next day).
+    instant = datetime(2026, 10, 7, 20, 0, tzinfo=UTC)
+    d7, d8 = date(2026, 10, 7), date(2026, 10, 8)
+    for tz, day, watch in ((0, d7, "20-24"), (120, d7, "20-24"), (270, d8, "00-04"), (-60, d7, "16-20")):
+        assert watch not in [m.watch for m in find_missing_watches({Book.DECK: [instant]}, day, tz, now)]
+    assert "20-24" in [m.watch for m in find_missing_watches({Book.DECK: [instant]}, d8, 0, now)]
+    # Exactly midnight ship time is the start of 00-04 of that day, one second earlier is 20-24 of the day before.
+    midnight = datetime(2026, 10, 8, 0, 0, tzinfo=timezone(timedelta(minutes=180)))
+    on = [m.watch for m in find_missing_watches({Book.DECK: [midnight]}, d8, 180, now)]
+    before = [m.watch for m in find_missing_watches({Book.DECK: [midnight - timedelta(seconds=1)]}, d7, 180, now)]
+    assert "00-04" not in on and "20-24" not in before
+    assert "20-24" in [m.watch for m in find_missing_watches({Book.DECK: [midnight]}, d7, 180, now)]
+
+
+def test_office_and_ship_find_the_same_missing_watches(office, client, draft, push, clock):
+    draft()
+    draft(Book.ENGINE)
+    push()
+    clock.now = datetime(2026, 10, 8, 6, tzinfo=UTC)
+    for tz in (0, 180, -300):
+        params = {"date": DAY, "tz": tz, "book": ["deck", "engine"]}
+        ship = {(m["book"], m["watch"]) for m in client.get("/v1/validation/missing-watches", params=params).json()}
+        r = missing(office, tz=tz, book=["deck", "engine"])
+        assert {(a["book"], a["watch"]) for a in r.json()["alerts"]} == ship
+
+
+def test_unfinished_watches_and_unsynced_time_are_marked(office, client, draft, push, clock):
+    draft()
+    push()
+    clock.now = datetime(2026, 10, 7, 13, 0, tzinfo=UTC)  # 00-04 .. 08-12 are over, 12-16 is not
+    alerts = missing(office).json()["alerts"]
+    assert [a["watch"] for a in alerts] == ["00-04", "08-12"]
+    # The ship last synced at ~04:00: 00-04 ended before that (really missing), 08-12 may only be unsynced.
+    assert [a["after_last_sync"] for a in alerts] == [False, True]
+    assert not any(a["after_last_sync"] for a in missing(office, tz=-300).json()["alerts"] if a["ship_date"] < DAY)
+
+
+def test_vessel_that_never_synced_misses_every_finished_watch(office, clock):
+    clock.now = datetime(2026, 10, 9, tzinfo=UTC)
+    alerts = missing(office, imo=OTHER_IMO).json()["alerts"]
+    assert len(alerts) == 6 and all(a["after_last_sync"] for a in alerts)
+
+
+def test_missing_watches_are_checked_and_read_only(office):
+    assert office.get(f"/v1/fleet/vessels/{IMO}/missing-watches", params={"from": DAY, "to": DAY}).status_code == 401
+    assert missing(office, imo="1234567").status_code == 404
+    assert missing(office, **{"to": "2026-10-01"}).status_code == 422
+    assert missing(office, **{"from": "2026-08-01"}).status_code == 422
+    assert missing(office, tz=900).status_code == 422
+    assert office.post(f"/v1/fleet/vessels/{IMO}/missing-watches", headers=OFFICE).status_code == 405

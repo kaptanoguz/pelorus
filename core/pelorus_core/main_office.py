@@ -4,7 +4,7 @@ fleet routes the office dashboard (``office/``) reads.
 - ``sync.office.create_app``: ship chain mirror, office corrections, status,
   and the public QR verification page
 - ``fleet``: ``GET /v1/fleet/vessels`` and
-  ``GET /v1/fleet/vessels/{vessel_id}/logbooks``, behind the office token,
+  ``GET /v1/fleet/vessels/{vessel_id}/logbooks`` and ``.../missing-watches``, behind the office token,
   opened read-only on the mirrors
 
 Run in the office::
@@ -98,7 +98,7 @@ def create_office_app(settings: OfficeSettings, clock: Callable[[], datetime] = 
         allow_methods=["GET", "POST"],
         allow_headers=["Content-Type", "Authorization"],
     )
-    app.include_router(fleet_router(settings.data_dir, settings.vessel_names, settings.office_token))
+    app.include_router(fleet_router(settings.data_dir, settings.vessel_names, settings.office_token, clock))
     return app
 
 

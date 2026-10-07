@@ -164,6 +164,15 @@ PELORUS_OFFICE_DATA=/srv/pelorus PELORUS_OFFICE_TOKEN=... PELORUS_FLEET=fleet.js
   one book over at most 31 ship's days, one page per day with its entries
   and the master's countersignature. `signed_only` (default true) shows only
   entries signed as they stand; the drafts on a page are still counted.
+- `GET /v1/fleet/vessels/{vessel_id}/missing-watches?from=&to=&tz=&book=`:
+  the Missing Watch Alerts. For each ship's day (midnight to midnight at the
+  ship's `tz`, UTC offset in minutes, not office time) and each of `book`
+  (default deck and engine), the watches with no entry. Expected watches are
+  the six four-hour watches `validation.WATCHES` (00-04 .. 20-24), and the
+  rule is `validation.find_missing_watches`, the same one the ship's
+  `GET /v1/validation/missing-watches` uses. Dismissed drafts do not count;
+  watches not over yet are left out. `after_last_sync` marks a watch that
+  ended after the last event the ship synced: the entry may only be unsynced.
 
 Both need the office token. The fleet routes open the mirror and the office
 chain with SQLite `mode=ro`, so they cannot change a record. A page's

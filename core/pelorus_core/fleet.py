@@ -17,9 +17,9 @@ as on board, so a countersignature that no longer matches the page reads as
 import hmac
 import sqlite3
 from collections import defaultdict
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
@@ -32,6 +32,7 @@ from .events import EventEnvelope, LogEvent, PageCountersigned
 from .models import Book, FieldValue, Model, Rank
 from .projection import EntryState, EntryStatus, InvalidTransition, fold
 from .sync.protocol import ChainHead
+from .validation import MissingWatch, find_missing_watches
 
 MAX_RANGE_DAYS = 31
 _IN_CHUNK = 500
@@ -80,6 +81,23 @@ class FleetPage(Model):
     unsigned_count: int = Field(description="Entries on the page waiting for the officer's signature.")
     countersign_state: CountersignState
     countersignature: PageCountersigned | None = Field(description="The latest countersignature, if any.")
+
+
+class MissingWatchAlert(MissingWatch):
+    ship_date: date = Field(description="The ship's date the watch belongs to.")
+    after_last_sync: bool = Field(
+        description="The watch ended after the last event the ship synced: the entry may only be unsynced."
+    )
+
+
+class FleetMissingWatches(Model):
+    vessel_id: str
+    start: date
+    end: date
+    utc_offset_min: int
+    mirror_head: ChainHead
+    last_received_at: AwareDatetime | None
+    alerts: tuple[MissingWatchAlert, ...]
 
 
 class FleetLogbook(Model):
@@ -166,6 +184,43 @@ class FleetReader:
             mirror_head=head,
             last_received_at=received,
             pages=tuple(pages),
+        )
+
+    def missing_watches(
+        self, books: Sequence[Book], start: date, end: date, utc_offset_min: int, now: datetime
+    ) -> FleetMissingWatches:
+        """Watches (``validation.WATCHES``, ship's time) with no entry in the mirror,
+        by the same rule the ship uses. Dismissed drafts do not count; watches not
+        over at ``now`` are left out."""
+        if end < start:
+            raise ValueError("'to' is before 'from'")
+        if (end - start).days + 1 > MAX_RANGE_DAYS:
+            raise ValueError(f"at most {MAX_RANGE_DAYS} days at a time")
+        days = [start + timedelta(days=i) for i in range((end - start).days + 1)]
+        alerts: list[MissingWatchAlert] = []
+        with self._open() as (mirror, _):
+            head, received = self._head(mirror)
+            times: dict[Book, list[datetime]] = {b: [] for b in books}
+            if mirror is not None:
+                for b in books:
+                    states = self._states(mirror, b, start, end, utc_offset_min)
+                    times[b] = [s.current.occurred_at for s in states.values() if s.status is not EntryStatus.DISMISSED]
+        for day in days:
+            for m in find_missing_watches(times, day, utc_offset_min, now):
+                alerts.append(
+                    MissingWatchAlert(
+                        **m.model_dump(), ship_date=day, after_last_sync=received is None or m.ends_at > received
+                    )
+                )
+        alerts.sort(key=lambda a: (a.starts_at, a.book.value))
+        return FleetMissingWatches(
+            vessel_id=self.vessel_imo,
+            start=start,
+            end=end,
+            utc_offset_min=utc_offset_min,
+            mirror_head=head,
+            last_received_at=received,
+            alerts=tuple(alerts),
         )
 
     # --- internals -----------------------------------------------------------
@@ -293,11 +348,18 @@ def _entry(s: EntryState, office_pending: int) -> FleetEntry:
 # --- HTTP --------------------------------------------------------------------
 
 
-def create_router(data_dir: Path, vessel_names: Mapping[str, str], office_token: str) -> Any:
+def create_router(
+    data_dir: Path,
+    vessel_names: Mapping[str, str],
+    office_token: str,
+    clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+) -> Any:
     """Read-only fleet routes for office staff, behind the office token:
 
     - ``GET /v1/fleet/vessels``
     - ``GET /v1/fleet/vessels/{vessel_id}/logbooks?book_type=&from=&to=&tz=&signed_only=``
+    - ``GET /v1/fleet/vessels/{vessel_id}/missing-watches?from=&to=&tz=&book=``: watches
+      with no entry, the day cut at the ship's ``tz`` (UTC offset, minutes)
 
     ``vessel_names`` maps each IMO number the office syncs with to its name.
     """
@@ -336,6 +398,19 @@ def create_router(data_dir: Path, vessel_names: Mapping[str, str], office_token:
     ) -> FleetLogbook:
         try:
             return r.logbook(book_type, start, end, tz, signed_only)
+        except ValueError as e:
+            raise HTTPException(422, {"error": "invalid_period", "message": str(e)}) from e
+
+    @router.get("/vessels/{vessel_id}/missing-watches", response_model=FleetMissingWatches)
+    def missing_watches(
+        r: Annotated[FleetReader, Depends(reader)],
+        start: Annotated[date, Query(alias="from")],
+        end: Annotated[date, Query(alias="to")],
+        tz: Annotated[int, Query(ge=-14 * 60, le=14 * 60)] = 0,
+        book: Annotated[list[Book] | None, Query()] = None,
+    ) -> FleetMissingWatches:
+        try:
+            return r.missing_watches(book or (Book.DECK, Book.ENGINE), start, end, tz, clock())
         except ValueError as e:
             raise HTTPException(422, {"error": "invalid_period", "message": str(e)}) from e
 

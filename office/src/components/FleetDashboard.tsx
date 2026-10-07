@@ -22,6 +22,8 @@ import {
   shortHash,
   zoneLabel,
 } from "../lib/format";
+import { MissingWatchAlerts } from "./MissingWatchAlerts";
+import { Empty, Stat } from "./ui";
 
 // Fleet log: the office's read-only view of what each ship has synced.
 // Left, the fleet; right, one vessel's book for a period, one group per page
@@ -43,6 +45,7 @@ export function FleetDashboard({ api, now = new Date(), onSignOut }: Props) {
   const vesselId = selected ?? vessels.data?.[0]?.vessel_id ?? null;
   const vessel = vessels.data?.find((v) => v.vessel_id === vesselId) ?? null;
 
+  const [view, setView] = useState<"logbook" | "alerts">("logbook");
   const [book, setBook] = useState<Book>("deck");
   const [from, setFrom] = useState(() => isoDate(new Date(now.getTime() - 6 * 86_400_000)));
   const [to, setTo] = useState(() => isoDate(now));
@@ -56,7 +59,7 @@ export function FleetDashboard({ api, now = new Date(), onSignOut }: Props) {
   const logbook = useQuery({
     queryKey: ["fleet", "logbook", vesselId, book, from, to, utcOffsetMin, signedOnly],
     queryFn: () => api.getLogbook({ vesselId: vesselId!, book, from, to, utcOffsetMin, signedOnly }),
-    enabled: vesselId !== null && rangeError === null,
+    enabled: vesselId !== null && rangeError === null && view === "logbook",
   });
 
   return (
@@ -75,16 +78,35 @@ export function FleetDashboard({ api, now = new Date(), onSignOut }: Props) {
         <header className="border-b border-line bg-surface px-8 pb-4 pt-5">
           <div className="flex items-baseline justify-between gap-6">
             <div>
-              <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted">Fleet log</p>
+              <div role="tablist" aria-label="View" className="flex gap-4 text-xs font-medium uppercase tracking-[0.14em]">
+                {(
+                  [
+                    ["logbook", "Fleet log"],
+                    ["alerts", "Missing watch alerts"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={view === id}
+                    onClick={() => setView(id)}
+                    className={`border-b-2 pb-0.5 ${view === id ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink"}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
               <h1 className="mt-1 text-xl font-semibold">
                 {vessel ? vessel.name : "No vessel selected"}
                 {vessel && <span className="ml-3 font-mono text-sm font-normal text-muted">IMO {vessel.vessel_id}</span>}
               </h1>
             </div>
-            {logbook.data && <MirrorLine log={logbook.data} now={now} />}
+            {view === "logbook" && logbook.data && <MirrorLine log={logbook.data} now={now} />}
           </div>
 
           <div className="mt-4 flex flex-wrap items-end gap-3">
+            {view === "logbook" && (
             <Control label="Book">
               <select className={inputCls + " w-60"} value={book} onChange={(e) => setBook(e.target.value as Book)}>
                 {BOOKS.map((b) => (
@@ -94,6 +116,7 @@ export function FleetDashboard({ api, now = new Date(), onSignOut }: Props) {
                 ))}
               </select>
             </Control>
+            )}
             <Control label="From (ship's date)">
               <input type="date" className={inputCls} value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
             </Control>
@@ -109,6 +132,7 @@ export function FleetDashboard({ api, now = new Date(), onSignOut }: Props) {
                 ))}
               </select>
             </Control>
+            {view === "logbook" && (<>
             <Control label="Search">
               <input
                 type="search"
@@ -122,6 +146,7 @@ export function FleetDashboard({ api, now = new Date(), onSignOut }: Props) {
               <input type="checkbox" className="accent-accent" checked={signedOnly} onChange={(e) => setSignedOnly(e.target.checked)} />
               Signed entries only
             </label>
+            </>)}
           </div>
           {rangeError && <p className="mt-2 text-sm text-alarm">{rangeError}</p>}
         </header>
@@ -129,7 +154,9 @@ export function FleetDashboard({ api, now = new Date(), onSignOut }: Props) {
         <section className="flex min-h-0 flex-1 flex-col px-8 py-5">
           {vesselId === null ? (
             <Empty>{vessels.isPending ? "Loading the fleet…" : "No vessels are configured on the office server."}</Empty>
-          ) : rangeError ? null : logbook.isPending ? (
+          ) : rangeError ? null : view === "alerts" ? (
+            <MissingWatchAlerts api={api} vesselId={vesselId} from={from} to={to} utcOffsetMin={utcOffsetMin} now={now} />
+          ) : logbook.isPending ? (
             <Empty>Loading {BOOKS.find((b) => b.id === book)?.label}…</Empty>
           ) : logbook.error ? (
             <Empty tone="alarm">{logbook.error.message}</Empty>
@@ -151,16 +178,6 @@ function Control({ label, children }: { label: string; children: React.ReactNode
       <span className="text-[11px] font-medium uppercase tracking-wider text-muted">{label}</span>
       {children}
     </label>
-  );
-}
-
-function Empty({ children, tone }: { children: React.ReactNode; tone?: "alarm" }) {
-  return (
-    <div
-      className={`flex flex-1 items-center justify-center rounded-lg border border-dashed border-line bg-surface text-sm ${tone === "alarm" ? "text-alarm" : "text-muted"}`}
-    >
-      {children}
-    </div>
   );
 }
 
@@ -317,16 +334,6 @@ function LogbookView({ log, search }: { log: FleetLogbook; search: string }) {
 
 function Th({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <th className={`px-3 py-2.5 font-medium ${className}`}>{children}</th>;
-}
-
-function Stat({ label, value, tone }: { label: string; value: number; tone?: "ok" | "caution" | "alarm" }) {
-  const color = tone === "ok" ? "text-ok" : tone === "caution" ? "text-caution" : tone === "alarm" ? "text-alarm" : "text-ink";
-  return (
-    <div className="rounded-lg border border-line bg-surface px-4 py-3">
-      <p className="text-[11px] uppercase tracking-wider text-muted">{label}</p>
-      <p className={`mt-1 font-mono text-2xl ${color}`}>{value}</p>
-    </div>
-  );
 }
 
 function PageGroup({ page, utcOffsetMin, hidden }: { page: FleetPage; utcOffsetMin: number; hidden: boolean }) {

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { FleetApi, FleetEntry, FleetLogbook, FleetVessel } from "../api/fleet";
+import type { FleetApi, FleetEntry, FleetLogbook, FleetMissingWatches, FleetVessel } from "../api/fleet";
 import { FleetDashboard } from "./FleetDashboard";
 
 const NOW = new Date("2026-10-07T12:00:00Z");
@@ -57,10 +57,26 @@ const log = (over: Partial<FleetLogbook> = {}): FleetLogbook => ({
   ...over,
 });
 
+const watchAlerts = (over: Partial<FleetMissingWatches> = {}): FleetMissingWatches => ({
+  vessel_id: "9876543",
+  start: "2026-10-01",
+  end: "2026-10-07",
+  utc_offset_min: 0,
+  mirror_head: { sequence: 12, hash: HASH },
+  last_received_at: "2026-10-07T11:50:00Z",
+  alerts: [
+    { book: "deck", watch: "08-12", starts_at: "2026-10-06T08:00:00Z", ends_at: "2026-10-06T12:00:00Z", ship_date: "2026-10-06", after_last_sync: false },
+    { book: "engine", watch: "20-24", starts_at: "2026-10-06T20:00:00Z", ends_at: "2026-10-07T00:00:00Z", ship_date: "2026-10-06", after_last_sync: false },
+    { book: "deck", watch: "08-12", starts_at: "2026-10-07T08:00:00Z", ends_at: "2026-10-07T12:00:00Z", ship_date: "2026-10-07", after_last_sync: true },
+  ],
+  ...over,
+});
+
 function setup(api: Partial<FleetApi> = {}) {
   const full: FleetApi = {
     getVessels: vi.fn(async () => vessels),
     getLogbook: vi.fn(async () => log()),
+    getMissingWatches: vi.fn(async () => watchAlerts()),
     ...api,
   };
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -118,5 +134,32 @@ describe("FleetDashboard", () => {
   it("shows the server's error", async () => {
     setup({ getLogbook: vi.fn(async () => Promise.reject(new Error("office token missing or wrong"))) });
     expect(await screen.findByText("office token missing or wrong")).toBeTruthy();
+  });
+
+  it("lists missing watches, keeping the ones the ship may not have synced apart", async () => {
+    const api = setup();
+    await screen.findByText("06-OCT-2026");
+    fireEvent.click(screen.getByRole("tab", { name: "Missing watch alerts" }));
+    expect(await screen.findByText("20:00–24:00")).toBeTruthy();
+    expect(api.getMissingWatches).toHaveBeenCalledWith({ vesselId: "9876543", from: "2026-10-01", to: "2026-10-07", utcOffsetMin: 0 });
+    expect(screen.getAllByText("No entry")).toHaveLength(2);
+    expect(screen.getAllByText("Not synced yet")).toHaveLength(2); // stat label + the one row
+    expect(screen.getByText("Engine Log", { selector: "td" })).toBeTruthy();
+  });
+
+  it("says so when every finished watch has an entry", async () => {
+    setup({ getMissingWatches: vi.fn(async () => watchAlerts({ alerts: [] })) });
+    await screen.findByText("06-OCT-2026");
+    fireEvent.click(screen.getByRole("tab", { name: "Missing watch alerts" }));
+    expect(await screen.findByText(/has an entry/)).toBeTruthy();
+  });
+
+  it("asks again in the ship's new time zone", async () => {
+    const api = setup();
+    await screen.findByText("06-OCT-2026");
+    fireEvent.click(screen.getByRole("tab", { name: "Missing watch alerts" }));
+    await screen.findByText("20:00–24:00");
+    fireEvent.change(screen.getByLabelText("Ship's time"), { target: { value: "180" } });
+    await vi.waitFor(() => expect(api.getMissingWatches).toHaveBeenLastCalledWith(expect.objectContaining({ utcOffsetMin: 180 })));
   });
 });
