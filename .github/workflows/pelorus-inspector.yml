@@ -1,0 +1,88 @@
+name: Pelorus AI Inspector
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install google-generativeai requests
+
+      - name: Run Gemini Inspector
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          python -c "
+          import os, sys, requests
+          import google.generativeai as genai
+
+          API_KEY = os.environ.get('GEMINI_API_KEY')
+          GITHUB_TOKEN = os.environ.get('GITHUB_TOKEN')
+          PR_NUMBER = os.environ.get('PR_NUMBER')
+          REPO = os.environ.get('REPO')
+
+          if not API_KEY:
+              print('HATA: GEMINI_API_KEY bulunamadi.')
+              sys.exit(1)
+
+          genai.configure(api_key=API_KEY)
+          # Kod analizi için hızlı ve uzun bağlam kapasiteli model
+          model = genai.GenerativeModel('gemini-1.5-flash')
+
+          # PR Diff'ini (değişen kodları) GitHub API'den çek
+          diff_url = f'https://api.github.com/repos/{REPO}/pulls/{PR_NUMBER}'
+          headers = {
+              'Authorization': f'Bearer {GITHUB_TOKEN}', 
+              'Accept': 'application/vnd.github.v3.diff'
+          }
+          response = requests.get(diff_url, headers=headers)
+          diff_content = response.text
+
+          if not diff_content or len(diff_content.strip()) == 0:
+              print('Değişiklik bulunamadı.')
+              sys.exit(0)
+
+          # Müfettişin Yönergesi
+          prompt = f'''
+          Sen Pelorus (Ticari gemiler için digital logbook) projesinin Baş Müfettişisin.
+          Proje standartları: ISO 21745, MARPOL, MEPC.312(74).
+          
+          Şu kuralları asla taviz vermeden denetle:
+          1. Append-only (Değiştirilemezlik): SQLite üzerinde UPDATE/DELETE veya geçmişi değiştiren bir kod tespit edersen REDDET. Düzeltmeler (amendments) sadece yeni olay/satır eklenerek yapılabilir.
+          2. Proof of Absence (Yokluk Kanıtı): NMEA veya sensör verilerinde hata varsa eski veri 'taze' gibi taşınamaz, açıkça hata durumu (örn. no_feed) loglanmalıdır.
+          3. Conflict Resolution: Gemideki veri esastır (Ship wins on conflict). Ofis tarafı gemi verisinin üzerine yazamaz.
+          4. Yetkilendirme (RBAC): İmza (Sign) işlemlerinde author_id ve sign_hash ihlali olup olmadığına bak.
+
+          Aşağıdaki git diff'ini incele. Eğer mimari kurallara aykırı, regülasyonu delebilecek bir zafiyet veya kodlama hatası varsa Markdown formatında bir uyarı yorumu hazırla. Sorun yoksa, 'Pelorus Inspector: Kodlar MEPC.312(74) standartlarına uygundur.' şeklinde kısa bir onay ver.
+
+          DIFF:
+          {diff_content}
+          '''
+
+          try:
+              ai_response = model.generate_content(prompt)
+              review_text = ai_response.text
+              
+              # Yorumu PR içine gönder
+              comment_url = f'https://api.github.com/repos/{REPO}/issues/{PR_NUMBER}/comments'
+              requests.post(comment_url, headers={'Authorization': f'Bearer {GITHUB_TOKEN}'}, json={'body': review_text})
+              print('Müfettiş raporu başarıyla eklendi.')
+          except Exception as e:
+              print(f'Hata oluştu: {e}')
+          "
