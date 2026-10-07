@@ -9,6 +9,8 @@ It mounts the ship-side routers and nothing else:
   the same issues
 - ``countersign``: the page countersignature (PIN; the master, or the
   chief engineer for the engine log) under ``/v1/logbooks``
+- ``orders``: the master's standing and night orders, signed as read by each
+  officer of the watch, under ``/v1/orders``
 - ``quick_events``: the bridge quick-event buttons and ``POST /v1/entries``,
   which opens a pending draft with the navigation snapshot
 - ``manual_entry``: the deck and engine log form, ``GET /v1/log-codes`` and
@@ -75,6 +77,8 @@ from .logcodes import LOG_CODES, load_log_codes
 from .manual_entry import create_router as manual_entry_router
 from .marpol import CodeTable
 from .models import NmeaSnapshot
+from .orders import OrderService
+from .orders import create_router as orders_router
 from .quick_events import DEFAULT_QUICK_EVENTS, QuickEvent, load_quick_events
 from .quick_events import create_router as quick_events_router
 from .store import SqliteEventStore
@@ -167,6 +171,7 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
     app.include_router(entries_router(services.logbook, services.directory, validation))
     app.include_router(validation_router(validation))
     app.include_router(countersign_router(CountersignService(services.logbook, services.auth)))
+    app.include_router(orders_router(OrderService(services.logbook, services.auth)))
     app.include_router(
         quick_events_router(services.logbook, services.directory, services.quick_events, services.snapshot_provider)
     )

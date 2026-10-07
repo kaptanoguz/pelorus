@@ -97,3 +97,53 @@ def verify_chain(envelopes: Iterable[EventEnvelope]) -> int:
             raise ChainError(f"hash mismatch at sequence {n}")
         prev = env.hash
     return n
+
+
+def order_hash(
+    order_id: UUID,
+    kind: str,
+    title: str,
+    text: str,
+    valid_on: date | None,
+    supersedes: UUID | None,
+    issued_by: str,
+    issued_at: datetime,
+    method: str = "pin+sha256-chain",
+) -> str:
+    """The master's signature on an order: the full text and who issued it when."""
+    return sha256_hex(
+        {
+            "kind": "order_issue",
+            "order_id": str(order_id),
+            "order_kind": kind,
+            "title": title,
+            "text": text,
+            "valid_on": valid_on.isoformat() if valid_on else None,
+            "supersedes": str(supersedes) if supersedes else None,
+            "issued_by": issued_by,
+            "issued_at": issued_at.isoformat(),
+            "method": method,
+        }
+    )
+
+
+def order_ack_hash(
+    order_id: UUID,
+    order_sign_hash: str,
+    officer_id: str,
+    signer_role: str,
+    acknowledged_at: datetime,
+    method: str = "pin+sha256-chain",
+) -> str:
+    """An officer's read-and-understood signature on one issued order."""
+    return sha256_hex(
+        {
+            "kind": "order_acknowledgement",
+            "order_id": str(order_id),
+            "order_sign_hash": order_sign_hash,
+            "officer_id": officer_id,
+            "signer_role": signer_role,
+            "acknowledged_at": acknowledged_at.isoformat(),
+            "method": method,
+        }
+    )
