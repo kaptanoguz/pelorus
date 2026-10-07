@@ -8,12 +8,13 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
+from typing import Literal
 from uuid import UUID, uuid4
 
 from .events import LogApproved, LogCorrectionRequested, LogCreated, LogDismissed, LogEvent, LogSigned, NewEvent
 from .hashing import signature_hash
 from .marpol import MARPOL_CODES, CodeTable
-from .models import Book, CorrectionEvent, LogEntry, Officer, Origin, Rank, Scalar, Signature
+from .models import Book, CorrectionEvent, LogEntry, Officer, Origin, Rank, Scalar, Signature, SignerRole
 from .projection import EntryState, EntryStatus, apply, current_value, fold
 from .store import SqliteEventStore
 
@@ -25,7 +26,7 @@ _ENGINEERS = frozenset({Rank.CHIEF_ENGINEER, Rank.SECOND_ENGINEER, Rank.THIRD_EN
 # is a page-level act and belongs to the audit/PDF phase.
 DEFAULT_SIGNING_POLICY: Mapping[Book, frozenset[Rank]] = {
     Book.DECK: _DECK_OFFICERS,
-    Book.ENGINE: _ENGINEERS,
+    Book.ENGINE: _ENGINEERS | {Rank.MASTER},
     Book.ORB_PART_I: _ENGINEERS | {Rank.MASTER},
     Book.ORB_PART_II: _DECK_OFFICERS,
     Book.GARBAGE: _DECK_OFFICERS | _ENGINEERS,
@@ -143,7 +144,15 @@ class Logbook:
         )
         return self._append(entry_id, LogCorrectionRequested(correction=correction), author_id)
 
-    def sign(self, entry_id: UUID, officer: Officer) -> EntryState:
+    def sign(
+        self,
+        entry_id: UUID,
+        officer: Officer,
+        signer_role: SignerRole | None = None,
+        method: Literal["sha256-chain", "pin+sha256-chain"] = "sha256-chain",
+    ) -> EntryState:
+        """Write the signature. Callers on board go through
+        ``auth.SigningService``, which verifies the PIN and the role first."""
         self._require_ship("signed")
         state = self.state(entry_id)
         allowed = self.signing_policy.get(state.current.book, frozenset())
@@ -158,9 +167,13 @@ class Logbook:
             signer_id=officer.officer_id,
             signer_name=officer.name,
             signer_rank=officer.rank,
+            signer_role=signer_role,
             signed_at=signed_at,
             prev_sign_hash=prev,
-            sign_hash=signature_hash(state.current, state.revision, officer.officer_id, signed_at, prev),
+            sign_hash=signature_hash(
+                state.current, state.revision, officer.officer_id, signed_at, prev, signer_role, method
+            ),
+            method=method,
         )
         return self._append(entry_id, LogSigned(signature=signature), officer.officer_id)
 

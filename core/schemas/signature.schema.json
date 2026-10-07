@@ -19,10 +19,21 @@
       ],
       "title": "Rank",
       "type": "string"
+    },
+    "SignerRole": {
+      "description": "The capacity an officer signs in. Held on top of a rank (see\n``auth.roles.ROLE_RANKS``); which roles may sign which book is\n``auth.roles.ROLE_SIGNING_POLICY``.",
+      "enum": [
+        "master",
+        "oow",
+        "chief_engineer",
+        "duty_engineer"
+      ],
+      "title": "SignerRole",
+      "type": "string"
     }
   },
   "additionalProperties": false,
-  "description": "An officer's signature on one revision of an entry.\n\n``sign_hash`` is SHA-256 over the canonical JSON of the signed revision,\nthe signer, the time and the previous signature hash on the same entry\n(see ``hashing.signature_hash``). Phase 1 seals with the hash chain;\na per-officer key signature is added in a later phase without changing\nthis shape (``method`` and ``key_id``).",
+  "description": "An officer's signature on one revision of an entry.\n\n``sign_hash`` is SHA-256 over the canonical JSON of the signed revision,\nthe signer, the time and the previous signature hash on the same entry\n(see ``hashing.signature_hash``). Phase 1 seals with the hash chain;\na per-officer key signature is added in a later phase without changing\nthis shape (``method`` and ``key_id``).\n\n``method=\"pin+sha256-chain\"`` means the signer's PIN was verified on board\nbefore the signature was written, and ``signer_role`` is the role they\nsigned in. Both are then covered by ``sign_hash``.",
   "properties": {
     "entry_id": {
       "format": "uuid",
@@ -46,6 +57,17 @@
     },
     "signer_rank": {
       "$ref": "#/$defs/Rank"
+    },
+    "signer_role": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SignerRole"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "signed_at": {
       "format": "date-time",
@@ -71,8 +93,11 @@
       "type": "string"
     },
     "method": {
-      "const": "sha256-chain",
       "default": "sha256-chain",
+      "enum": [
+        "sha256-chain",
+        "pin+sha256-chain"
+      ],
       "title": "Method",
       "type": "string"
     },

@@ -1,0 +1,150 @@
+"""PIN verification, lockout and crew enrolment."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+
+from .crew import CrewCredential, CrewDirectory, CrewMember
+from .pin import PinHasher, check_pin_format
+from .roles import Role
+
+
+class InvalidPin(Exception):
+    """Wrong PIN, or no such active user. The two are not told apart."""
+
+    def __init__(self, attempts_left: int | None) -> None:
+        super().__init__("invalid user or PIN")
+        self.attempts_left = attempts_left
+
+
+class AccountLocked(Exception):
+    def __init__(self, until: datetime) -> None:
+        super().__init__(f"locked until {until.isoformat()}")
+        self.until = until
+
+
+class NotPermitted(Exception):
+    """Authenticated, but the action needs another role."""
+
+
+def _utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
+class AuthService:
+    def __init__(
+        self,
+        directory: CrewDirectory,
+        hasher: PinHasher | None = None,
+        clock: Callable[[], datetime] = _utcnow,
+        max_attempts: int = 5,
+        lockout: timedelta = timedelta(minutes=5),
+    ) -> None:
+        self.directory = directory
+        self.hasher = hasher or PinHasher()
+        self.clock = clock
+        self.max_attempts = max_attempts
+        self.lockout = lockout
+
+    # --- verification ----------------------------------------------------------
+
+    def verify(self, user_id: str, pin: str) -> CrewMember:
+        """Return the member if the PIN is right. Each wrong PIN counts; after
+        ``max_attempts`` in a row the account is locked for ``lockout``."""
+        cred = self.directory.get(user_id)
+        if cred is None or not cred.member.active:
+            self.hasher.verify(None, pin)  # same work as a real check
+            raise InvalidPin(None)
+        now = self.clock()
+        if cred.locked_until and now < cred.locked_until:
+            raise AccountLocked(cred.locked_until)
+
+        if not self.hasher.verify(cred.pin_hash, pin):
+            failed = cred.failed_attempts + 1
+            if failed >= self.max_attempts:
+                until = now + self.lockout
+                self.directory.put(cred.model_copy(update={"failed_attempts": 0, "locked_until": until}))
+                raise AccountLocked(until)
+            self.directory.put(cred.model_copy(update={"failed_attempts": failed, "locked_until": None}))
+            raise InvalidPin(self.max_attempts - failed)
+
+        update: dict[str, object] = {"failed_attempts": 0, "locked_until": None}
+        if self.hasher.needs_rehash(cred.pin_hash):
+            update["pin_hash"] = self.hasher.hash(pin)
+        if cred.failed_attempts or cred.locked_until or "pin_hash" in update:
+            self.directory.put(cred.model_copy(update=update))
+        return cred.member
+
+    def verify_master(self, user_id: str, pin: str) -> CrewMember:
+        member = self.verify(user_id, pin)
+        if Role.MASTER not in member.roles:
+            raise NotPermitted("only the master can change crew accounts")
+        return member
+
+    # --- crew accounts -----------------------------------------------------------
+
+    def enrol(self, member: CrewMember, pin: str, authorized_by: tuple[str, str] | None) -> CrewMember:
+        """Add a crew member. ``authorized_by`` is the master's (user_id, PIN).
+
+        On a new installation the first account must be the master's, and it
+        is the only one that needs no authorization.
+        """
+        if self.directory.is_empty():
+            if Role.MASTER not in member.roles:
+                raise NotPermitted("the first account on board must hold the master role")
+        elif authorized_by is None:
+            raise NotPermitted("the master must authorize a new account")
+        else:
+            self.verify_master(*authorized_by)
+        check_pin_format(pin)
+        self.directory.insert(member, self.hasher.hash(pin))
+        return member
+
+    def update_member(
+        self,
+        user_id: str,
+        authorized_by: tuple[str, str],
+        roles: tuple[Role, ...] | None = None,
+        active: bool | None = None,
+    ) -> CrewMember:
+        """Change roles or sign a member off (``active=False``). Master only."""
+        master = self.verify_master(*authorized_by)
+        cred = self._existing(user_id)
+        changes: dict[str, object] = {}
+        if roles is not None:
+            changes["roles"] = roles
+        if active is not None:
+            changes["active"] = active
+        member = CrewMember.model_validate({**cred.member.model_dump(), **changes})
+        if master.user_id == user_id and (Role.MASTER not in member.roles or not member.active):
+            raise NotPermitted("the master cannot remove their own master role; enrol the relieving master first")
+        self.directory.put(cred.model_copy(update={"member": member}))
+        return member
+
+    def change_pin(
+        self,
+        user_id: str,
+        new_pin: str,
+        current_pin: str | None = None,
+        authorized_by: tuple[str, str] | None = None,
+    ) -> None:
+        """The member changes their own PIN with the current one, or the master
+        resets it (which also clears a lockout)."""
+        check_pin_format(new_pin)
+        if current_pin is not None:
+            self.verify(user_id, current_pin)
+        elif authorized_by is not None:
+            self.verify_master(*authorized_by)
+        else:
+            raise NotPermitted("current PIN or the master's authorization is needed")
+        cred = self._existing(user_id)
+        self.directory.put(
+            cred.model_copy(update={"pin_hash": self.hasher.hash(new_pin), "failed_attempts": 0, "locked_until": None})
+        )
+
+    def _existing(self, user_id: str) -> CrewCredential:
+        cred = self.directory.get(user_id)
+        if cred is None:
+            raise KeyError(user_id)
+        return cred

@@ -74,6 +74,17 @@ class Rank(StrEnum):
     OFFICE_STAFF = "office_staff"
 
 
+class SignerRole(StrEnum):
+    """The capacity an officer signs in. Held on top of a rank (see
+    ``auth.roles.ROLE_RANKS``); which roles may sign which book is
+    ``auth.roles.ROLE_SIGNING_POLICY``."""
+
+    MASTER = "master"
+    OOW = "oow"
+    CHIEF_ENGINEER = "chief_engineer"
+    DUTY_ENGINEER = "duty_engineer"
+
+
 class Officer(Model):
     officer_id: str = Field(min_length=1)
     name: str = Field(min_length=1)
@@ -224,6 +235,10 @@ class Signature(Model):
     (see ``hashing.signature_hash``). Phase 1 seals with the hash chain;
     a per-officer key signature is added in a later phase without changing
     this shape (``method`` and ``key_id``).
+
+    ``method="pin+sha256-chain"`` means the signer's PIN was verified on board
+    before the signature was written, and ``signer_role`` is the role they
+    signed in. Both are then covered by ``sign_hash``.
     """
 
     entry_id: UUID
@@ -231,10 +246,11 @@ class Signature(Model):
     signer_id: str = Field(min_length=1)
     signer_name: str = Field(min_length=1)
     signer_rank: Rank
+    signer_role: SignerRole | None = None
     signed_at: AwareDatetime
     prev_sign_hash: str | None = Field(default=None, pattern=SHA256_HEX)
     sign_hash: str = Field(pattern=SHA256_HEX)
-    method: Literal["sha256-chain"] = "sha256-chain"
+    method: Literal["sha256-chain", "pin+sha256-chain"] = "sha256-chain"
     key_id: str | None = None
 
 

@@ -232,6 +232,26 @@ app.include_router(create_router(bridge))  # GET config, drafts, issues; POST pr
   describes it. The router has no auth of its own: mount it with the ship
   app's dependencies.
 
+## Roles and PIN signing
+
+`pelorus_core/auth/` (extra `auth`: `argon2-cffi`). Approve is one tap; Sign
+needs the signer's 4 to 6 digit PIN.
+
+- `SigningService.sign` checks the PIN, then that one of the signer's roles
+  may sign the entry's book, then writes the ordinary `LogSigned` event via
+  `Logbook.sign`. The signature carries `signer_id`, rank, `signer_role` and
+  `method="pin+sha256-chain"`, all covered by `sign_hash`. A wrong PIN writes nothing.
+- Roles: Master, OOW, Chief Engineer, Duty Engineer. Each is tied to ranks
+  (`roles.ROLE_RANKS`), so a role never grants what the rank policy refuses.
+  Which role signs which book: `roles.ROLE_SIGNING_POLICY`.
+- PINs are Argon2id hashes in a ship-local `crew_credentials` table that is
+  never synced. Five wrong PINs in a row lock the account for five minutes;
+  the master can reset a PIN. Repeated digits and straight runs are refused.
+- The first account on a new installation is the master's; after that only
+  the master enrols crew, changes roles or signs someone off.
+- HTTP: `auth.api.create_router(...)` gives `POST /v1/entries/{id}/sign`
+  (`{revision, signer_id, pin, role?}`) and `/v1/auth/crew`, `/v1/auth/policy`.
+
 ## Not in Phase 1
 
 - Per-officer key signatures (`Signature.method`/`key_id` reserved).

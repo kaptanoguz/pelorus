@@ -143,7 +143,9 @@ def apply(state: EntryState | None, event: LogEvent) -> EntryState:
         prev = state.signatures[-1].sign_hash if state.signatures else None
         if s.prev_sign_hash != prev:
             raise InvalidTransition("signature does not chain to the previous signature")
-        if s.sign_hash != signature_hash(state.current, s.revision, s.signer_id, s.signed_at, prev):
+        if s.sign_hash != signature_hash(
+            state.current, s.revision, s.signer_id, s.signed_at, prev, s.signer_role, s.method
+        ):
             raise InvalidTransition("sign_hash does not match the signed revision")
         return state.model_copy(update={"status": EntryStatus.SIGNED, "signatures": (*state.signatures, s)})
 

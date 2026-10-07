@@ -27,17 +27,27 @@ def envelope_hash(envelope_without_hash: dict[str, Any]) -> str:
 
 
 def signature_hash(
-    entry: LogEntry, revision: int, signer_id: str, signed_at: datetime, prev_sign_hash: str | None
+    entry: LogEntry,
+    revision: int,
+    signer_id: str,
+    signed_at: datetime,
+    prev_sign_hash: str | None,
+    signer_role: str | None = None,
+    method: str = "sha256-chain",
 ) -> str:
-    return sha256_hex(
-        {
-            "entry": entry.model_dump(mode="json"),
-            "revision": revision,
-            "signer_id": signer_id,
-            "signed_at": signed_at.isoformat(),
-            "prev_sign_hash": prev_sign_hash,
-        }
-    )
+    body: dict[str, Any] = {
+        "entry": entry.model_dump(mode="json"),
+        "revision": revision,
+        "signer_id": signer_id,
+        "signed_at": signed_at.isoformat(),
+        "prev_sign_hash": prev_sign_hash,
+    }
+    # Added only when present, so Phase 1 signatures keep their hashes.
+    if signer_role is not None:
+        body["signer_role"] = signer_role
+    if method != "sha256-chain":
+        body["method"] = method
+    return sha256_hex(body)
 
 
 class ChainError(Exception):
