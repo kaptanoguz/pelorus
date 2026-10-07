@@ -54,6 +54,7 @@ class EntryState(Model):
     office_revisions: tuple[CorrectionEvent, ...] = ()
     signatures: tuple[Signature, ...] = ()
     approved_by: str | None = None
+    late_entry_reason: str | None = None
     dismissed_reason: str | None = None
 
     @property
@@ -107,7 +108,13 @@ def apply(state: EntryState | None, event: LogEvent) -> EntryState:
             raise InvalidTransition(f"cannot approve a {state.status} entry")
         if event.revision != state.revision:
             raise InvalidTransition(f"approval for revision {event.revision}, current is {state.revision}")
-        return state.model_copy(update={"status": EntryStatus.APPROVED, "approved_by": event.approved_by})
+        return state.model_copy(
+            update={
+                "status": EntryStatus.APPROVED,
+                "approved_by": event.approved_by,
+                "late_entry_reason": event.late_entry_reason,
+            }
+        )
 
     if isinstance(event, LogDismissed):
         if state.status is not EntryStatus.PENDING:

@@ -3,12 +3,25 @@
 // picker, the quick event buttons with POST /v1/entries, and the master's
 // page countersignature under /v1/logbooks. Errors arrive as {"detail": {"error": kind, "message", ...}}.
 
-import { AccountLocked, PinRejected, ShipServerUnreachable, SignRefused, StaleRevision, type BridgeApi } from "./client";
-import type { Book, CountersignRequest, CrewMember, LogbookPage, QuickEntryRequest, QueuedEntry, SignRequest, SigningPolicy, SuggestedEvent } from "./types";
+import { AccountLocked, PinRejected, ShipServerUnreachable, SignRefused, StaleRevision, ValidationRejected, type BridgeApi } from "./client";
+import type {
+  Book,
+  CountersignRequest,
+  CrewMember,
+  LogbookPage,
+  QuickEntryRequest,
+  QueuedEntry,
+  SignRequest,
+  SigningPolicy,
+  SuggestedEvent,
+  ValidationIssue,
+  ValidationReport,
+} from "./types";
 
 export type ShipEntriesApi = Pick<
   BridgeApi,
   | "getPendingEntries"
+  | "validateEntry"
   | "approveEntry"
   | "dismissEntry"
   | "signEntry"
@@ -27,6 +40,7 @@ interface ErrorDetail {
   message?: string;
   attempts_left?: number | null;
   locked_until?: string | null;
+  issues?: ValidationIssue[];
 }
 
 function toError(status: number, body: unknown): Error {
@@ -36,6 +50,8 @@ function toError(status: number, body: unknown): Error {
   if (status === 401 && d.error === "invalid_pin") return new PinRejected("PIN not accepted", d.attempts_left ?? null);
   if (status === 423) return new AccountLocked(d.locked_until ? new Date(d.locked_until) : null);
   if (status === 409 && (d.error === "stale_revision" || d.error === "stale_page")) return new StaleRevision(message);
+  if (status === 422 && (d.error === "validation_failed" || d.error === "acknowledgement_required"))
+    return new ValidationRejected(d.issues ?? [], d.error === "acknowledgement_required", message);
   if (status >= 500) return new ShipServerUnreachable(`Ship server error (${status})`);
   return new SignRefused(message);
 }
@@ -62,8 +78,13 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
 
   return {
     getPendingEntries: () => call<QueuedEntry[]>("GET", "/v1/entries/queue"),
-    approveEntry: (entryId, revision, officerId) =>
-      call<QueuedEntry>("POST", `/v1/entries/${encodeURIComponent(entryId)}/approve`, { revision, officer_id: officerId }),
+    validateEntry: (entryId) => call<ValidationReport>("POST", `/v1/entries/${encodeURIComponent(entryId)}/validate`),
+    approveEntry: (entryId, revision, officerId, lateEntryReason) =>
+      call<QueuedEntry>("POST", `/v1/entries/${encodeURIComponent(entryId)}/approve`, {
+        revision,
+        officer_id: officerId,
+        ...(lateEntryReason?.trim() ? { late_entry_reason: lateEntryReason.trim() } : {}),
+      }),
     dismissEntry: (entryId, revision, officerId, reason) =>
       call<QueuedEntry>("POST", `/v1/entries/${encodeURIComponent(entryId)}/dismiss`, { revision, officer_id: officerId, reason }),
     signEntry: ({ entry_id, ...body }: SignRequest) =>

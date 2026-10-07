@@ -118,8 +118,39 @@ export interface QueuedEntry {
   revision: number;
   current: LogEntry;
   approved_by?: string | null;
+  /** Why a line older than the last approved one was approved anyway (core LogApproved.late_entry_reason). */
+  late_entry_reason?: string | null;
   dismissed_by?: string | null;
   dismissed_reason?: string | null;
+}
+
+/** core: validation.ValidationIssue. An error blocks approval and signature; a warning needs a written reason. */
+export interface ValidationIssue {
+  severity: "error" | "warning";
+  code:
+    | "chronology"
+    | "future_time"
+    | "missing_item"
+    | "linked_items"
+    | "negative_quantity"
+    | "exceeds"
+    | "invalid_value"
+    | "unknown_code"
+    | "unknown_field"
+    | "operation_rule";
+  message: string;
+  field?: string | null;
+  item?: string | null;
+}
+
+/** core: validation.ValidationReport, from POST /v1/entries/{id}/validate. */
+export interface ValidationReport {
+  entry_id: string;
+  revision: number;
+  book: Book;
+  entry_code: string;
+  issues: ValidationIssue[];
+  late_entry_reason?: string | null;
 }
 
 /** core: models.SignerRole. The capacity an officer signs in. */

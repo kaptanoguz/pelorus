@@ -102,14 +102,18 @@ class Logbook:
         new, expected, _ = self._prepare(entry.entry_id, LogCreated(entry=entry), actor_id, event_id)
         return new, expected
 
-    def approve(self, entry_id: UUID, officer: Officer) -> EntryState:
+    def approve(self, entry_id: UUID, officer: Officer, late_entry_reason: str | None = None) -> EntryState:
         self._require_ship("approved")
         state = self.state(entry_id)
         self._check_codes(state.current, complete=True)
         return self._append(
             entry_id,
             LogApproved(
-                entry_id=entry_id, revision=state.revision, approved_by=officer.officer_id, approved_at=self.clock()
+                entry_id=entry_id,
+                revision=state.revision,
+                approved_by=officer.officer_id,
+                approved_at=self.clock(),
+                late_entry_reason=(late_entry_reason or "").strip() or None,
             ),
             officer.officer_id,
         )

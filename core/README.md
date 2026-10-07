@@ -315,6 +315,17 @@ PELORUS_VESSEL_IMO=9000001 PELORUS_STATION_TOKEN=<16+ chars> \
   as a `PageCountersigned` event on the page's own stream, so it syncs like
   any other event. A correction afterwards is not blocked: the page shows
   `stale` until the master countersigns again, chained by `prev_sign_hash`.
+- `POST /v1/entries/{id}/validate` and `GET
+  /v1/validation/missing-watches?date=&tz=&book=`: the rule check
+  (`validation.py`). Approve and sign answer 422 `validation_failed` with
+  `issues` on any error: a missing or unlinked item from the MARPOL code
+  tables, a negative m3/t/l/nm/h value, an operation rule (garbage distance
+  from land), a time in the future. Sign checks before the PIN, so a blocked
+  line costs no attempt. A line older than the last approved line in its
+  book is a warning, not an error: approve answers 422
+  `acknowledgement_required` until `late_entry_reason` is sent, and the
+  reason goes on record in `LogApproved`. Missing watches lists the 4-hour
+  watches of a ship's day with no deck or engine entry.
 - `PELORUS_NMEA` (`udp:10110`, `tcp:HOST:PORT`, `signalk:HOST:PORT`,
   `serial:/dev/ttyUSB0:4800`) starts the NMEA listener for those snapshots;
   unset, drafts record the snapshot as `unavailable`.
