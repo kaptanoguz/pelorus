@@ -1,4 +1,4 @@
-# Pelorus core (Phase 1)
+# Pelorus core
 
 The ship-local heart of Pelorus: the event model for log entries, signatures
 and corrections, the append-only store, and the checklist engine that drops
@@ -252,10 +252,73 @@ needs the signer's 4 to 6 digit PIN.
 - HTTP: `auth.api.create_router(...)` gives `POST /v1/entries/{id}/sign`
   (`{revision, signer_id, pin, role?}`) and `/v1/auth/crew`, `/v1/auth/policy`.
 
-## Not in Phase 1
+## Inspector export (PDF)
+
+`pelorus_core.reports` turns one book and a period into a sealed PDF laid out
+like the paper book (`pip install -e ".[reports]"`; ReportLab is pure Python
+and brings its own font and QR code, so nothing else is installed on board).
+
+```python
+from datetime import date
+from pelorus_core.models import Book
+from pelorus_core.reports import ReportRequest, VesselParticulars, render_report
+
+report = render_report(
+    store.read_all(),                       # the ship chain, from event 1
+    ReportRequest(vessel_imo="9876543", book=Book.ORB_PART_I, start=date(2026, 10, 1), end=date(2026, 10, 7)),
+    VesselParticulars(name="MV Example", imo="9876543", flag="Malta"),
+    verify_base_url="https://office.example.com/pelorus",
+)
+open("orb-part-i.pdf", "wb").write(report.pdf)
+```
+
+| Book | Layout |
+|---|---|
+| Deck Log Book | A4 landscape, one day per page: time, event, course, speed, position, wind, sea/swell, weather, visibility, barometer, air temperature, remarks, signer. IMO prescribes no deck log form; this is the common printed layout. |
+| Oil Record Book Part I | A4 portrait, the MARPOL Annex I App. III form (MEPC.187(59)): date, code letter, item number, record of operations with the officer's signature under each operation. Labels and items come from `marpol/orb.py`. |
+
+- **On record only when signed.** Each entry prints at its last signed
+  revision. Pending, approved-but-unsigned and dismissed drafts are not
+  printed; the page header counts them. A correction still waiting for its
+  signature leaves the line as signed, with a note.
+- **Amendments.** A value replaced by a signed correction prints struck
+  through and legible, then the new value with a marker; the footnote under
+  the line gives who, when, the revision and the reason. Office corrections
+  print as office notes, apart from the ship record.
+- **Sources.** Values filled from NMEA, Signal K, a voice note or a checklist
+  carry a tag (`[N]`, `[SK]`, `[V]`, `[CL]`); the legend is in the footer.
+- **Signature blocks.** Deck log: officers of the watch per 4-hour watch and
+  the master, at the foot of every page. ORB: officers who signed on the page
+  and the master's signature line, as the form asks for each completed page.
+- **Page seal.** Every page carries a SHA-256 seal over the request, the chain
+  point (event sequence and hash), the draft counts, the page number and
+  count, the lines on the page and the previous page's seal. The PDF metadata
+  lists all seals.
+- **Verification QR.** Each page's QR code links to the office mirror with
+  the book, period, chain point, page and seal. `verify_page` rebuilds the
+  pages from a copy of the ship chain (`OfficeVessel.iter_ship_events()`) at
+  that chain point and compares; later events do not change an old export.
+  Pages are split from the chain alone (not the vessel particulars), so the
+  office needs nothing else to rebuild them.
+- **Public verification page.** `GET /v1/vessels/{imo}/reports/verify` on the
+  office app needs no token, because an inspector scanning a page has none.
+  It answers only *match*, *no match* or *unverifiable* (office copy of the
+  chain fails its hash check, or has not reached the printed chain point),
+  with the vessel's IMO number, book, period and page. It never shows
+  entries, names or positions. HTML for a phone, JSON otherwise; rate
+  limited per client and overall (`RateLimiter`, default 20 and 120 a
+  minute). Behind a reverse proxy, limit there too.
+- A broken hash chain is never exported (`ChainError`).
+- Times print in UTC or in ship's time (`utc_offset_min`), which also sets
+  the day boundary.
+
+## Not yet built
 
 - Per-officer key signatures (`Signature.method`/`key_id` reserved).
-- Inspector PDF with SHA-256 seal and verification QR, and the master's page countersignature.
+- The master's page countersignature as an electronic event (the PDF prints
+  the master's signature line for now).
+- PDF layouts for ORB Part II, Garbage, Ballast Water, Cargo Record Book and
+  the engine log.
 
 The design follows the electronic record principles in MEPC.312(74). Type
 approval and flag acceptance are applied for after the ship system is stable.

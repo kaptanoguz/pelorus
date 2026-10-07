@@ -10,13 +10,22 @@ requires-python = ">=3.11"
 dependencies = ["pydantic>=2.6,<3"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "httpx>=0.27", "fastapi>=0.110", "argon2-cffi>=23.1"]
+dev = ["pytest>=8", "httpx>=0.27", "fastapi>=0.110", "argon2-cffi>=23.1", "reportlab>=4.0,<6", "pypdf>=4"]
 serial = ["pyserial-asyncio>=0.6"]
 sync = ["httpx>=0.27", "fastapi>=0.110"]
 auth = ["argon2-cffi>=23.1"]
+reports = ["reportlab>=4.0,<6"]
 
 [tool.setuptools]
-packages = ["pelorus_core", "pelorus_core.auth", "pelorus_core.bridge", "pelorus_core.marpol", "pelorus_core.nmea", "pelorus_core.sync"]
+packages = [
+    "pelorus_core",
+    "pelorus_core.auth",
+    "pelorus_core.bridge",
+    "pelorus_core.marpol",
+    "pelorus_core.nmea",
+    "pelorus_core.reports",
+    "pelorus_core.sync",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

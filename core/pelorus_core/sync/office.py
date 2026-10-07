@@ -18,9 +18,11 @@ Run with ``uvicorn`` over ``create_app(...)``. TLS is the reverse proxy's job.
 import hmac
 import sqlite3
 import threading
-from collections.abc import AsyncIterator, Callable, Mapping
+import time
+from collections import deque
+from collections.abc import AsyncIterator, Callable, Iterator, Mapping
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from itertools import islice
 from pathlib import Path
 from typing import Annotated
@@ -28,7 +30,7 @@ from uuid import UUID, uuid4
 
 from ..events import GENESIS_HASH, EventEnvelope, LogCorrectionRequested, NewEvent
 from ..hashing import ChainError
-from ..models import CORRECTABLE_TOP_LEVEL, CorrectionEvent, Origin
+from ..models import CORRECTABLE_TOP_LEVEL, SHA256_HEX, Book, CorrectionEvent, Origin
 from ..projection import EntryState, apply, current_value, fold
 from ..store import SqliteEventStore
 from .protocol import (
@@ -158,6 +160,14 @@ class OfficeVessel:
         ).fetchall()
         return [EventEnvelope.model_validate_json(r[0]) for r in rows]
 
+    def iter_ship_events(self) -> Iterator[EventEnvelope]:
+        """The whole mirrored ship chain from sequence 1, read page by page
+        (e.g. to rebuild an inspector export and check its page seals)."""
+        after = 0
+        while page := self.ship_events(after):
+            yield from page
+            after = page[-1].sequence
+
     def entry_state(self, entry_id: UUID) -> EntryState:
         """The entry as the ship holds it (the ship record wins)."""
         rows = self._db.execute(
@@ -243,6 +253,34 @@ class OfficeVessel:
         return [Rejection(event_id=UUID(r[0]), reason=r[1]) for r in rows]
 
 
+class RateLimiter:
+    """Sliding one-minute window, per client and overall. Guards the public
+    verification endpoint against guessing and against load: each check
+    rebuilds a whole export from the mirror."""
+
+    def __init__(self, per_client: int, overall: int, clock: Callable[[], float] = time.monotonic) -> None:
+        self.per_client = per_client
+        self.overall = overall
+        self.clock = clock
+        self._hits: dict[str, deque[float]] = {}
+        self._all: deque[float] = deque()
+        self._lock = threading.Lock()
+
+    def allow(self, client: str) -> bool:
+        now = self.clock()
+        with self._lock:
+            for q in (self._all, *self._hits.values()):
+                while q and q[0] <= now - 60:
+                    q.popleft()
+            self._hits = {k: q for k, q in self._hits.items() if q}
+            mine = self._hits.setdefault(client, deque())
+            if len(mine) >= self.per_client or len(self._all) >= self.overall:
+                return False
+            mine.append(now)
+            self._all.append(now)
+            return True
+
+
 # --- HTTP API ----------------------------------------------------------------
 
 
@@ -251,17 +289,25 @@ def create_app(
     vessel_tokens: Mapping[str, str],
     office_token: str,
     clock: Callable[[], datetime] = _utcnow,
+    verify_limiter: RateLimiter | None = None,
 ):
     """The office sync service.
 
     ``vessel_tokens`` maps each vessel's IMO number to the bearer token its
     ship service presents; ``office_token`` is for office staff endpoints
     (corrections, status). Unknown vessels are 404.
+
+    ``GET /v1/vessels/{imo}/reports/verify`` is the one public endpoint: the
+    link in an inspector PDF's QR code. It answers match / no match /
+    unverifiable for one page seal and shows no record content. It is rate
+    limited per client address (behind a reverse proxy, limit there too).
     """
-    from fastapi import Depends, FastAPI, Header, HTTPException, Query
+    from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+    from fastapi.responses import HTMLResponse, JSONResponse
 
     from ..projection import InvalidTransition
 
+    limiter = verify_limiter or RateLimiter(per_client=20, overall=120)
     vessels: dict[str, OfficeVessel] = {}
     vessels_lock = threading.Lock()
 
@@ -358,5 +404,38 @@ def create_app(
             "office_acked_through": v.office_acked_through(),
             "rejected": [r.model_dump(mode="json") for r in v.rejections()],
         }
+
+    @app.get("/v1/vessels/{imo}/reports/verify")
+    def verify_report_page(
+        request: Request,
+        imo: str,
+        book: Book,
+        start: Annotated[date, Query(alias="from")],
+        end: Annotated[date, Query(alias="to")],
+        through: Annotated[int, Query(ge=1)],
+        page: Annotated[int, Query(ge=1, le=10_000)],
+        seal: Annotated[str, Query(pattern=SHA256_HEX)],
+        tz: Annotated[int, Query(ge=-14 * 60, le=14 * 60)] = 0,
+    ):
+        client = request.client.host if request.client else "unknown"
+        if not limiter.allow(client):
+            raise HTTPException(429, "too many verification requests", headers={"Retry-After": "60"})
+        v = vessel(imo)
+        try:
+            from ..reports import ReportRequest
+            from ..reports.verify import check_page, verification_html
+        except ImportError as e:
+            raise HTTPException(503, "report verification is not installed on this server") from e
+        try:
+            req = ReportRequest(
+                vessel_imo=imo, book=book, start=start, end=end, utc_offset_min=tz, through_sequence=through
+            )
+        except ValueError as e:
+            raise HTTPException(422, "invalid period") from e
+        result = check_page(v.iter_ship_events(), v.ship_head().sequence, req, page, seal)
+        headers = {"Cache-Control": "no-store"}
+        if "text/html" in request.headers.get("accept", ""):
+            return HTMLResponse(verification_html(result), headers=headers)
+        return JSONResponse(result.model_dump(mode="json"), headers=headers)
 
     return app
