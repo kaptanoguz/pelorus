@@ -35,6 +35,7 @@ class Book(StrEnum):
     BALLAST_WATER = "ballast_water"
     ANNEX_VI = "annex_vi"
     CARGO_RECORD = "cargo_record"
+    COMPASS = "compass"  # compass observation (compass error) book
 
 
 class Origin(StrEnum):

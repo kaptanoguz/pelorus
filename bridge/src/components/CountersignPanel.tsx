@@ -8,7 +8,7 @@ import { Panel } from "./Panel";
 import { BOOK_LABEL, PinSignatureModal } from "./PinSignatureModal";
 import { Tag, buttonPrimary, buttonSecondary } from "./ui";
 
-const BOOKS: Book[] = ["deck", "engine", "orb_part_i", "orb_part_ii", "garbage", "ballast_water", "cargo_record"];
+const BOOKS: Book[] = ["deck", "engine", "orb_part_i", "orb_part_ii", "garbage", "ballast_water", "cargo_record", "compass"];
 
 /**
  * The master's review at the end of the day: one book's page for a ship's

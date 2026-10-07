@@ -41,6 +41,7 @@ export const BOOK_LABEL: Record<Book, string> = {
   ballast_water: "Ballast Water Record Book",
   annex_vi: "Annex VI records",
   cargo_record: "Cargo Record Book",
+  compass: "Compass Observation Book",
 };
 
 interface EntryTarget {

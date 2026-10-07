@@ -11,7 +11,8 @@
         "garbage",
         "ballast_water",
         "annex_vi",
-        "cargo_record"
+        "cargo_record",
+        "compass"
       ],
       "title": "Book",
       "type": "string"

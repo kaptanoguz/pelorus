@@ -13,6 +13,7 @@ from ..models import Book, Officer
 from .bwrb import BallastWaterLayout
 from .cargo_record import CargoRecordLayout
 from .collect import ExportError, collect
+from .compass import CompassLayout
 from .deck_log import DeckLogLayout
 from .engine_log import EngineLogLayout
 from .garbage import GarbageLayout
@@ -31,6 +32,7 @@ LAYOUTS: Mapping[Book, BookLayout] = {
     Book.GARBAGE: GarbageLayout(),
     Book.BALLAST_WATER: BallastWaterLayout(),
     Book.CARGO_RECORD: CargoRecordLayout(),
+    Book.COMPASS: CompassLayout(),
 }
 
 

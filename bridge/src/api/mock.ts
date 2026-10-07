@@ -78,6 +78,7 @@ const DEMO_POLICY: SigningPolicy = {
     ballast_water: ["chief_engineer", "duty_engineer", "master", "oow"],
     annex_vi: ENGINE,
     cargo_record: DECK,
+    compass: DECK,
   },
 };
 

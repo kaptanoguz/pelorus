@@ -657,3 +657,66 @@ def render_pages(store, book: Book):
     from pelorus_core.reports.service import seal_pages
 
     return seal_pages(store.read_all(), request(book)).pages
+
+
+# --- compass observation book --------------------------------------------------
+
+
+def test_compass_observation_book(store, logbook, snapshot, second_officer):
+    def observe(at: datetime, remarks: str = "", **fields: FieldValue) -> None:
+        e = LogEntry(
+            entry_id=uuid4(),
+            vessel_imo=IMO,
+            book=Book.COMPASS,
+            entry_code="COMPASS_OBSERVATION",
+            title="Compass observation",
+            occurred_at=at,
+            fields=fields,
+            remarks=remarks,
+            author_id=second_officer.officer_id,
+            nmea_snapshot=snapshot,
+        )
+        logbook.create(e, e.author_id)
+        logbook.approve(e.entry_id, second_officer)
+        logbook.sign(e.entry_id, second_officer)
+
+    observe(
+        DAY + timedelta(hours=16, minutes=52),
+        "Stbd repeater used",
+        latitude=fv(50.15, "deg"),
+        longitude=fv(-2.4217, "deg"),
+        head_gyro=fv(255, "deg"),
+        head_standard=fv(255, "deg"),
+        head_steering=fv(255, "deg"),
+        bearing_true=fv(256.2, "deg"),
+        bearing_gyro=fv(256, "deg"),
+        bearing_standard=fv(256, "deg"),
+        object=fv("Sun"),
+        error_gyro=fv(0.2, "deg"),
+        error_standard=fv(0.4, "deg"),
+        error_steering=fv(0, "deg"),
+        variation=fv(-1, "deg"),
+        deviation_standard=fv(1, "deg"),
+        deviation_steering=fv(0, "deg"),
+        heel=fv(0, "deg"),
+    )
+    observe(DAY + timedelta(hours=18), "Overcast sky", head_gyro=fv(239, "deg"), object=fv("No observation"))
+
+    report = render(store, Book.COMPASS)
+    reader = pypdf.PdfReader(io.BytesIO(report.pdf))
+    assert float(reader.pages[0].mediabox.width) > float(reader.pages[0].mediabox.height)
+    page = flat(text_of(report.pdf)[0])
+    for head in ("COMPASS OBSERVATION BOOK", "G.M.T.", "Ship's position", "Ship's head", "Bearing", "Error"):
+        assert head in page, head
+    for head in ("Variation", "Deviation", "Heel", "Remarks", "Observer", "Object"):
+        assert head in page, head
+    assert "07-OCT-2026 1652 50°09.0'N 002°25.3'W 255° 255° 255° 256.2° 256° 256° Sun" in page
+    assert "+0.2° +0.4° 0 −1° +1° 0 0 Stbd repeater used" in page
+    assert "No observation" in page and "Overcast sky" in page
+    assert "E. Altun (Second Officer)" in page and "designed in line with" in page
+    countersign_page(logbook, Book.COMPASS, date(2026, 10, 7))
+    signed = render(store, Book.COMPASS).pdf
+    assert "countersigned electronically (PIN) by Oğuz Şahin" in flat(text_of(signed)[0])
+    if out := os.environ.get("PELORUS_SAMPLE_DIR"):
+        with open(os.path.join(out, "compass-sample.pdf"), "wb") as f:
+            f.write(signed)
