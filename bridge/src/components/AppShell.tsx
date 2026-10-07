@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import type { Officer } from "../api/types";
-import { BookIcon, ChartIcon, CompassIcon, GearIcon, HomeIcon, PelorusMark, TaskIcon } from "./icons";
+import { BookIcon, ChartIcon, CompassIcon, DocIcon, GearIcon, HomeIcon, PelorusMark, TaskIcon } from "./icons";
+import { useViewStore, type View } from "../state/viewStore";
 import { ThemeToggle } from "./ThemeToggle";
 
-const NAV = [
-  { label: "Home", icon: <HomeIcon />, ready: true },
+const NAV: { label: string; icon: ReactNode; ready: boolean; view?: View }[] = [
+  { label: "Home", icon: <HomeIcon />, ready: true, view: "home" },
+  { label: "Orders", icon: <DocIcon />, ready: true, view: "orders" },
   { label: "Voyage", icon: <CompassIcon />, ready: false },
   { label: "Logbook", icon: <BookIcon />, ready: false },
   { label: "Tasks", icon: <TaskIcon />, ready: false },
@@ -34,6 +36,8 @@ function initials(name: string) {
 
 /** Header, side navigation and footer around the dashboard. */
 export function AppShell({ officer, notice, children }: { officer: Officer | null; notice?: ReactNode; children: ReactNode }) {
+  const view = useViewStore((s) => s.view);
+  const setView = useViewStore((s) => s.setView);
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-ink">
       <header className="flex flex-wrap items-center gap-4 border-b border-line bg-surface px-5 py-2">
@@ -62,22 +66,50 @@ export function AppShell({ officer, notice, children }: { officer: Officer | nul
 
       {notice}
 
+      <nav aria-label="Screens" className="flex gap-2 border-b border-line bg-surface px-4 py-2 lg:hidden">
+        {NAV.filter((n) => n.view).map((n) => (
+          <button
+            key={n.label}
+            type="button"
+            onClick={() => setView(n.view!)}
+            aria-current={view === n.view ? "page" : undefined}
+            className={`flex min-h-touch items-center gap-2 rounded-lg px-4 text-sm font-medium ${
+              view === n.view ? "bg-accent/10 text-accent" : "text-ink"
+            }`}
+          >
+            {n.icon}
+            {n.label}
+          </button>
+        ))}
+      </nav>
+
       <div className="flex flex-1">
         <nav aria-label="Sections" className="hidden w-48 shrink-0 flex-col justify-between border-r border-line bg-surface py-4 lg:flex">
           <ul className="flex flex-col gap-1 px-3">
             {NAV.map((n) => (
               <li key={n.label}>
-                <span
-                  aria-current={n.label === "Home" ? "page" : undefined}
-                  aria-disabled={!n.ready || undefined}
-                  title={n.ready ? undefined : "Not built yet"}
-                  className={`flex min-h-touch items-center gap-3 rounded-lg px-4 text-sm font-medium ${
-                    n.label === "Home" ? "border-l-2 border-accent bg-accent/10 text-accent" : "text-muted opacity-60"
-                  }`}
-                >
-                  {n.icon}
-                  {n.label}
-                </span>
+                {n.view ? (
+                  <button
+                    type="button"
+                    onClick={() => setView(n.view!)}
+                    aria-current={view === n.view ? "page" : undefined}
+                    className={`flex min-h-touch w-full items-center gap-3 rounded-lg px-4 text-sm font-medium ${
+                      view === n.view ? "border-l-2 border-accent bg-accent/10 text-accent" : "text-ink hover:bg-raised"
+                    }`}
+                  >
+                    {n.icon}
+                    {n.label}
+                  </button>
+                ) : (
+                  <span
+                    aria-disabled
+                    title="Not built yet"
+                    className="flex min-h-touch items-center gap-3 rounded-lg px-4 text-sm font-medium text-muted opacity-60"
+                  >
+                    {n.icon}
+                    {n.label}
+                  </span>
+                )}
               </li>
             ))}
           </ul>

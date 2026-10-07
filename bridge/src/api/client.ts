@@ -1,4 +1,5 @@
 import type {
+  AcknowledgeOrderRequest,
   ActivityItem,
   AssignedChecklist,
   BridgeStatus,
@@ -11,6 +12,7 @@ import type {
   LogbookPage,
   ManualEntryRequest,
   OperationalNote,
+  OrderStatus,
   QueuedEntry,
   QuickEntryRequest,
   SignRequest,
@@ -74,6 +76,13 @@ export interface BridgeApi {
    * engine log. Every entry must be signed.
    */
   countersignPage(req: CountersignRequest): Promise<LogbookPage>;
+  /** The master's standing orders and night orders, newest first, replaced ones included (`superseded_by`). */
+  getOrders(): Promise<OrderStatus[]>;
+  /**
+   * An officer of the watch signs with their PIN that they have read the order (core OrderAcknowledged).
+   * 409 `superseded` / `already_acknowledged` arrive as SignRefused.
+   */
+  acknowledgeOrder(req: AcknowledgeOrderRequest): Promise<OrderStatus>;
 }
 
 /** 409 stale_revision / stale_page: the entry or page changed after it was opened. Nothing was written. */

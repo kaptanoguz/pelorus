@@ -403,3 +403,53 @@ export interface OperationalNote {
   at: string;
   text: string;
 }
+
+/** core: events.OrderKind. */
+export type OrderKind = "master_standing" | "night";
+
+/** core: events.OrderIssued, as GET /v1/orders returns it. The text never changes; a new text is a new order. */
+export interface IssuedOrder {
+  order_id: string;
+  kind: OrderKind;
+  title: string;
+  text: string;
+  /** Night orders: the ship's date (YYYY-MM-DD) the night starts. */
+  valid_on: string | null;
+  supersedes: string | null;
+  issued_by: string;
+  issued_by_name: string;
+  issued_by_rank: Rank;
+  issued_at: string;
+  sign_hash: string;
+}
+
+/** core: orders.Acknowledgement. One officer's signed "read". */
+export interface OrderAcknowledgement {
+  officer_id: string;
+  officer_name: string;
+  acknowledged_at: string;
+  sign_hash: string;
+}
+
+/** core: orders.PendingReader. An active officer of the watch who has not signed the order. */
+export interface OrderPendingReader {
+  officer_id: string;
+  officer_name: string;
+}
+
+/** core: orders.OrderStatus. */
+export interface OrderStatus {
+  order: IssuedOrder;
+  /** Set when a newer order replaced this one; officers read the new one. */
+  superseded_by: string | null;
+  acknowledgements: OrderAcknowledgement[];
+  pending: OrderPendingReader[];
+  fully_acknowledged: boolean;
+}
+
+/** POST /v1/orders/{order_id}/acknowledge. The PIN goes to the ship server, which checks it and the OOW role. */
+export interface AcknowledgeOrderRequest {
+  order_id: string;
+  officer_id: string;
+  pin: string;
+}
