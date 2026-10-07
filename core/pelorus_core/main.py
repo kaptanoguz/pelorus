@@ -50,7 +50,9 @@ Settings (environment):
 - ``PELORUS_LICENSE_FILE``: the signed ``license.key`` (default ``license.key`` next to
   ``PELORUS_DB``); ``PELORUS_HOST_ROOT``: where the machine's ``/etc/machine-id`` and
   ``/sys`` are read for the hardware id (``/``). Without a valid licence the server
-  runs read-only (``license_api``).
+  runs read-only (``license_api``). ``PELORUS_BYPASS_LICENSE=true`` switches the check off
+  only together with ``PELORUS_ENV=development`` (the production image pins ``production``);
+  the bridge then shows a dev banner and PDFs carry a "DEV - LICENCE BYPASSED" stamp.
 - ``PELORUS_VESSEL_NAME`` and ``PELORUS_VERIFY_URL`` (the office server's
   public address printed in each page's QR code): both set, ``/v1/reports``
   is mounted. ``PELORUS_FLAG``, ``PELORUS_CALL_SIGN``,
@@ -82,7 +84,7 @@ from .countersign import create_router as countersign_router
 from .entries_api import create_router as entries_router
 from .license_api import ReadOnlyMiddleware
 from .license_api import create_router as license_router
-from .license_validator import LicenseGuard, embedded_public_key, hardware_id
+from .license_validator import LicenseGuard, bypass_enabled, embedded_public_key, hardware_id
 from .logbook import Logbook
 from .logcodes import LOG_CODES, load_log_codes
 from .manual_entry import create_router as manual_entry_router
@@ -289,6 +291,7 @@ def _license_guard(env: Mapping[str, str], imo: str, db: str, store: SqliteEvent
         state_path=os.path.join(data_dir, "license.state"),
         hardware_id_provider=lambda: hardware_id(root),
         latest_event_time=newest_event_time,
+        bypass=bypass_enabled(env),
     )
 
 
