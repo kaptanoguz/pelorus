@@ -88,8 +88,8 @@ class SqliteEventStore:
         if current != expected_version:
             raise ConcurrencyError(f"stream {new.stream_id} at v{current}, expected v{expected_version}")
 
-        row = self._db.execute("SELECT sequence, hash FROM events ORDER BY sequence DESC LIMIT 1").fetchone()
-        sequence, prev_hash = (row[0] + 1, row[1]) if row else (1, GENESIS_HASH)
+        last_sequence, prev_hash = self.head()
+        sequence = last_sequence + 1
 
         body = new.model_dump(mode="json")
         body.update(sequence=sequence, stream_version=current + 1, prev_hash=prev_hash)
@@ -109,6 +109,11 @@ class SqliteEventStore:
             ),
         )
         return env
+
+    def head(self) -> tuple[int, str]:
+        """Sequence and hash of the last event; (0, genesis hash) when empty."""
+        row = self._db.execute("SELECT sequence, hash FROM events ORDER BY sequence DESC LIMIT 1").fetchone()
+        return (row[0], row[1]) if row else (0, GENESIS_HASH)
 
     def stream_version(self, stream_id: UUID) -> int:
         row = self._db.execute(

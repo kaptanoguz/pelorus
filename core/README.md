@@ -25,7 +25,7 @@ python -m pelorus_core.schema_export      # regenerate schemas/ after a model ch
 | An entry is locked only when the responsible officer has read and signed it. | `projection.apply`: PENDING → APPROVED → SIGNED |
 | On conflict the ship record wins; an office correction is a separate revision. | `projection.apply`, `EntryState.office_revisions` |
 | System clock drift against GNSS UTC is on record, also when the feed is lost (last known offset and its age). | `models.NmeaSnapshot.system_clock_offset_s/offset_measured_at` |
-| A replayed event is a no-op, never a duplicate (sync-ready). | `store.append`: `event_id` is the idempotency key |
+| A replayed event is a no-op, never a duplicate. | `store.append`: `event_id` is the idempotency key |
 
 ## Event schema
 
@@ -111,9 +111,42 @@ engine = ChecklistEngine(logbook, templates, snapshot_provider=nav.snapshot)
 To check a feed on board: `python -m pelorus_core.nmea --udp 10110` prints
 the snapshot a draft would get every 5 s.
 
+## Ship/office sync
+
+`pelorus_core.sync` moves events both ways over a link that comes and goes
+(`pip install -e ".[sync]"`). Two chains, one owner each:
+
+- **Ship chain**: the vessel's record, and the only one an inspector reads.
+  The office keeps a verbatim mirror of it, sequence for sequence, and
+  accepts a batch only if it links to the mirror head and every hash checks.
+- **Office chain**: only what the office wrote (correction revisions,
+  `origin=office`). The ship pulls it, checks it the same way, and appends
+  each office event into the ship chain under the same `event_id`.
+
+```
+ship                                  office (FastAPI, sync.office.create_app)
+ │ GET  office-events?after=cursor ─▶  office chain
+ │ append into ship chain (or refuse)
+ │ POST office-events/ack  ─────────▶  acked through N + rejections with reason
+ │ GET  ship-chain/head  ───────────▶  mirror head = push cursor
+ │ POST ship-chain {after, events} ─▶  verify links + hashes, append to mirror
+```
+
+| Case | What happens |
+|---|---|
+| Link drops mid-batch | Next round resumes from the mirror head; nothing is lost or doubled. |
+| Ack lost on the way back | The resent events are already held and match; they are skipped. |
+| Office and ship correct the same field | Ship value stays; office correction is kept as an office revision. |
+| Office correction the ship cannot accept (e.g. entry dismissed) | Not appended; reason goes back to the office. |
+| Tampered or out-of-order batch | Refused whole (422/409). |
+| Ship and mirror disagree on history (e.g. wrong backup restored) | `ChainDiverged`, never resolved automatically. |
+
+`ShipSync.run()` is one round; `sync_until_done()` retries with backoff
+while the link is down. Ship and office staff use separate bearer tokens;
+TLS is the reverse proxy's job.
+
 ## Not in Phase 1
 
-- Ship/office sync transport (the envelope, idempotency keys and origin rule are in place).
 - Per-officer key signatures (`Signature.method`/`key_id` reserved).
 - Inspector PDF with SHA-256 seal and verification QR, and the master's page countersignature.
 - MARPOL code tables (ORB codes A–I, Garbage categories, BWRB codes) as entry templates.
