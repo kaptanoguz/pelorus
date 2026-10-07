@@ -30,6 +30,11 @@ export function toValue(field: LogField, raw: string): { value?: Scalar; error?:
     const n = Number(t.replace(",", "."));
     return Number.isFinite(n) ? { value: n } : { error: `${field.label}: enter a number` };
   }
+  if (field.kind === "time") {
+    // A datetime-local value ("2026-10-07T04:00") is UTC here, as for the entry time.
+    const d = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(t) ? new Date(`${t}:00Z`) : new Date(NaN);
+    return Number.isNaN(d.getTime()) ? { error: `${field.label}: enter a date and time` } : { value: d.toISOString() };
+  }
   if (field.kind === "flag") return { value: t === "yes" };
   return { value: t };
 }
@@ -313,16 +318,10 @@ function FieldInput({ field, value, onChange }: { field: LogField; value: string
         className={`${INPUT} font-mono`}
       />
     );
+  } else if (field.kind === "time") {
+    input = <input id={id} type="datetime-local" value={value} onChange={(ev) => onChange(ev.target.value)} className={INPUT} />;
   } else {
-    input = (
-      <input
-        id={id}
-        value={value}
-        placeholder={field.kind === "time" ? "2026-10-07T04:00:00+00:00" : hint}
-        onChange={(ev) => onChange(ev.target.value)}
-        className={INPUT}
-      />
-    );
+    input = <input id={id} value={value} placeholder={hint} onChange={(ev) => onChange(ev.target.value)} className={INPUT} />;
   }
   return (
     <div className="flex flex-col gap-1">
