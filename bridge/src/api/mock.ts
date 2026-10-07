@@ -1,7 +1,8 @@
-// DEMO DATA. There is no ship-side HTTP API for the UI in core/ yet, so the
-// bridge app runs on this in-memory stand-in. Nothing here is read from a
-// sensor, the event store or the office. Replace with an HTTP BridgeApi when
-// the FastAPI routes exist.
+// DEMO DATA. Status, checklists, quick events, activity and notes have no
+// ship server route yet, so the bridge app reads them from this in-memory
+// stand-in. Nothing here is read from a sensor, the event store or the office.
+// The entry queue and crew come from here too when VITE_SHIP_API_URL is not
+// set (see ./queries.ts).
 //
 // Faults can be simulated from the address bar, for testing the degraded
 // screens:  ?mock=server-down   ship server unreachable
@@ -11,12 +12,22 @@
 //           ?mock=sync-halted   ChainDiverged, sync stopped for inspection
 // Several can be combined with commas.
 //
-// SIGNING IS NOT REAL HERE. The PIN is compared with a fixed demo value in
-// this file; no RBAC, no officer key, no event is written. The PIN dialog
-// says so while this layer is in use (BridgeApi.isDemo).
+// There is no demo PIN: a PIN is only ever checked by the ship server. On
+// this layer signing is refused and the PIN dialog says why.
 
-import { PinRejected, ShipServerUnreachable, SignRefused, type BridgeApi } from "./client";
-import type { ActivityItem, AssignedChecklist, BridgeStatus, NmeaSnapshot, Officer, OperationalNote, QueuedEntry, Rank, SuggestedEvent } from "./types";
+import { ShipServerUnreachable, SignRefused, type BridgeApi } from "./client";
+import type {
+  ActivityItem,
+  AssignedChecklist,
+  BridgeStatus,
+  CrewMember,
+  NmeaSnapshot,
+  Officer,
+  OperationalNote,
+  QueuedEntry,
+  SigningPolicy,
+  SuggestedEvent,
+} from "./types";
 
 export type MockFault = "server-down" | "no-feed" | "no-fix" | "sync-offline" | "sync-halted";
 
@@ -36,12 +47,38 @@ function faults(): Set<MockFault> {
 
 const IMO = "9000001";
 
-/** The officer logged in on the demo bridge station, and the PIN the demo accepts. */
+/** The officer shown on the demo bridge station. */
 export const DEMO_OFFICER: Officer = { officer_id: "demo-2o", name: "Second Officer (demo)", rank: "second_officer" };
-export const DEMO_PIN = "1234";
 
-// core logbook.DEFAULT_SIGNING_POLICY for the deck log.
-const DECK_SIGNERS: ReadonlySet<Rank> = new Set(["master", "chief_officer", "second_officer", "third_officer"]);
+export const DEMO_CREW: CrewMember[] = [
+  { user_id: "demo-master", name: "Master (demo)", rank: "master", roles: ["master"], active: true },
+  { user_id: DEMO_OFFICER.officer_id, name: DEMO_OFFICER.name, rank: DEMO_OFFICER.rank, roles: ["oow"], active: true },
+  { user_id: "demo-ce", name: "Chief Engineer (demo)", rank: "chief_engineer", roles: ["chief_engineer"], active: true },
+];
+
+// core auth.roles.ROLE_SIGNING_POLICY.
+const DECK: SigningPolicy["book_roles"]["deck"] = ["master", "oow"];
+const ENGINE: SigningPolicy["book_roles"]["engine"] = ["chief_engineer", "duty_engineer", "master"];
+const DEMO_POLICY: SigningPolicy = {
+  role_ranks: {
+    master: ["master"],
+    oow: ["chief_officer", "second_officer", "third_officer"],
+    chief_engineer: ["chief_engineer"],
+    duty_engineer: ["second_engineer", "third_engineer", "fourth_engineer"],
+  },
+  book_roles: {
+    deck: DECK,
+    engine: ENGINE,
+    orb_part_i: ENGINE,
+    orb_part_ii: DECK,
+    garbage: ["chief_engineer", "duty_engineer", "master", "oow"],
+    ballast_water: ["chief_engineer", "duty_engineer", "master", "oow"],
+    annex_vi: ENGINE,
+    cargo_record: DECK,
+  },
+};
+
+export const DEMO_SIGN_REFUSED = "Demo data: signing needs the ship server. Nothing was signed.";
 const START = Date.now();
 const START_LAT = 36.512;
 const START_LON = 27.204;
@@ -208,17 +245,15 @@ export const mockBridgeApi: BridgeApi = {
       }),
     ),
 
-  signEntry: ({ entry_id, revision, signer_id, pin }) =>
-    respond(() =>
-      update(entry_id, revision, (e) => {
-        if (e.status !== "approved") throw new SignRefused("Approve the entry before signing it");
-        if (signer_id !== DEMO_OFFICER.officer_id || !DECK_SIGNERS.has(DEMO_OFFICER.rank)) {
-          throw new SignRefused("This rank may not sign the deck log");
-        }
-        if (pin !== DEMO_PIN) throw new PinRejected("PIN not accepted");
-        return { ...e, status: "signed" };
-      }),
-    ),
+  // A PIN is never checked in the browser.
+  signEntry: () =>
+    respond(() => {
+      throw new SignRefused(DEMO_SIGN_REFUSED);
+    }),
+
+  getCrew: () => respond(() => DEMO_CREW),
+
+  getSigningPolicy: () => respond(() => DEMO_POLICY),
 
   getStatus: () =>
     respond(() => {

@@ -1,11 +1,21 @@
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { BridgeApi } from "./client";
+import { httpEntriesApi } from "./http";
 import { mockBridgeApi } from "./mock";
 import type { SignRequest } from "./types";
 
-// The only data source today; see ./mock.ts.
-export const bridgeApi: BridgeApi = mockBridgeApi;
+/**
+ * With VITE_SHIP_API_URL set, the entry queue, approve, dismiss, sign and the
+ * crew list go to the ship server; the rest stays on the demo layer until the
+ * ship server has routes for it.
+ */
+export function makeBridgeApi(shipApiUrl: string | undefined): BridgeApi {
+  if (!shipApiUrl) return mockBridgeApi;
+  return { ...mockBridgeApi, ...httpEntriesApi(shipApiUrl), isDemo: false };
+}
+
+export const bridgeApi: BridgeApi = makeBridgeApi(import.meta.env.VITE_SHIP_API_URL);
 
 /** Navigation values older than this are not shown as current. */
 export const NAV_STALE_MS = 10_000;
@@ -38,7 +48,7 @@ export function makePersister(storage: Storage | undefined = globalThis.localSto
   return createSyncStoragePersister({ storage, key: "pelorus.cache", throttleTime: 2_000 });
 }
 
-const pendingKey = ["entries", "pending"] as const;
+export const pendingKey = ["entries", "pending"] as const;
 
 export const CACHE_MAX_AGE_MS = 24 * 60 * 60_000;
 export const CACHE_BUSTER = "bridge-v1";
@@ -65,15 +75,25 @@ export function useApproveEntry() {
   });
 }
 
-/** Signing is never queued offline: it must reach the ship server and be checked there. */
+/**
+ * Signing is never queued offline: it must reach the ship server and be
+ * checked there. networkMode "always" keeps React Query from pausing the
+ * request while the browser reports no internet; it fails instead.
+ */
 export function useSignEntry() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (req: SignRequest) => bridgeApi.signEntry(req),
     retry: false,
+    networkMode: "always",
     onSuccess: () => client.invalidateQueries({ queryKey: pendingKey }),
   });
 }
+
+export const useCrew = () => useQuery({ queryKey: ["crew"], queryFn: () => bridgeApi.getCrew(), staleTime: 60_000 });
+
+export const useSigningPolicy = () =>
+  useQuery({ queryKey: ["signing-policy"], queryFn: () => bridgeApi.getSigningPolicy(), staleTime: 10 * 60_000 });
 
 export function useDismissEntry() {
   const client = useQueryClient();

@@ -229,8 +229,8 @@ app.include_router(create_router(bridge))  # GET config, drafts, issues; POST pr
   draft is made that names the one it supersedes. The bridge never dismisses
   or corrects a line itself.
 - More rules (`CopyRule`) go in the config; `schemas/engine-deck-bridge.schema.json`
-  describes it. The router has no auth of its own: mount it with the ship
-  app's dependencies.
+  describes it. The router has no auth of its own; the ship server mounts it
+  behind the station token (see "Ship server").
 
 ## Roles and PIN signing
 
@@ -251,6 +251,33 @@ needs the signer's 4 to 6 digit PIN.
   the master enrols crew, changes roles or signs someone off.
 - HTTP: `auth.api.create_router(...)` gives `POST /v1/entries/{id}/sign`
   (`{revision, signer_id, pin, role?}`) and `/v1/auth/crew`, `/v1/auth/policy`.
+
+## Ship server
+
+One FastAPI app for the bridge and engine-room stations, `pelorus_core/main.py`
+(extra `ship`). The office sync server stays a separate app.
+
+```
+pip install -e ".[ship]"
+PELORUS_VESSEL_IMO=9000001 PELORUS_STATION_TOKEN=<16+ chars> \
+  uvicorn --factory pelorus_core.main:app_from_env --host 0.0.0.0 --port 8080
+```
+
+- `/v1/auth/*` and `POST /v1/entries/{id}/sign`: as above.
+- `GET /v1/entries/queue` (pending and approved entries), `POST
+  /v1/entries/{id}/approve` and `/dismiss` (`{revision, officer_id, reason?}`).
+  No PIN, but the officer must be an active enrolled crew member and the
+  revision must match (409 `stale_revision`).
+- `/engine-deck/*` needs `Authorization: Bearer $PELORUS_STATION_TOKEN`;
+  without a configured token it answers 503.
+- CORS: only the origins in `PELORUS_CORS_ORIGINS` (comma-separated; default
+  the local Vite dev/preview addresses). `*` is refused.
+- `PELORUS_DB` is the SQLite file for the event log and crew table.
+
+What the station token does not cover: it is one shared secret per ship, not
+per person, and it travels in clear unless a TLS proxy sits in front. The
+queue, approve and dismiss routes are open to anyone on the ship LAN; only
+signing is tied to a person, by PIN.
 
 ## Inspector export (PDF)
 

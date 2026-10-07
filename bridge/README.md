@@ -11,26 +11,42 @@ npm test
 npm run build      # typecheck + production build with service worker
 ```
 
-**The app runs on demo data.** core/ has no ship-side HTTP API for the UI
-yet, so `src/api/mock.ts` stands in for it. Nothing on screen comes from a
-sensor, the event store or the office. Degraded states can be tried from the
-address bar: `?mock=server-down`, `no-feed`, `no-fix`, `sync-offline`,
-`sync-halted` (comma-separated).
+**Ship server.** Set `VITE_SHIP_API_URL` (e.g. `http://localhost:8080`, see
+`core/README.md`, "Ship server") and the pending queue, approve, dismiss, sign
+and the crew list come from the ship server. The server must list the UI's
+origin in `PELORUS_CORS_ORIGINS`.
+
+```
+VITE_SHIP_API_URL=http://localhost:8080 npm run dev
+```
+
+Status, checklists, quick actions, activity and notes have no ship route yet
+and stay on demo data (`src/api/mock.ts`); the banner says so. Without
+`VITE_SHIP_API_URL` everything is demo data and signing is refused. Degraded
+states can be tried from the address bar: `?mock=server-down`, `no-feed`,
+`no-fix`, `sync-offline`, `sync-halted` (comma-separated).
 
 ## Approve and sign
 
-Approving a pending entry is one tap (core `LogApproved`; the entry joins the
+Pick the **officer on watch** once per station (top of Pending approvals,
+from the crew enrolled on board); approve and dismiss are recorded under
+them. Approving a pending entry is one tap (core `LogApproved`; the entry joins the
 log but is not locked). **Approve & Sign** does that tap, then opens the PIN
 dialog; cancelling leaves the entry approved and unsigned. **Dismiss** asks
 for a reason and keeps the draft on record as dismissed (core
-`LogDismissed`); nothing is deleted. **Sign** always opens `PinSignatureModal`: the
-signer's 4–6 digit PIN, entered on the keyboard or the on-screen keypad, is
-sent with the sign request so the ship server can check it against the
-signer's role (RBAC). A signed revision is locked. Sign stays disabled until
-the entry is approved.
+`LogDismissed`); nothing is deleted. **Sign** always opens `PinSignatureModal`
+(`entryId`, `currentRevision`): pick the signing officer (only crew whose role
+may sign the book are listed, the officer on watch preselected) and enter the
+4–6 digit PIN on the keyboard or the on-screen keypad. The ship server checks
+the PIN and the role and writes the signature. A signed revision is locked.
+Sign stays disabled until the entry is approved.
 
-On the demo layer the PIN is compared in the browser with a fixed demo PIN
-(`1234`), no role check is real and nothing is written. The dialog says so.
+The dialog answers the server's refusals in plain words: 401 `invalid_pin`
+with the attempts left, 423 `locked` with the time the lock ends (five wrong
+PINs, five minutes), 409 `stale_revision` with a reload button, 403 when the
+role may not sign the book. A signature is never queued: with the server out
+of reach the request fails and the entry stays unsigned. There is no demo PIN;
+a PIN is only ever checked by the ship server.
 
 ## Layout
 

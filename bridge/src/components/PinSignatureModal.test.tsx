@@ -1,131 +1,205 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PinRejected } from "../api/client";
-import { DEMO_OFFICER, DEMO_PIN, resetMockQueue, setMockFaults } from "../api/mock";
-import { makeQueryClient } from "../api/queries";
-import type { QueuedEntry } from "../api/types";
+import { AccountLocked, PinRejected, ShipServerUnreachable, StaleRevision } from "../api/client";
+import { DEMO_CREW, DEMO_OFFICER, DEMO_SIGN_REFUSED, resetMockQueue, setMockFaults } from "../api/mock";
+import { bridgeApi, makeQueryClient } from "../api/queries";
+import type { LogEntry, QueuedEntry } from "../api/types";
+import { useWatchStore } from "../state/watchStore";
 import { PendingQueuePanel } from "./panels";
 import { PinSignatureModal } from "./PinSignatureModal";
 
 afterEach(() => {
   resetMockQueue();
   setMockFaults(null);
+  useWatchStore.setState({ officerId: null });
+  vi.restoreAllMocks();
 });
 
-const entry: QueuedEntry = {
-  status: "approved",
-  revision: 1,
-  current: {
-    entry_id: "e1",
-    vessel_imo: "9000001",
-    book: "deck",
-    entry_code: "HOURLY_POSITION",
-    title: "Hourly position",
-    occurred_at: "2026-10-07T08:00:00Z",
-    fields: {},
-    remarks: "",
-    author_id: "system",
-    nmea_snapshot: { status: "unavailable", reason: "test" },
-    origin_ref: { kind: "manual" },
-  },
+const entry: LogEntry = {
+  entry_id: "e1",
+  vessel_imo: "9000001",
+  book: "deck",
+  entry_code: "HOURLY_POSITION",
+  title: "Hourly position",
+  occurred_at: "2026-10-07T08:00:00Z",
+  fields: {},
+  remarks: "",
+  author_id: "system",
+  nmea_snapshot: { status: "unavailable", reason: "test" },
+  origin_ref: { kind: "manual" },
 };
+
+const signed: QueuedEntry = { status: "signed", revision: 1, current: entry };
+
+const withClient = (ui: ReactNode) => render(<QueryClientProvider client={makeQueryClient()}>{ui}</QueryClientProvider>);
 
 const typePin = (pin: string) => {
   for (const d of pin) fireEvent.click(screen.getByRole("button", { name: d }));
 };
 
+function renderModal(props: Partial<Parameters<typeof PinSignatureModal>[0]> = {}) {
+  const onClose = vi.fn();
+  withClient(
+    <PinSignatureModal
+      entryId="e1"
+      currentRevision={1}
+      entry={entry}
+      defaultSignerId={DEMO_OFFICER.officer_id}
+      onClose={onClose}
+      {...props}
+    />,
+  );
+  return { onClose };
+}
+
+async function signWith(pin: string) {
+  await screen.findByRole("radio", { name: /Second Officer \(demo\)/ });
+  typePin(pin);
+  fireEvent.click(screen.getByRole("button", { name: "Sign" }));
+}
+
 describe("PinSignatureModal", () => {
-  it("only accepts 4 to 6 digits", () => {
-    render(<PinSignatureModal entry={entry} signer={DEMO_OFFICER} demo={false} onSign={vi.fn()} onClose={vi.fn()} />);
+  it("needs a signer and 4 to 6 digits", async () => {
+    renderModal({ defaultSignerId: null });
     const sign = screen.getByRole("button", { name: "Sign" }) as HTMLButtonElement;
+    typePin("1357");
+    expect(sign.disabled).toBe(true);
+    fireEvent.click(await screen.findByRole("radio", { name: /Master \(demo\)/ }));
+    expect(sign.disabled).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     typePin("123");
     expect(sign.disabled).toBe(true);
-    typePin("4");
-    expect(sign.disabled).toBe(false);
-    typePin("5678");
+    typePin("45678");
     expect((screen.getByLabelText(/PIN/) as HTMLInputElement).value).toBe("123456");
     fireEvent.change(screen.getByLabelText(/PIN/), { target: { value: "12ab" } });
     expect((screen.getByLabelText(/PIN/) as HTMLInputElement).value).toBe("12");
   });
 
-  it("names the signer and what signing does", () => {
-    render(<PinSignatureModal entry={entry} signer={DEMO_OFFICER} demo={false} onSign={vi.fn()} onClose={vi.fn()} />);
-    const dialog = screen.getByRole("dialog", { name: "Sign entry" });
-    expect(dialog.textContent).toContain("Second Officer (demo)");
-    expect(dialog.textContent).toContain("Signing locks revision 1");
-    expect(dialog.textContent).not.toContain("Demo:");
+  it("offers only crew whose role may sign the book", async () => {
+    renderModal();
+    const radios = await screen.findAllByRole("radio");
+    expect(radios.map((r) => (r as HTMLInputElement).value)).toEqual(["demo-master", "demo-2o"]);
+    expect(screen.getByRole("radio", { name: /Second Officer \(demo\)/ })).toHaveProperty("checked", true);
+    expect(DEMO_CREW.some((m) => m.user_id === "demo-ce")).toBe(true);
   });
 
-  it("says when the PIN is only checked by the demo layer", () => {
-    render(<PinSignatureModal entry={entry} signer={DEMO_OFFICER} demo onSign={vi.fn()} onClose={vi.fn()} />);
-    expect(screen.getByRole("dialog").textContent).toContain("not by the ship server");
+  it("sends entry id, the revision read, the signer and the PIN to the ship server", async () => {
+    const spy = vi.spyOn(bridgeApi, "signEntry").mockResolvedValue(signed);
+    const onSigned = vi.fn();
+    const { onClose } = renderModal({ currentRevision: 3, onSigned });
+    await signWith("258014");
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(spy).toHaveBeenCalledWith({ entry_id: "e1", revision: 3, signer_id: "demo-2o", pin: "258014" });
+    expect(onSigned).toHaveBeenCalledWith(signed);
   });
 
-  it("clears the PIN and stays open when it is rejected", async () => {
-    const onClose = vi.fn();
-    const onSign = vi.fn().mockRejectedValue(new PinRejected("PIN not accepted", 2));
-    render(<PinSignatureModal entry={entry} signer={DEMO_OFFICER} demo={false} onSign={onSign} onClose={onClose} />);
-    typePin("9999");
-    fireEvent.click(screen.getByRole("button", { name: "Sign" }));
-    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "PIN not accepted. 2 attempts left.");
-    expect(onSign).toHaveBeenCalledWith("9999");
+  it("401: shows the attempts left and clears the PIN", async () => {
+    vi.spyOn(bridgeApi, "signEntry").mockRejectedValue(new PinRejected("PIN not accepted", 3));
+    const { onClose } = renderModal();
+    await signWith("9999");
+    expect((await screen.findByRole("alert")).textContent).toBe("PIN not accepted. 3 attempts left before signing is locked.");
     expect((screen.getByLabelText(/PIN/) as HTMLInputElement).value).toBe("");
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it("401 with one attempt left says so in the singular", async () => {
+    vi.spyOn(bridgeApi, "signEntry").mockRejectedValue(new PinRejected("PIN not accepted", 1));
+    renderModal();
+    await signWith("9999");
+    expect((await screen.findByRole("alert")).textContent).toContain("1 attempt left");
+  });
+
+  it("423: says signing is locked, until when and for how long", async () => {
+    const until = new Date(Date.now() + 5 * 60_000);
+    vi.spyOn(bridgeApi, "signEntry").mockRejectedValue(new AccountLocked(until));
+    renderModal();
+    await signWith("9999");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Too many wrong PINs. Signing for Second Officer (demo) is locked until");
+    expect(alert.textContent).toContain("(5 min)");
+  });
+
+  it("409: says the entry changed and offers a reload", async () => {
+    vi.spyOn(bridgeApi, "signEntry").mockRejectedValue(new StaleRevision());
+    const { onClose } = renderModal();
+    await signWith("258014");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("This entry changed after you opened it. Nothing was signed.");
+    fireEvent.click(within(alert).getByRole("button", { name: "Reload entry" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("never queues a signature: offline, the request is tried once and fails", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const spy = vi.spyOn(bridgeApi, "signEntry").mockRejectedValue(new ShipServerUnreachable());
+    renderModal();
+    await signWith("258014");
+    expect((await screen.findByRole("alert")).textContent).toContain("Ship server unreachable. The entry is not signed");
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("on demo data there is no demo PIN: signing is refused", async () => {
+    renderModal();
+    expect(screen.getByRole("dialog").textContent).toContain("nothing can be signed");
+    await signWith("1234");
+    expect((await screen.findByRole("alert")).textContent).toBe(DEMO_SIGN_REFUSED);
+  });
+
   it("closes on Escape", () => {
-    const onClose = vi.fn();
-    render(<PinSignatureModal entry={entry} signer={DEMO_OFFICER} demo={false} onSign={vi.fn()} onClose={onClose} />);
+    const { onClose } = renderModal();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onClose).toHaveBeenCalled();
   });
 });
 
-const renderQueue = () =>
-  render(
-    <QueryClientProvider client={makeQueryClient()}>
-      <PendingQueuePanel />
-    </QueryClientProvider>,
-  );
+const renderQueue = () => withClient(<PendingQueuePanel />);
 
 async function rowFor(title: string) {
   const row = (await screen.findByText(title)).closest("li")!;
-  // Officer on watch comes from the status query.
   await waitFor(() => expect(within(row).getByRole("button", { name: "Approve" })).toHaveProperty("disabled", false));
   return row;
 }
 
 describe("approve, sign and dismiss in the pending queue", () => {
+  it("needs the officer on watch before approving", async () => {
+    renderQueue();
+    const row = (await screen.findByText("Hourly position")).closest("li")!;
+    expect(within(row).getByRole("button", { name: "Approve" })).toHaveProperty("disabled", true);
+    const picker = await screen.findByLabelText("Officer on watch");
+    await waitFor(() => expect(within(picker).getAllByRole("option")).toHaveLength(4));
+    fireEvent.change(picker, { target: { value: "demo-2o" } });
+    await waitFor(() => expect(within(row).getByRole("button", { name: "Approve" })).toHaveProperty("disabled", false));
+  });
+
   it("approves with one tap and no PIN", async () => {
+    useWatchStore.setState({ officerId: "demo-2o" });
     renderQueue();
     const row = await rowFor("Hourly position");
     fireEvent.click(within(row).getByRole("button", { name: "Approve" }));
     await waitFor(() => expect(row.textContent).toContain("Approved by demo-2o"));
     expect(screen.queryByRole("dialog")).toBeNull();
-    // Once approved, the primary action is Sign, which opens the PIN dialog.
     fireEvent.click(within(row).getByRole("button", { name: "Sign" }));
     screen.getByRole("dialog", { name: "Sign entry" });
   });
 
-  it("Approve & Sign approves, then signs only through the PIN dialog", async () => {
+  it("Approve & Sign approves, then signs through the PIN dialog with the officer on watch preselected", async () => {
+    useWatchStore.setState({ officerId: "demo-2o" });
+    const spy = vi.spyOn(bridgeApi, "signEntry").mockResolvedValue(signed);
     renderQueue();
     const row = await rowFor("Hourly position");
     fireEvent.click(within(row).getByRole("button", { name: "Approve & Sign" }));
     const dialog = await screen.findByRole("dialog", { name: "Sign entry" });
-
-    typePin("0000");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Sign" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("PIN not accepted");
-
-    typePin(DEMO_PIN);
+    expect(await within(dialog).findByRole("radio", { name: /Second Officer \(demo\)/ })).toHaveProperty("checked", true);
+    typePin("258014");
     fireEvent.click(within(dialog).getByRole("button", { name: "Sign" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    // Signed entries leave the pending queue.
-    await waitFor(() => expect(screen.queryByText("Hourly position")).toBeNull());
+    expect(spy).toHaveBeenCalledWith(expect.objectContaining({ revision: 1, signer_id: "demo-2o", pin: "258014" }));
   });
 
   it("cancelling the PIN leaves the entry approved, not signed", async () => {
+    useWatchStore.setState({ officerId: "demo-2o" });
     renderQueue();
     const row = await rowFor("Hourly position");
     fireEvent.click(within(row).getByRole("button", { name: "Approve & Sign" }));
@@ -135,6 +209,7 @@ describe("approve, sign and dismiss in the pending queue", () => {
   });
 
   it("dismiss needs a reason and keeps nothing in the queue afterwards", async () => {
+    useWatchStore.setState({ officerId: "demo-2o" });
     renderQueue();
     const row = await rowFor("Hourly position");
     fireEvent.click(within(row).getByRole("button", { name: "Dismiss" }));
