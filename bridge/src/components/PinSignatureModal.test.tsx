@@ -181,7 +181,7 @@ describe("approve, sign and dismiss in the pending queue", () => {
     await waitFor(() => expect(row.textContent).toContain("Approved by demo-2o"));
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(within(row).getByRole("button", { name: "Sign" }));
-    screen.getByRole("dialog", { name: "Sign entry" });
+    await screen.findByRole("dialog", { name: "Sign entry" });
   });
 
   it("Approve & Sign approves, then signs through the PIN dialog with the officer on watch preselected", async () => {

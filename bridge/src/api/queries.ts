@@ -69,12 +69,24 @@ export const useSuggestedEvents = () =>
   useQuery({ queryKey: ["events", "suggested"], queryFn: () => bridgeApi.getSuggestedEvents(), refetchInterval: 15_000 });
 
 
+export const validationKey = ["validation"] as const;
+
+/** The ship server's rule check for one revision of an entry. Re-read when the revision changes. */
+export const useEntryValidation = (entryId: string, revision: number) =>
+  useQuery({
+    queryKey: [...validationKey, entryId, revision],
+    queryFn: () => bridgeApi.validateEntry(entryId),
+    staleTime: 0,
+    retry: false,
+  });
+
 export function useApproveEntry() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (v: { entryId: string; revision: number; officerId: string }) =>
-      bridgeApi.approveEntry(v.entryId, v.revision, v.officerId),
-    onSuccess: () => client.invalidateQueries({ queryKey: pendingKey }),
+    mutationFn: (v: { entryId: string; revision: number; officerId: string; lateEntryReason?: string }) =>
+      bridgeApi.approveEntry(v.entryId, v.revision, v.officerId, v.lateEntryReason),
+    onSuccess: () =>
+      Promise.all([client.invalidateQueries({ queryKey: pendingKey }), client.invalidateQueries({ queryKey: validationKey })]),
   });
 }
 

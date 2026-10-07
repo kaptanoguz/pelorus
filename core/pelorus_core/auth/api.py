@@ -12,6 +12,8 @@ Errors carry ``{"error": <kind>, "message": ...}``:
 - 404 ``unknown_entry`` / ``unknown_user``
 - 409 ``stale_revision`` / ``invalid_transition`` / ``already_enrolled``
 - 422 ``invalid`` (weak PIN, incomplete entry, role not fit for rank)
+- 422 ``validation_failed`` with ``issues`` (see ``validation.py``), checked
+  before the PIN so a blocked line costs no attempt
 """
 
 # No `from __future__ import annotations`: FastAPI reads the annotations at runtime.
@@ -25,6 +27,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..logbook import NotAuthorized
 from ..models import Book, Rank, Signature
 from ..projection import EntryState, InvalidTransition
+from ..validation import ValidationFailed, ValidationService, validation_error
 from .crew import CrewMember
 from .roles import ROLE_RANKS, Role
 from .service import AccountLocked, AuthService, InvalidPin, NotPermitted
@@ -107,7 +110,7 @@ def _creds(c: Credentials | None) -> tuple[str, str] | None:
     return (c.user_id, c.pin) if c else None
 
 
-def create_router(auth: AuthService, signing: SigningService) -> Any:
+def create_router(auth: AuthService, signing: SigningService, validation: ValidationService | None = None) -> Any:
     from fastapi import APIRouter
 
     router = APIRouter(prefix="/v1")
@@ -148,6 +151,13 @@ def create_router(auth: AuthService, signing: SigningService) -> Any:
 
     @router.post("/entries/{entry_id}/sign", response_model=SignResult)
     def sign(entry_id: UUID, body: SignBody) -> SignResult:
+        if validation is not None:
+            try:
+                validation.require(entry_id, "sign")
+            except KeyError as e:
+                raise _err(404, "unknown_entry", f"no entry {entry_id}") from e
+            except ValidationFailed as e:
+                raise validation_error(e) from e
         try:
             state: EntryState = _guard(
                 lambda: signing.sign(entry_id, body.signer_id, body.pin, body.role, body.revision)

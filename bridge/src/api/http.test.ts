@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { AccountLocked, PinRejected, ShipServerUnreachable, SignRefused, StaleRevision } from "./client";
+import { AccountLocked, PinRejected, ShipServerUnreachable, SignRefused, StaleRevision, ValidationRejected } from "./client";
 import { httpEntriesApi } from "./http";
 import { makeBridgeApi } from "./queries";
 import { mockBridgeApi } from "./mock";
@@ -40,6 +40,25 @@ describe("ship server entries API", () => {
     const err = await role.signEntry(req).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(SignRefused);
     expect((err as Error).message).toContain("may not sign the deck book");
+  });
+
+  it("422 validation_failed carries the issues and blocks the signature", async () => {
+    const issues = [{ severity: "error", code: "negative_quantity", message: "ballast_m3 must not be negative (-5 m3)", field: "ballast_m3" }];
+    const api = httpEntriesApi("http://ship", reply(422, { detail: { error: "validation_failed", message: issues[0]!.message, issues } }));
+    const err = await api.signEntry(req).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ValidationRejected);
+    expect(err).toBeInstanceOf(SignRefused);
+    expect((err as ValidationRejected).issues).toEqual(issues);
+    expect((err as ValidationRejected).acknowledgementRequired).toBe(false);
+  });
+
+  it("validate posts to /validate; approve sends the late entry reason", async () => {
+    const fetcher = reply(200, { issues: [] });
+    const api = httpEntriesApi("http://ship", fetcher);
+    await api.validateEntry("e1");
+    await api.approveEntry("e1", 1, "2O-ALTUN", "  Written after the pilot left ");
+    expect(fetcher.mock.calls[0]![0]).toBe("http://ship/v1/entries/e1/validate");
+    expect(JSON.parse(fetcher.mock.calls[1]![1].body)).toEqual({ revision: 1, officer_id: "2O-ALTUN", late_entry_reason: "Written after the pilot left" });
   });
 
   it("no answer is ShipServerUnreachable", async () => {

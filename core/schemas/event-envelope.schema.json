@@ -443,6 +443,20 @@
           "format": "date-time",
           "title": "Approved At",
           "type": "string"
+        },
+        "late_entry_reason": {
+          "anyOf": [
+            {
+              "minLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Why the line is older than the last approved line in its book (see validation.py).",
+          "title": "Late Entry Reason"
         }
       },
       "required": [

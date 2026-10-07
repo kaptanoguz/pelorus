@@ -12,6 +12,8 @@ import type {
   SignRequest,
   SigningPolicy,
   SuggestedEvent,
+  ValidationIssue,
+  ValidationReport,
 } from "./types";
 
 /**
@@ -32,8 +34,13 @@ export interface BridgeApi {
   getSuggestedEvents(): Promise<SuggestedEvent[]>;
   /** Quick event -> a PENDING draft with the navigation snapshot of this moment. Never queued offline. */
   createQuickEntry(req: QuickEntryRequest): Promise<QueuedEntry>;
-  /** PENDING -> APPROVED (core LogApproved). One tap, no PIN: approving does not lock the entry. */
-  approveEntry(entryId: string, revision: number, officerId: string): Promise<QueuedEntry>;
+  /** Every rule check on the ship server (core validation.py). Approve and sign answer 422 on the same issues. */
+  validateEntry(entryId: string): Promise<ValidationReport>;
+  /**
+   * PENDING -> APPROVED (core LogApproved). One tap, no PIN: approving does not lock the entry.
+   * A line older than the last approved one needs `lateEntryReason`, which goes on record.
+   */
+  approveEntry(entryId: string, revision: number, officerId: string, lateEntryReason?: string): Promise<QueuedEntry>;
   /** PENDING -> DISMISSED (core LogDismissed). The draft is kept with the reason; nothing is deleted. */
   dismissEntry(entryId: string, revision: number, officerId: string, reason: string): Promise<QueuedEntry>;
   getRecentActivity(): Promise<ActivityItem[]>;
@@ -81,6 +88,21 @@ export class SignRefused extends Error {
   constructor(message: string) {
     super(message);
     this.name = "SignRefused";
+  }
+}
+
+/**
+ * 422 validation_failed / acknowledgement_required: the ship server's rule check refused the line.
+ * A SignRefused, so every place that shows a refusal shows this one too.
+ */
+export class ValidationRejected extends SignRefused {
+  constructor(
+    readonly issues: ValidationIssue[],
+    readonly acknowledgementRequired: boolean,
+    message = issues.map((i) => i.message).join("; ") || "Rule violation",
+  ) {
+    super(message);
+    this.name = "ValidationRejected";
   }
 }
 

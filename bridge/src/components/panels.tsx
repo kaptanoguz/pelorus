@@ -8,12 +8,14 @@ import {
   useAssignedChecklists,
   useCrew,
   useDismissEntry,
+  useEntryValidation,
   useOperationalNotes,
   usePendingEntries,
   useRecentActivity,
 } from "../api/queries";
 import { useWatchStore } from "../state/watchStore";
 import { useWatchOfficer } from "../state/useWatchOfficer";
+import { ValidationRejected } from "../api/client";
 import type { AssignedChecklist, FieldValue, Officer, QueuedEntry, SourceKind } from "../api/types";
 import { formatClock } from "../lib/format";
 import { DismissDialog } from "./DismissDialog";
@@ -26,6 +28,7 @@ import {
 } from "./icons";
 import { Panel } from "./Panel";
 import { PinSignatureModal, RANK_LABEL } from "./PinSignatureModal";
+import { LATE_REASON_MIN, ValidationAlert } from "./ValidationAlert";
 import { ProgressRing, Tag, buttonPrimary, buttonSecondary, type Tone } from "./ui";
 
 const SOURCE_LABEL: Record<SourceKind, string> = {
@@ -130,8 +133,38 @@ function PendingCard({
     ? `${e.origin_ref.checklist_template_id}${e.origin_ref.checklist_item_id ? ` / ${e.origin_ref.checklist_item_id}` : ""}`
     : null;
 
+  // The ship server's rule check. A refusal from Approve carries the issues too
+  // (the book may have moved on since the check), and those win.
+  const validation = useEntryValidation(e.entry_id, entry.revision);
+  const [reason, setReason] = useState("");
+  const refused = approve.error instanceof ValidationRejected ? approve.error.issues : null;
+  const issues = refused ?? validation.data?.issues ?? [];
+  const hasErrors = issues.some((i) => i.severity === "error");
+  const askReason = pending && issues.some((i) => i.severity === "warning");
+  const reasonMissing = askReason && reason.trim().length < LATE_REASON_MIN;
+  const blocked = !officer || approve.isPending || validation.isLoading || hasErrors || reasonMissing;
+
   const approveOnly = () =>
-    officer && approve.mutateAsync({ entryId: e.entry_id, revision: entry.revision, officerId: officer.officer_id });
+    officer &&
+    approve.mutateAsync({
+      entryId: e.entry_id,
+      revision: entry.revision,
+      officerId: officer.officer_id,
+      lateEntryReason: askReason ? reason : undefined,
+    });
+
+  // Sign: check again first, so a line that broke a rule since the card was drawn never reaches the PIN dialog.
+  const signChecked = async () => {
+    const fresh = await validation.refetch();
+    if (fresh.data?.issues.some((i) => i.severity === "error")) return;
+    if (pending) {
+      if (fresh.data?.issues.some((i) => i.severity === "warning") && reason.trim().length < LATE_REASON_MIN) return;
+      const approved = await approveOnly()?.catch(() => null);
+      if (approved) onSign(approved);
+    } else {
+      onSign(entry);
+    }
+  };
 
   return (
     <li className="flex flex-col gap-4 rounded-xl border border-line p-5">
@@ -169,7 +202,14 @@ function PendingCard({
       {!pending && (
         <p className="text-xs text-muted">Approved by {entry.approved_by}. Not locked until signed.</p>
       )}
-      {approve.isError && (
+      <ValidationAlert
+        issues={issues}
+        reason={reason}
+        onReasonChange={setReason}
+        askReason={askReason}
+        reasonOnRecord={validation.data?.late_entry_reason ?? entry.late_entry_reason}
+      />
+      {approve.isError && !refused && (
         <p role="alert" className="text-sm font-medium text-alarm">
           Not approved: {approve.error.message}
         </p>
@@ -181,23 +221,16 @@ function PendingCard({
             <button type="button" disabled={!officer} onClick={() => onDismiss(entry)} className={buttonSecondary}>
               Dismiss
             </button>
-            <button type="button" disabled={!officer || approve.isPending} onClick={() => void approveOnly()} className={buttonSecondary}>
+            <button type="button" disabled={blocked} onClick={() => void approveOnly()} className={buttonSecondary}>
               {approve.isPending ? "Approving…" : "Approve"}
             </button>
           </>
         )}
         <button
           type="button"
-          disabled={!officer || approve.isPending}
-          onClick={async () => {
-            // Approval is one tap; the signature always goes through the PIN dialog.
-            if (pending) {
-              const approved = await approveOnly()?.catch(() => null);
-              if (approved) onSign(approved);
-            } else {
-              onSign(entry);
-            }
-          }}
+          disabled={blocked}
+          // Approval is one tap; the signature always goes through the PIN dialog.
+          onClick={() => void signChecked()}
           className={`${buttonPrimary} flex items-center gap-2`}
         >
           <CheckIcon size={20} />

@@ -275,6 +275,14 @@ export const mockBridgeApi: BridgeApi = {
       }),
     ),
 
+  // The rules run on the ship server only; demo data is never checked in the browser.
+  validateEntry: (entryId) =>
+    respond(() => {
+      const found = queue().find((e) => e.current.entry_id === entryId);
+      if (!found) throw new SignRefused("Entry not found");
+      return { entry_id: entryId, revision: found.revision, book: found.current.book, entry_code: found.current.entry_code, issues: [] };
+    }),
+
   approveEntry: (entryId, revision, officerId) =>
     respond(() =>
       update(entryId, revision, (e) => {

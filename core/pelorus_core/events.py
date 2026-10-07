@@ -12,10 +12,10 @@ no-op, never a duplicate.
 from __future__ import annotations
 
 from datetime import date as Date
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, Field
+from pydantic import AwareDatetime, Field, model_serializer
 
 from .models import SHA256_HEX, Book, CorrectionEvent, LogEntry, Model, Origin, Rank, Signature, SignerRole
 
@@ -41,6 +41,19 @@ class LogApproved(Model):
     revision: int = Field(ge=1)
     approved_by: str = Field(min_length=1)
     approved_at: AwareDatetime
+    late_entry_reason: str | None = Field(
+        default=None,
+        min_length=3,
+        description="Why the line is older than the last approved line in its book (see validation.py).",
+    )
+
+    @model_serializer(mode="wrap")
+    def _omit_empty_reason(self, handler: Any) -> Any:
+        # Left out when empty, so approvals written before the field existed keep their event hash.
+        data = handler(self)
+        if isinstance(data, dict) and data.get("late_entry_reason") is None:
+            data.pop("late_entry_reason", None)
+        return data
 
 
 class LogDismissed(Model):

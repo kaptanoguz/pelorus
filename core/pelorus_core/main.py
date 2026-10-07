@@ -4,6 +4,9 @@ It mounts the ship-side routers and nothing else:
 
 - ``auth.api``: crew accounts and ``POST /v1/entries/{id}/sign`` (PIN, role)
 - ``entries_api``: the approval queue, approve and dismiss
+- ``validation``: ``POST /v1/entries/{id}/validate`` and
+  ``GET /v1/validation/missing-watches``; approve and sign answer 422 on
+  the same issues
 - ``countersign``: the master's page countersignature (PIN, master only)
   under ``/v1/logbooks``
 - ``quick_events``: the bridge quick-event buttons and ``POST /v1/entries``,
@@ -65,6 +68,8 @@ from .models import NmeaSnapshot
 from .quick_events import DEFAULT_QUICK_EVENTS, QuickEvent, load_quick_events
 from .quick_events import create_router as quick_events_router
 from .store import SqliteEventStore
+from .validation import ValidationService
+from .validation import create_router as validation_router
 
 DEV_ORIGINS: tuple[str, ...] = (
     "http://localhost:5173",
@@ -145,8 +150,10 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
     def health() -> dict[str, str]:
         return {"status": "ok", "vessel_imo": services.logbook.vessel_imo}
 
-    app.include_router(auth_router(services.auth, services.signing))
-    app.include_router(entries_router(services.logbook, services.directory))
+    validation = ValidationService(services.logbook, services.logbook.code_table)
+    app.include_router(auth_router(services.auth, services.signing, validation))
+    app.include_router(entries_router(services.logbook, services.directory, validation))
+    app.include_router(validation_router(validation))
     app.include_router(countersign_router(CountersignService(services.logbook, services.auth)))
     app.include_router(
         quick_events_router(services.logbook, services.directory, services.quick_events, services.snapshot_provider)
