@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://esoramaritime.com/pelorus/schemas/engine-deck-bridge.schema.json",
+  "$defs": {
+    "Book": {
+      "enum": [
+        "deck",
+        "engine",
+        "orb_part_i",
+        "orb_part_ii",
+        "garbage",
+        "ballast_water",
+        "annex_vi",
+        "cargo_record"
+      ],
+      "title": "Book",
+      "type": "string"
+    },
+    "CopyRule": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "copy",
+          "default": "copy",
+          "title": "Kind",
+          "type": "string"
+        },
+        "rule_id": {
+          "pattern": "^[a-z0-9_.-]+$",
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "source_code": {
+          "description": "Engine log entry_code that triggers the rule.",
+          "minLength": 1,
+          "title": "Source Code",
+          "type": "string"
+        },
+        "target_book": {
+          "$ref": "#/$defs/Book"
+        },
+        "target_code": {
+          "minLength": 1,
+          "title": "Target Code",
+          "type": "string"
+        },
+        "target_title": {
+          "minLength": 1,
+          "title": "Target Title",
+          "type": "string"
+        },
+        "fields": {
+          "items": {
+            "$ref": "#/$defs/FieldMap"
+          },
+          "minItems": 1,
+          "title": "Fields",
+          "type": "array"
+        }
+      },
+      "required": [
+        "rule_id",
+        "source_code",
+        "target_book",
+        "target_code",
+        "target_title",
+        "fields"
+      ],
+      "title": "CopyRule",
+      "type": "object"
+    },
+    "FieldMap": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "description": "Field of the engine log line.",
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Field of the draft; same name when empty.",
+          "title": "Target"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Unit the value must carry; checked when set.",
+          "title": "Unit"
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "title": "FieldMap",
+      "type": "object"
+    },
+    "InventoryRule": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "orb_inventory",
+          "default": "orb_inventory",
+          "title": "Kind",
+          "type": "string"
+        },
+        "rule_id": {
+          "pattern": "^[a-z0-9_.-]+$",
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "source_code": {
+          "description": "Engine log entry_code of the weekly sounding line.",
+          "minLength": 1,
+          "title": "Source Code",
+          "type": "string"
+        },
+        "bilge_holding_to_code_i": {
+          "default": true,
+          "description": "Also draft the bilge water holding tank inventory under ORB code I.",
+          "title": "Bilge Holding To Code I",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "rule_id",
+        "source_code"
+      ],
+      "title": "InventoryRule",
+      "type": "object"
+    },
+    "Tank": {
+      "additionalProperties": false,
+      "properties": {
+        "tank_id": {
+          "description": "Field key in the engine sounding line.",
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "title": "Tank Id",
+          "type": "string"
+        },
+        "name": {
+          "description": "Tank name as in the IOPP Supplement, e.g. 'Sludge tank (P)'.",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/TankKind"
+        },
+        "capacity_m3": {
+          "exclusiveMinimum": 0,
+          "title": "Capacity M3",
+          "type": "number"
+        },
+        "iopp_item": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "IOPP Supplement item, e.g. '3.1'.",
+          "title": "Iopp Item"
+        }
+      },
+      "required": [
+        "tank_id",
+        "name",
+        "kind",
+        "capacity_m3"
+      ],
+      "title": "Tank",
+      "type": "object"
+    },
+    "TankKind": {
+      "enum": [
+        "sludge",
+        "bilge_holding",
+        "fuel",
+        "lube",
+        "fresh_water",
+        "other"
+      ],
+      "title": "TankKind",
+      "type": "string"
+    },
+    "TankRegister": {
+      "additionalProperties": false,
+      "properties": {
+        "tanks": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Tank"
+          },
+          "title": "Tanks",
+          "type": "array"
+        }
+      },
+      "title": "TankRegister",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "rules": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "copy": "#/$defs/CopyRule",
+            "orb_inventory": "#/$defs/InventoryRule"
+          },
+          "propertyName": "kind"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/CopyRule"
+          },
+          {
+            "$ref": "#/$defs/InventoryRule"
+          }
+        ]
+      },
+      "title": "Rules",
+      "type": "array"
+    },
+    "tanks": {
+      "$ref": "#/$defs/TankRegister",
+      "default": {
+        "tanks": []
+      }
+    },
+    "since": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Only engine lines approved at or after this time are bridged; set when the bridge is commissioned so older approvals are not drafted again.",
+      "title": "Since"
+    }
+  },
+  "required": [
+    "rules"
+  ],
+  "title": "BridgeConfig",
+  "type": "object"
+}

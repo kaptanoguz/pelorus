@@ -12,7 +12,7 @@ from enum import StrEnum
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, TypeAdapter, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, TypeAdapter, model_serializer, model_validator
 
 SHA256_HEX = r"^[0-9a-f]{64}$"
 _AWARE: TypeAdapter[datetime] = TypeAdapter(AwareDatetime)
@@ -56,6 +56,7 @@ class SourceKind(StrEnum):
     SIGNALK = "signalk"
     VOICE_NOTE = "voice_note"
     CONSTANT = "constant"
+    ENGINE_LOG = "engine_log"  # copied from an approved engine log line by the engine-deck bridge
 
 
 class Rank(StrEnum):
@@ -177,10 +178,23 @@ class NmeaSnapshot(Model):
 class OriginRef(Model):
     """Why the entry exists, when it was not typed by hand."""
 
-    kind: Literal["checklist_item", "checklist_completion", "quick_event", "voice_note", "manual"]
+    kind: Literal["checklist_item", "checklist_completion", "quick_event", "voice_note", "engine_log", "manual"]
     checklist_run_id: UUID | None = None
     checklist_template_id: str | None = None
     checklist_item_id: str | None = None
+    source_entry_id: UUID | None = Field(default=None, description="Engine log entry the draft was taken from.")
+    source_revision: int | None = Field(default=None, ge=1, description="Revision of that entry.")
+
+    @model_serializer(mode="wrap")
+    def _omit_empty_source(self, handler: Any) -> Any:
+        # Left out when empty, so entries written before these fields existed
+        # keep their event hash and sign_hash.
+        data = handler(self)
+        if isinstance(data, dict):
+            for k in ("source_entry_id", "source_revision"):
+                if data.get(k) is None:
+                    data.pop(k, None)
+        return data
 
 
 class LogEntry(Model):

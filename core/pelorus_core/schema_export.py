@@ -12,6 +12,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
+from .bridge import BridgeConfig
 from .checklist import ChecklistTemplate
 from .events import EventEnvelope
 from .marpol import EntryTemplate
@@ -24,6 +25,7 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "event-envelope": EventEnvelope,
     "checklist-template": ChecklistTemplate,
     "entry-template": EntryTemplate,
+    "engine-deck-bridge": BridgeConfig,
 }
 
 SCHEMA_DIR = Path(__file__).resolve().parent.parent / "schemas"
