@@ -12,6 +12,7 @@ no-op, never a duplicate.
 from __future__ import annotations
 
 from datetime import date as Date
+from enum import StrEnum
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -173,12 +174,64 @@ class PageCountersigned(Model):
         return self
 
 
+# --- Order stream (stream_id = order_id) -------------------------------------
+
+
+class OrderKind(StrEnum):
+    MASTER_STANDING = "master_standing"  # Master's / Bridge Standing Orders: stay in force until replaced
+    NIGHT = "night"  # Night orders: one night, ``valid_on`` is the ship's date the night starts
+
+
+class OrderIssued(Model):
+    """The master issued an order. The text never changes; a new text is a new
+    order that ``supersedes`` the old one. The master's PIN is verified on
+    board before this is written (``orders.OrderService``)."""
+
+    event_type: Literal["OrderIssued"] = "OrderIssued"
+    order_id: UUID
+    kind: OrderKind
+    title: str = Field(min_length=3)
+    text: str = Field(min_length=3)
+    valid_on: Date | None = Field(default=None, description="Night orders: the ship's date the night starts.")
+    supersedes: UUID | None = None
+    issued_by: str = Field(min_length=1)
+    issued_by_name: str = Field(min_length=1)
+    issued_by_rank: Rank
+    issued_at: AwareDatetime
+    sign_hash: str = Field(pattern=SHA256_HEX)
+    method: Literal["pin+sha256-chain"] = "pin+sha256-chain"
+
+    @model_validator(mode="after")
+    def _night_has_a_date(self) -> OrderIssued:
+        if (self.kind is OrderKind.NIGHT) != (self.valid_on is not None):
+            raise ValueError("a night order has valid_on, a standing order does not")
+        return self
+
+
+class OrderAcknowledged(Model):
+    """An officer read the order and signed that they have. ``order_sign_hash``
+    is the ``sign_hash`` of the ``OrderIssued`` they read, so an acknowledgement
+    always names the exact text."""
+
+    event_type: Literal["OrderAcknowledged"] = "OrderAcknowledged"
+    order_id: UUID
+    order_sign_hash: str = Field(pattern=SHA256_HEX)
+    officer_id: str = Field(min_length=1)
+    officer_name: str = Field(min_length=1)
+    officer_rank: Rank
+    signer_role: SignerRole
+    acknowledged_at: AwareDatetime
+    sign_hash: str = Field(pattern=SHA256_HEX)
+    method: Literal["pin+sha256-chain"] = "pin+sha256-chain"
+
+
 LogEvent = LogCreated | LogApproved | LogDismissed | LogCorrectionRequested | LogSigned
 ChecklistEvent = (
     ChecklistStarted | ChecklistItemCompleted | ChecklistItemNotApplicable | ChecklistCompleted | ChecklistAbandoned
 )
 PageEvent = PageCountersigned
-Payload = Annotated[LogEvent | ChecklistEvent | PageEvent, Field(discriminator="event_type")]
+OrderEvent = OrderIssued | OrderAcknowledged
+Payload = Annotated[LogEvent | ChecklistEvent | PageEvent | OrderEvent, Field(discriminator="event_type")]
 
 
 class NewEvent(Model):

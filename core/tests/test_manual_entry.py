@@ -373,3 +373,12 @@ def test_vessel_status_is_a_deck_code(nav, client):
     assert ("missing_item", "status") in issues(client, bare)
     ok = deck(client, "VESSEL_STATUS", status="At anchor", place="Marmara anchorage")
     assert issues(client, ok) == []
+
+
+def test_bunker_line_on_deck_is_times_only(nav, client):
+    codes = {c["entry_code"]: c for c in client.get("/v1/log-codes", params={"book": "deck"}).json()}
+    names = {f["name"] for f in codes["BUNKER_OPS"]["fields"]}
+    assert "operation" in names and not {"quantity_m3", "quantity_t", "grade"} & names  # the amounts stay in ORB I
+    assert ("missing_item", "operation") in issues(client, deck(client, "BUNKER_OPS"))
+    ok = deck(client, "BUNKER_OPS", operation="Bunkering commenced", supplier="Barge Alpha")
+    assert issues(client, ok) == []

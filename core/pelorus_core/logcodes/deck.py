@@ -69,6 +69,7 @@ WATCH_COMPOSITION_REASONS = (
     "Other",
 )
 VESSEL_STATUSES = ("At sea", "At anchor", "Alongside", "Drifting", "In canal / river transit", "Other")
+BUNKER_OPERATIONS = ("Bunkering commenced", "Bunkering completed")
 ECDIS_PARAMETERS = ("Safety contour", "Safety depth", "Shallow contour", "Deep contour", "Cross-track limit", "Other")
 
 
@@ -291,6 +292,19 @@ DECK_LOG: tuple[EntryTemplate, ...] = (
             "hatches": FieldSpec(label="Hatch or tank numbers", kind=FieldKind.TEXT, required=False),
             "cargo": FieldSpec(label="Cargo", kind=FieldKind.TEXT, required=False),
             "cargo_watch": FieldSpec(label="Cargo watch officer", kind=FieldKind.TEXT, required=False),
+        },
+    ),
+    EntryTemplate(
+        book=Book.DECK,
+        entry_code="BUNKER_OPS",
+        title="Bunkering (times only)",
+        source=SOURCE + "; quantities and the operation itself are recorded in Oil Record Book Part I",
+        fields={
+            "operation": FieldSpec(label="Event", kind=FieldKind.CHOICE, choices=BUNKER_OPERATIONS),
+            "supplier": FieldSpec(label="Barge or supplier", kind=FieldKind.TEXT, required=False),
+            "orb_ref": FieldSpec(label="Oil Record Book Part I code / item", kind=FieldKind.TEXT, required=False),
+            "latitude": _lat(),
+            "longitude": _lon(),
         },
     ),
     EntryTemplate(
