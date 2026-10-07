@@ -56,7 +56,7 @@ interface EntryTarget {
 }
 
 interface PageTarget {
-  /** Countersign mode: the page as the master read it. Only the master role is offered. */
+  /** Countersign mode: the page as read. The master is offered; on the engine log the chief engineer too. */
   page: LogbookPage;
   onCountersigned?: (page: LogbookPage) => void;
 }
@@ -107,10 +107,15 @@ function problem(e: unknown, signer: CrewMember | undefined, now: Date, isPage: 
  * checked in the browser and nothing is queued offline. A signed revision is
  * locked; a later change is a correction with a new signature.
  *
- * With `page` it is the master's countersignature of a book page: only crew
- * holding the master role are offered, and the ship server writes a
- * PageCountersigned event over the signatures on the page.
+ * With `page` it is the countersignature of a book page: crew holding the
+ * master role are offered (and the chief engineer on the engine log), and the
+ * ship server writes a PageCountersigned event over the signatures on the page.
  */
+/** Who may countersign a page of this book (core countersign.COUNTERSIGN_ROLES). */
+export function countersignRoles(book: Book): SignerRole[] {
+  return book === "engine" ? ["master", "chief_engineer"] : ["master"];
+}
+
 export function PinSignatureModal(props: Props) {
   const { defaultSignerId, onClose } = props;
   const page = "page" in props ? props.page : null;
@@ -127,7 +132,7 @@ export function PinSignatureModal(props: Props) {
   const busy = sign.isPending || countersign.isPending;
 
   const signers = useMemo(() => {
-    const allowed = new Set<SignerRole>(page ? ["master"] : (policy.data?.book_roles[book] ?? []));
+    const allowed = new Set<SignerRole>(page ? countersignRoles(book) : (policy.data?.book_roles[book] ?? []));
     return (crew.data ?? []).filter((m) => m.active && m.roles.some((r) => allowed.has(r)));
   }, [crew.data, policy.data, book, page]);
   const signer = signers.find((m) => m.user_id === signerId);
@@ -220,7 +225,7 @@ export function PinSignatureModal(props: Props) {
 
       <fieldset className="flex flex-col gap-2" disabled={busy}>
         <legend className="mb-2 text-xs font-medium uppercase tracking-[0.06em] text-muted">
-          {page ? "Master" : "Signing officer"}
+          {page ? (book === "engine" ? "Master or chief engineer" : "Master") : "Signing officer"}
         </legend>
         {crew.isPending || policy.isPending ? (
           <p className="text-sm text-muted">Loading crew…</p>
@@ -231,7 +236,7 @@ export function PinSignatureModal(props: Props) {
           </p>
         ) : signers.length === 0 ? (
           <p className="text-sm text-muted">
-            {page ? "No master is enrolled on board." : `No crew member enrolled on board may sign the ${book} book.`}
+            {page ? (book === "engine" ? "No master or chief engineer is enrolled on board." : "No master is enrolled on board.") : `No crew member enrolled on board may sign the ${book} book.`}
           </p>
         ) : (
           <div className="flex flex-col gap-2">

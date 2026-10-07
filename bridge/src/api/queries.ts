@@ -3,11 +3,11 @@ import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/re
 import type { BridgeApi } from "./client";
 import { httpEntriesApi } from "./http";
 import { mockBridgeApi } from "./mock";
-import type { Book, CountersignRequest, QueuedEntry, QuickEntryRequest, SignRequest } from "./types";
+import type { Book, CountersignRequest, FormBook, ManualEntryRequest, QueuedEntry, QuickEntryRequest, SignRequest } from "./types";
 
 /**
  * With VITE_SHIP_API_URL set, the entry queue, approve, dismiss, sign, the
- * crew list, the quick events and the page countersignature go to the ship server; the rest stays on the
+ * crew list, the quick events, the manual entry form and the page countersignature go to the ship server; the rest stays on the
  * demo layer until the ship server has routes for it.
  */
 export function makeBridgeApi(shipApiUrl: string | undefined): BridgeApi {
@@ -135,12 +135,29 @@ export function useCreateQuickEntry() {
     mutationFn: (req: QuickEntryRequest) => bridgeApi.createQuickEntry(req),
     retry: false,
     networkMode: "always",
-    onSuccess: (entry) => {
-      client.setQueryData<QueuedEntry[]>(pendingKey, (list) =>
-        list && !list.some((e) => e.current.entry_id === entry.current.entry_id) ? [...list, entry] : list,
-      );
-      return client.invalidateQueries({ queryKey: pendingKey });
-    },
+    onSuccess: (entry) => showDraft(client, entry),
+  });
+}
+
+function showDraft(client: ReturnType<typeof useQueryClient>, entry: QueuedEntry) {
+  client.setQueryData<QueuedEntry[]>(pendingKey, (list) =>
+    list && !list.some((e) => e.current.entry_id === entry.current.entry_id) ? [...list, entry] : list,
+  );
+  return client.invalidateQueries({ queryKey: pendingKey });
+}
+
+/** The manual entry form's codes for one book. They change only when the vessel replaces its table. */
+export const useLogCodes = (book: FormBook) =>
+  useQuery({ queryKey: ["log-codes", book], queryFn: () => bridgeApi.getLogCodes(book), staleTime: 10 * 60_000 });
+
+/** Opens a manual entry draft. Like quick events, never queued offline. */
+export function useCreateManualEntry() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (req: ManualEntryRequest) => bridgeApi.createManualEntry(req),
+    retry: false,
+    networkMode: "always",
+    onSuccess: (entry) => showDraft(client, entry),
   });
 }
 

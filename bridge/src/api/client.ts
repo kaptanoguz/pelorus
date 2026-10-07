@@ -5,7 +5,10 @@ import type {
   Book,
   CountersignRequest,
   CrewMember,
+  FormBook,
+  LogCode,
   LogbookPage,
+  ManualEntryRequest,
   OperationalNote,
   QueuedEntry,
   QuickEntryRequest,
@@ -34,6 +37,10 @@ export interface BridgeApi {
   getSuggestedEvents(): Promise<SuggestedEvent[]>;
   /** Quick event -> a PENDING draft with the navigation snapshot of this moment. Never queued offline. */
   createQuickEntry(req: QuickEntryRequest): Promise<QueuedEntry>;
+  /** The deck or engine log codes and fields for the manual entry form (Pelorus codes, not IMO codes). */
+  getLogCodes(book: FormBook): Promise<LogCode[]>;
+  /** Manual entry form -> a PENDING draft. Mandatory fields are checked at approval. Never queued offline. */
+  createManualEntry(req: ManualEntryRequest): Promise<QueuedEntry>;
   /** Every rule check on the ship server (core validation.py). Approve and sign answer 422 on the same issues. */
   validateEntry(entryId: string): Promise<ValidationReport>;
   /**
@@ -52,7 +59,10 @@ export interface BridgeApi {
   getSigningPolicy(): Promise<SigningPolicy>;
   /** One book's page for a ship's date (YYYY-MM-DD) in the given zone: its entries and the master's countersignatures. */
   getLogbookPage(book: Book, date: string, utcOffsetMin: number): Promise<LogbookPage>;
-  /** The master's countersignature of a page (core PageCountersigned). Master's PIN; every entry must be signed. */
+  /**
+   * The countersignature of a page (core PageCountersigned): the master's PIN, or the chief engineer's on the
+   * engine log. Every entry must be signed.
+   */
   countersignPage(req: CountersignRequest): Promise<LogbookPage>;
 }
 
