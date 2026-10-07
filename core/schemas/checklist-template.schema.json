@@ -10,7 +10,8 @@
         "orb_part_ii",
         "garbage",
         "ballast_water",
-        "annex_vi"
+        "annex_vi",
+        "cargo_record"
       ],
       "title": "Book",
       "type": "string"

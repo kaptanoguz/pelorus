@@ -12,6 +12,7 @@ from uuid import UUID, uuid4
 
 from .events import LogApproved, LogCorrectionRequested, LogCreated, LogDismissed, LogEvent, LogSigned, NewEvent
 from .hashing import signature_hash
+from .marpol import MARPOL_CODES, CodeTable
 from .models import Book, CorrectionEvent, LogEntry, Officer, Origin, Rank, Scalar, Signature
 from .projection import EntryState, EntryStatus, apply, current_value, fold
 from .store import SqliteEventStore
@@ -30,6 +31,7 @@ DEFAULT_SIGNING_POLICY: Mapping[Book, frozenset[Rank]] = {
     Book.GARBAGE: _DECK_OFFICERS | _ENGINEERS,
     Book.BALLAST_WATER: _DECK_OFFICERS | _ENGINEERS,
     Book.ANNEX_VI: _ENGINEERS | {Rank.MASTER},
+    Book.CARGO_RECORD: _DECK_OFFICERS,
 }
 
 
@@ -50,6 +52,7 @@ class Logbook:
         origin: Origin = Origin.SHIP,
         signing_policy: Mapping[Book, frozenset[Rank]] = DEFAULT_SIGNING_POLICY,
         clock: Callable[[], datetime] = _utcnow,
+        code_table: CodeTable | None = MARPOL_CODES,
     ) -> None:
         self.store = store
         self.vessel_imo = vessel_imo
@@ -57,6 +60,7 @@ class Logbook:
         self.origin = origin
         self.signing_policy = signing_policy
         self.clock = clock
+        self.code_table = code_table
 
     # --- reads ---------------------------------------------------------------
 
@@ -97,6 +101,7 @@ class Logbook:
     def approve(self, entry_id: UUID, officer: Officer) -> EntryState:
         self._require_ship("approved")
         state = self.state(entry_id)
+        self._check_codes(state.current, complete=True)
         return self._append(
             entry_id,
             LogApproved(
@@ -144,6 +149,7 @@ class Logbook:
         allowed = self.signing_policy.get(state.current.book, frozenset())
         if officer.rank not in allowed:
             raise NotAuthorized(f"{officer.rank} may not sign the {state.current.book} book")
+        self._check_codes(state.current, complete=True)
         signed_at = self.clock()
         prev = state.signatures[-1].sign_hash if state.signatures else None
         signature = Signature(
@@ -164,6 +170,11 @@ class Logbook:
         if self.origin is not Origin.SHIP:
             raise NotAuthorized(f"entries are {action} on board; the office can only add a correction revision")
 
+    def _check_codes(self, entry: LogEntry, complete: bool) -> None:
+        # A draft may have empty fields; approval and signature need them all.
+        if self.code_table is not None:
+            self.code_table.check(entry, complete=complete)
+
     def _append(self, entry_id: UUID, payload: LogEvent, actor_id: str, event_id: UUID | None = None) -> EntryState:
         new, expected, new_state = self._prepare(entry_id, payload, actor_id, event_id)
         self.store.append(new, expected)
@@ -175,6 +186,8 @@ class Logbook:
         history = self.store.read_stream(entry_id)
         state = fold(e.payload for e in history)  # type: ignore[misc]
         new_state = apply(state, payload)  # raises InvalidTransition before anything is written
+        if isinstance(payload, LogCreated | LogCorrectionRequested):
+            self._check_codes(new_state.current, complete=False)
         return (
             NewEvent(
                 event_id=event_id or uuid4(),

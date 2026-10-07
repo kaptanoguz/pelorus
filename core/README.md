@@ -145,11 +145,53 @@ ship                                  office (FastAPI, sync.office.create_app)
 while the link is down. Ship and office staff use separate bearer tokens;
 TLS is the reverse proxy's job.
 
+## Record book code tables
+
+The environmental books use fixed codes, not free text. `pelorus_core/marpol/`
+holds one `EntryTemplate` per code: book, `entry_code`, title, the form's
+code letter and item number, the IMO text it comes from, and the fields the
+line needs with units and the item each one prints under.
+
+| Book | Codes | Source |
+|---|---|---|
+| Oil Record Book Part I | A–I with items 1–26, e.g. `C11`, `C12.3`, `D15.1`, `H26` | MARPOL Annex I App. III (MEPC.187(59)), MEPC.1/Circ.736/Rev.2 |
+| Oil Record Book Part II | A–R with items 1–85 | MARPOL Annex I App. III (MEPC.187(59) for J) |
+| Cargo Record Book | A–K with items 1–37, NLS category X/Y/Z/OS | MARPOL Annex II App. II (MEPC.118(52)) |
+| Garbage Record Book | `DISCHARGE_SEA`, `DISCHARGE_RECEPTION`, `INCINERATION`, `ACCIDENTAL_LOSS`, each with category A–K | MARPOL Annex V App. II (MEPC.277(70)) |
+| Ballast Water Record Book | A, B, C1, C2, D–H | BWM Convention App. II (MEPC.369(80)) |
+| Annex VI | ODS (reg. 12.6), fuel changeover at ECA (reg. 14.6), NOx Tier at ECA (reg. 13.5.3) | MARPOL Annex VI |
+
+`Logbook` checks entries in these books against `MARPOL_CODES`:
+
+- On create and on every correction: the code exists for the book, no field
+  outside the template, every value has the right type and unit, positions
+  are coordinates where the form needs them. A Pending Entry may still have
+  empty fields.
+- On approve and sign: every required field is filled, and the operation
+  rules hold:
+  - Garbage into the sea: the category matrix of Annex V reg. 3, 4 and 6
+    (`marpol.SEA_DISCHARGE`): distance from nearest land, en route, inside
+    or outside a special area, food waste comminuted.
+  - Garbage incineration: no PVC without an IMO type-approved incinerator
+    (Annex VI reg. 16.2.6), no e-waste (16.2.4).
+  - ORB Part II dirty ballast and slop tank water into the sea: outside
+    special areas, more than 50 nm from land, en route, ODMCS operating,
+    oil content at most 30 l/nm (Annex I reg. 34).
+  - Cargo Record Book tank washings and ballast into the sea: 7 kn (4 kn
+    not self-propelled), below the waterline, 12 nm from land in 25 m of
+    water, never in the Antarctic (Annex II reg. 13).
+  - Ballast water exchange: 200 nm / 200 m, or 50 nm / 200 m with the reason
+    in the remarks, or a designated area (BWM reg. B-4.1).
+
+A discharge that breaks these rules is still recordable: it goes under the
+book's exceptional code (Garbage `ACCIDENTAL_LOSS`, ORB `G` / Part II `N`,
+Cargo Record Book `I`, BWRB `E`) with the circumstances. The deck and engine
+log keep free codes.
+
 ## Not in Phase 1
 
 - Per-officer key signatures (`Signature.method`/`key_id` reserved).
 - Inspector PDF with SHA-256 seal and verification QR, and the master's page countersignature.
-- MARPOL code tables (ORB codes A–I, Garbage categories, BWRB codes) as entry templates.
 
 The design follows the electronic record principles in MEPC.312(74). Type
 approval and flag acceptance are applied for after the ship system is stable.

@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://esoramaritime.com/pelorus/schemas/entry-template.schema.json",
+  "$defs": {
+    "Book": {
+      "enum": [
+        "deck",
+        "engine",
+        "orb_part_i",
+        "orb_part_ii",
+        "garbage",
+        "ballast_water",
+        "annex_vi",
+        "cargo_record"
+      ],
+      "title": "Book",
+      "type": "string"
+    },
+    "FieldKind": {
+      "enum": [
+        "quantity",
+        "text",
+        "choice",
+        "time",
+        "flag",
+        "location",
+        "position"
+      ],
+      "title": "FieldKind",
+      "type": "string"
+    },
+    "FieldSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/FieldKind"
+        },
+        "item": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Form item the value prints under, e.g. '11.2' or 'A.4'.",
+          "title": "Item"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "choices": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Choices",
+          "type": "array"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "label",
+        "kind"
+      ],
+      "title": "FieldSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "book": {
+      "$ref": "#/$defs/Book"
+    },
+    "entry_code": {
+      "description": "Goes into LogEntry.entry_code.",
+      "minLength": 1,
+      "title": "Entry Code",
+      "type": "string"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "code": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The book's 'Code (letter)' column, e.g. 'C'.",
+      "title": "Code"
+    },
+    "item": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The book's 'Item (number)' column, e.g. '12.3'.",
+      "title": "Item"
+    },
+    "source": {
+      "description": "IMO text the row is taken from.",
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    },
+    "fields": {
+      "additionalProperties": {
+        "$ref": "#/$defs/FieldSpec"
+      },
+      "title": "Fields",
+      "type": "object"
+    },
+    "all_or_none": {
+      "default": [],
+      "description": "Groups of optional fields that are filled together or not at all.",
+      "items": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "title": "All Or None",
+      "type": "array"
+    },
+    "any_of": {
+      "default": [],
+      "description": "Groups where at least one field must be filled before approval.",
+      "items": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "title": "Any Of",
+      "type": "array"
+    },
+    "not_greater": {
+      "default": [],
+      "description": "(a, b): when both are filled, a must not exceed b, e.g. retained <= capacity.",
+      "items": {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "type": "array"
+      },
+      "title": "Not Greater",
+      "type": "array"
+    },
+    "remarks_required": {
+      "default": false,
+      "title": "Remarks Required",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "book",
+    "entry_code",
+    "title",
+    "source"
+  ],
+  "title": "EntryTemplate",
+  "type": "object"
+}
