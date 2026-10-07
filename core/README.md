@@ -298,7 +298,7 @@ from pelorus_core.bridge import DEFAULT_RULES, BridgeConfig, EngineDeckBridge, T
 from pelorus_core.bridge.api import create_router
 
 bridge = EngineDeckBridge(logbook, BridgeConfig(rules=DEFAULT_RULES, tanks=TankRegister(tanks=...), since=commissioned))
-asyncio.create_task(bridge.run())          # or bridge.process() right after an approval
+asyncio.create_task(bridge.run())  # or bridge.process() right after an approval
 app.include_router(create_router(bridge))  # GET config, drafts, issues; POST process
 ```
 
@@ -382,6 +382,19 @@ PELORUS_VESSEL_IMO=9000001 PELORUS_STATION_TOKEN=<16+ chars> \
   as a `PageCountersigned` event on the page's own stream, so it syncs like
   any other event. A correction afterwards is not blocked: the page shows
   `stale` until the master countersigns again, chained by `prev_sign_hash`.
+- `GET /v1/orders?kind=&valid_on=`, `POST /v1/orders` (`{kind: master_standing|night,
+  title, text, valid_on, supersedes, order_id, master_id, pin}`) and `POST
+  /v1/orders/{id}/acknowledge` (`{officer_id, pin}`): the master's standing
+  orders and night orders (`orders.py`), a flow of their own, not a log page.
+  The master issues with their PIN (`OrderIssued`); each officer of the watch
+  (OOW role) signs with their PIN that they have read it (`OrderAcknowledged`,
+  naming the `sign_hash` of the exact text). The text never changes: a new
+  text is a new order that `supersedes` the old one and has to be read again.
+  A night order has `valid_on` (ship's date the night starts), a standing
+  order does not. The list shows who has not signed yet (`pending`). 409
+  `order_exists` / `already_acknowledged` / `superseded`. Pelorus's own
+  records; the text is the master's and the SMS's, nothing is checked against
+  SOLAS or STCW.
 - `POST /v1/entries/{id}/validate` and `GET
   /v1/validation/missing-watches?date=&tz=&book=`: the rule check
   (`validation.py`). Approve and sign answer 422 `validation_failed` with
@@ -419,7 +432,7 @@ from pelorus_core.models import Book
 from pelorus_core.reports import ReportRequest, VesselParticulars, render_report
 
 report = render_report(
-    store.read_all(),                       # the ship chain, from event 1
+    store.read_all(),  # the ship chain, from event 1
     ReportRequest(vessel_imo="9876543", book=Book.ORB_PART_I, start=date(2026, 10, 1), end=date(2026, 10, 7)),
     VesselParticulars(name="MV Example", imo="9876543", flag="Malta"),
     verify_base_url="https://office.example.com/pelorus",

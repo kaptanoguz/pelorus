@@ -876,6 +876,179 @@
       "title": "NmeaSnapshot",
       "type": "object"
     },
+    "OrderAcknowledged": {
+      "additionalProperties": false,
+      "description": "An officer read the order and signed that they have. ``order_sign_hash``\nis the ``sign_hash`` of the ``OrderIssued`` they read, so an acknowledgement\nalways names the exact text.",
+      "properties": {
+        "event_type": {
+          "const": "OrderAcknowledged",
+          "default": "OrderAcknowledged",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "order_id": {
+          "format": "uuid",
+          "title": "Order Id",
+          "type": "string"
+        },
+        "order_sign_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Order Sign Hash",
+          "type": "string"
+        },
+        "officer_id": {
+          "minLength": 1,
+          "title": "Officer Id",
+          "type": "string"
+        },
+        "officer_name": {
+          "minLength": 1,
+          "title": "Officer Name",
+          "type": "string"
+        },
+        "officer_rank": {
+          "$ref": "#/$defs/Rank"
+        },
+        "signer_role": {
+          "$ref": "#/$defs/SignerRole"
+        },
+        "acknowledged_at": {
+          "format": "date-time",
+          "title": "Acknowledged At",
+          "type": "string"
+        },
+        "sign_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sign Hash",
+          "type": "string"
+        },
+        "method": {
+          "const": "pin+sha256-chain",
+          "default": "pin+sha256-chain",
+          "title": "Method",
+          "type": "string"
+        }
+      },
+      "required": [
+        "order_id",
+        "order_sign_hash",
+        "officer_id",
+        "officer_name",
+        "officer_rank",
+        "signer_role",
+        "acknowledged_at",
+        "sign_hash"
+      ],
+      "title": "OrderAcknowledged",
+      "type": "object"
+    },
+    "OrderIssued": {
+      "additionalProperties": false,
+      "description": "The master issued an order. The text never changes; a new text is a new\norder that ``supersedes`` the old one. The master's PIN is verified on\nboard before this is written (``orders.OrderService``).",
+      "properties": {
+        "event_type": {
+          "const": "OrderIssued",
+          "default": "OrderIssued",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "order_id": {
+          "format": "uuid",
+          "title": "Order Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/OrderKind"
+        },
+        "title": {
+          "minLength": 3,
+          "title": "Title",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 3,
+          "title": "Text",
+          "type": "string"
+        },
+        "valid_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Night orders: the ship's date the night starts.",
+          "title": "Valid On"
+        },
+        "supersedes": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Supersedes"
+        },
+        "issued_by": {
+          "minLength": 1,
+          "title": "Issued By",
+          "type": "string"
+        },
+        "issued_by_name": {
+          "minLength": 1,
+          "title": "Issued By Name",
+          "type": "string"
+        },
+        "issued_by_rank": {
+          "$ref": "#/$defs/Rank"
+        },
+        "issued_at": {
+          "format": "date-time",
+          "title": "Issued At",
+          "type": "string"
+        },
+        "sign_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sign Hash",
+          "type": "string"
+        },
+        "method": {
+          "const": "pin+sha256-chain",
+          "default": "pin+sha256-chain",
+          "title": "Method",
+          "type": "string"
+        }
+      },
+      "required": [
+        "order_id",
+        "kind",
+        "title",
+        "text",
+        "issued_by",
+        "issued_by_name",
+        "issued_by_rank",
+        "issued_at",
+        "sign_hash"
+      ],
+      "title": "OrderIssued",
+      "type": "object"
+    },
+    "OrderKind": {
+      "enum": [
+        "master_standing",
+        "night"
+      ],
+      "title": "OrderKind",
+      "type": "string"
+    },
     "Origin": {
       "description": "Where an event was written. On conflict the ship record wins; an\noffice correction is kept as a separate revision and never overwrites.",
       "enum": [
@@ -1270,6 +1443,8 @@
           "LogCreated": "#/$defs/LogCreated",
           "LogDismissed": "#/$defs/LogDismissed",
           "LogSigned": "#/$defs/LogSigned",
+          "OrderAcknowledged": "#/$defs/OrderAcknowledged",
+          "OrderIssued": "#/$defs/OrderIssued",
           "PageCountersigned": "#/$defs/PageCountersigned"
         },
         "propertyName": "event_type"
@@ -1307,6 +1482,12 @@
         },
         {
           "$ref": "#/$defs/PageCountersigned"
+        },
+        {
+          "$ref": "#/$defs/OrderIssued"
+        },
+        {
+          "$ref": "#/$defs/OrderAcknowledged"
         }
       ],
       "title": "Payload"
