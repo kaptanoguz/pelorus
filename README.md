@@ -8,7 +8,7 @@ Written from the bridge. At sea since 2002, master mariner since 2018.
 
 A robust ship-and-office logbook system built for merchant vessels:
 * **Digital & Manual Workflows:** Supports NMEA/Signal K sensor feeds, voice notes, and a fully dynamic manual entry form system for both deck and engine operations.
-* **Proaktif Kural Motoru (Validation Engine):** Automatically validates entries (e.g., chronological checks, MARPOL ECA sulfur limits, anchoring shackle/depth requirements) before an officer can sign, protecting the vessel from PSC detentions.
+* **Proactive Rule Engine (Validation Engine):** Automatically validates entries (e.g., chronological checks, MARPOL ECA sulfur limits, anchoring shackle/depth requirements) before an officer can sign, protecting the vessel from PSC detentions.
 * **Multi-Book Architecture:** Deck log, engine log, Oil Record Books (ORB I/II), Cargo Record Book (CRB), Garbage, and Ballast Water Record Books (BWRB).
 * **Cryptographic Integrity & Countersignatures:** Page-by-page PDF generation matching physical book layouts, sealed with SHA-256 hash chains, QR codes, and officer/master/chief engineer electronic countersignatures.
 * **Asynchronous Office Sync:** Local-first architecture ensuring the ship works seamlessly offline. Fleet dashboards and missing watch alerts keep the office updated without allowing them to overwrite signed ship records.
