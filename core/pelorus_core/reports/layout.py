@@ -482,6 +482,17 @@ def paginate(layout: BookLayout, data: ReportData) -> list[list[ReportLine]]:
     return pages
 
 
+def _draw_watermark(c: Canvas, layout: BookLayout, text: str) -> None:
+    page_w, page_h = layout.pagesize
+    c.saveState()
+    c.setFillColorRGB(0.8, 0.1, 0.1, alpha=0.18)
+    c.setFont("Helvetica-Bold", 0.11 * page_w)
+    c.translate(page_w / 2, page_h / 2)
+    c.rotate(55 if page_h > page_w else 30)
+    c.drawCentredString(0, 0, text)
+    c.restoreState()
+
+
 def draw_pdf(
     layout: BookLayout,
     data: ReportData,
@@ -492,6 +503,7 @@ def draw_pdf(
     master: Officer | None,
     exported_at: datetime,
     tanks: TankRegister | None = None,
+    watermark: str | None = None,
 ) -> bytes:
     buf = io.BytesIO()
     c = Canvas(buf, pagesize=layout.pagesize, invariant=1)
@@ -507,7 +519,7 @@ def draw_pdf(
     header_reserve, _ = _frame_heights(layout, data)
     plan = [t for t in tanks.tanks if t.kind in layout.tank_plan_kinds] if tanks else []
     if plan:
-        _draw_tank_plan(c, layout, data, particulars, plan, exported_at)
+        _draw_tank_plan(c, layout, data, particulars, plan, exported_at, watermark)
     for i, lines in enumerate(pages):
         info = PageInfo(i + 1, len(pages), seals[i], seals[i - 1] if i else None, urls[i])
 
@@ -546,6 +558,8 @@ def draw_pdf(
             c.setStrokeColor(INK)
             c.setLineWidth(0.6)
             c.line(m, y - GAP, m + w, sy + sh + GAP)
+        if watermark:
+            _draw_watermark(c, layout, watermark)
         c.showPage()
     c.save()
     return buf.getvalue()
@@ -558,6 +572,7 @@ def _draw_tank_plan(
     particulars: VesselParticulars,
     tanks: Sequence[Tank],
     exported_at: datetime,
+    watermark: str | None = None,
 ) -> None:
     """Front page: identification and capacity of the tanks the form asks for (cargo and slop
     tanks with the depth of the slop tanks; ballast tanks with the total capacity).
@@ -606,4 +621,6 @@ def _draw_tank_plan(
     for f in body:
         y -= f.wrap(w, page_h)[1] + GAP
         f.drawOn(c, m, y)
+    if watermark:
+        _draw_watermark(c, layout, watermark)
     c.showPage()

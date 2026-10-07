@@ -21,6 +21,7 @@ import type {
   CountersignRequest,
   CrewMember,
   FormBook,
+  LicenseStatus,
   LogCode,
   LogbookPage,
   ManualEntryRequest,
@@ -43,6 +44,7 @@ export type ShipEntriesApi = Pick<
   | "signEntry"
   | "getCrew"
   | "getSigningPolicy"
+  | "getLicenseStatus"
   | "getSuggestedEvents"
   | "createQuickEntry"
   | "getLogCodes"
@@ -119,6 +121,7 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
     signEntry: ({ entry_id, ...body }: SignRequest) => call<QueuedEntry>("POST", `/v1/entries/${encodeURIComponent(entry_id)}/sign`, body),
     getCrew: () => call<CrewMember[]>("GET", "/v1/auth/crew"),
     getSigningPolicy: () => call<SigningPolicy>("GET", "/v1/auth/policy"),
+    getLicenseStatus: () => call<LicenseStatus>("GET", "/v1/license"),
     getSuggestedEvents: () => call<SuggestedEvent[]>("GET", "/v1/quick-events"),
     createQuickEntry: (req: QuickEntryRequest) => call<QueuedEntry>("POST", "/v1/entries", req),
     getLogCodes: (book: FormBook) => call<LogCode[]>("GET", `/v1/log-codes?book=${encodeURIComponent(book)}`),

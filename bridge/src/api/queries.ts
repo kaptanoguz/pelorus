@@ -223,6 +223,9 @@ export function useCreateManualEntry() {
 
 export const useCrew = () => useQuery({ queryKey: ["crew"], queryFn: () => bridgeApi.getCrew(), staleTime: 60_000 });
 
+export const useLicenseStatus = () =>
+  useQuery({ queryKey: ["license"], queryFn: () => bridgeApi.getLicenseStatus(), refetchInterval: 60_000, retry: false });
+
 export const useSigningPolicy = () =>
   useQuery({ queryKey: ["signing-policy"], queryFn: () => bridgeApi.getSigningPolicy(), staleTime: 10 * 60_000 });
 

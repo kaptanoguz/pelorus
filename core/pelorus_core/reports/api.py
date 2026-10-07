@@ -20,9 +20,11 @@ from .model import ReportRequest, VesselParticulars
 from .service import LAYOUTS, render_report
 
 
-def create_router(read_chain: Any, particulars: VesselParticulars, verify_base_url: str, read_tanks: Any = None) -> Any:
+def create_router(read_chain: Any, particulars: VesselParticulars, verify_base_url: str, read_tanks: Any = None,
+                  watermark: Any = None) -> Any:
     """``read_chain()`` returns the ship chain from the first event (``SqliteEventStore.read_all``);
-    ``read_tanks()`` the ship's tank register for the tank plan page, or None."""
+    ``read_tanks()`` the ship's tank register for the tank plan page, or None;
+    ``watermark()`` the text stamped across every page ("UNLICENSED COPY"), or None. Never blocks the download."""
     from fastapi import APIRouter, HTTPException, Query, Response
 
     router = APIRouter(prefix="/v1/reports", tags=["reports"])
@@ -43,7 +45,8 @@ def create_router(read_chain: Any, particulars: VesselParticulars, verify_base_u
         events: list[EventEnvelope] = list(read_chain())
         try:
             tanks = read_tanks() if read_tanks else None
-            report = render_report(events, request, particulars, verify_base_url, tanks=tanks)
+            report = render_report(events, request, particulars, verify_base_url, tanks=tanks,
+                                   watermark=watermark() if watermark else None)
         except ChainError as e:
             raise HTTPException(409, {"error": "chain_broken", "message": str(e)}) from e
         except (ExportError, LayoutError) as e:

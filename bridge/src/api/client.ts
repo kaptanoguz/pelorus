@@ -8,6 +8,7 @@ import type {
   CountersignRequest,
   CrewMember,
   FormBook,
+  LicenseStatus,
   LogCode,
   LogbookPage,
   ManualEntryRequest,
@@ -69,6 +70,8 @@ export interface BridgeApi {
   /** Crew enrolled on board. Names, ranks and roles only. */
   getCrew(): Promise<CrewMember[]>;
   getSigningPolicy(): Promise<SigningPolicy>;
+  /** Licence state of the ship server. Read-only mode closes new records and signatures, never reading or PDF export. */
+  getLicenseStatus(): Promise<LicenseStatus>;
   /** One book's page for a ship's date (YYYY-MM-DD) in the given zone: its entries and the master's countersignatures. */
   getLogbookPage(book: Book, date: string, utcOffsetMin: number): Promise<LogbookPage>;
   /**
