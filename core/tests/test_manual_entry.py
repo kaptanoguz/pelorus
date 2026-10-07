@@ -365,6 +365,16 @@ def test_event_refuses_a_chief_engineer_on_another_book():
         )
 
 
+def test_vessel_status_is_a_deck_code(nav, client):
+    codes = {c["entry_code"]: c for c in client.get("/v1/log-codes", params={"book": "deck"}).json()}
+    status = {f["name"]: f for f in codes["VESSEL_STATUS"]["fields"]}["status"]
+    assert status["required"] and "At sea" in status["choices"] and "Alongside" in status["choices"]
+    bare = deck(client, "VESSEL_STATUS")
+    assert ("missing_item", "status") in issues(client, bare)
+    ok = deck(client, "VESSEL_STATUS", status="At anchor", place="Marmara anchorage")
+    assert issues(client, ok) == []
+
+
 def test_bunker_line_on_deck_is_times_only(nav, client):
     codes = {c["entry_code"]: c for c in client.get("/v1/log-codes", params={"book": "deck"}).json()}
     names = {f["name"] for f in codes["BUNKER_OPS"]["fields"]}

@@ -1152,6 +1152,66 @@ export const DEMO_LOG_CODES: LogCode[] = [
   },
   {
     "book": "deck",
+    "entry_code": "VESSEL_STATUS",
+    "title": "Vessel status",
+    "source": "Pelorus deck log code (not an IMO code)",
+    "remarks_required": false,
+    "fields": [
+      {
+        "name": "status",
+        "label": "Status",
+        "kind": "choice",
+        "unit": null,
+        "choices": [
+          "At sea",
+          "At anchor",
+          "Alongside",
+          "Drifting",
+          "In canal / river transit",
+          "Other"
+        ],
+        "required": true,
+        "minimum": null,
+        "maximum": null,
+        "nmea": null
+      },
+      {
+        "name": "place",
+        "label": "Port, berth or anchorage",
+        "kind": "text",
+        "unit": null,
+        "choices": [],
+        "required": false,
+        "minimum": null,
+        "maximum": null,
+        "nmea": null
+      },
+      {
+        "name": "latitude",
+        "label": "Latitude",
+        "kind": "number",
+        "unit": "deg",
+        "choices": [],
+        "required": true,
+        "minimum": -90.0,
+        "maximum": 90.0,
+        "nmea": "latitude"
+      },
+      {
+        "name": "longitude",
+        "label": "Longitude",
+        "kind": "number",
+        "unit": "deg",
+        "choices": [],
+        "required": true,
+        "minimum": -180.0,
+        "maximum": 180.0,
+        "nmea": "longitude"
+      }
+    ]
+  },
+  {
+    "book": "deck",
     "entry_code": "DRILL",
     "title": "Safety drill",
     "source": "Pelorus deck log code (not an IMO code)",
