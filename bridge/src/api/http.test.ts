@@ -59,6 +59,25 @@ describe("ship server entries API", () => {
   });
 });
 
+describe("quick events", () => {
+  it("reads the buttons and posts the press to /v1/entries", async () => {
+    const fetcher = reply(201, { status: "pending" });
+    const api = httpEntriesApi("http://ship", fetcher);
+    await api.getSuggestedEvents();
+    await api.createQuickEntry({ quick_event: "PILOT_ON_BOARD", officer_id: "2O-ALTUN", request_id: "r-1" });
+    expect(fetcher.mock.calls.map(([u, i]) => [u, i.method, i.body && JSON.parse(i.body)])).toEqual([
+      ["http://ship/v1/quick-events", "GET", undefined],
+      ["http://ship/v1/entries", "POST", { quick_event: "PILOT_ON_BOARD", officer_id: "2O-ALTUN", request_id: "r-1" }],
+    ]);
+  });
+
+  it("a refusal carries the server's message", async () => {
+    const api = httpEntriesApi("http://ship", reply(403, { detail: { error: "not_authorized", message: "chief_engineer does not keep the deck log" } }));
+    const err = await api.createQuickEntry({ quick_event: "PILOT_ON_BOARD", officer_id: "CE", request_id: "r" }).catch((e: unknown) => e);
+    expect((err as Error).message).toBe("chief_engineer does not keep the deck log");
+  });
+});
+
 describe("makeBridgeApi", () => {
   it("is all demo without a ship server URL", () => {
     expect(makeBridgeApi(undefined)).toBe(mockBridgeApi);
@@ -69,6 +88,8 @@ describe("makeBridgeApi", () => {
     expect(api.isDemo).toBe(false);
     expect(api.signEntry).not.toBe(mockBridgeApi.signEntry);
     expect(api.getCrew).not.toBe(mockBridgeApi.getCrew);
+    expect(api.createQuickEntry).not.toBe(mockBridgeApi.createQuickEntry);
+    expect(api.getSuggestedEvents).not.toBe(mockBridgeApi.getSuggestedEvents);
     expect(api.getStatus).toBe(mockBridgeApi.getStatus);
   });
 });

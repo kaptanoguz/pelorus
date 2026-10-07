@@ -1,8 +1,8 @@
-// DEMO DATA. Status, checklists, quick events, activity and notes have no
+// DEMO DATA. Status, checklists, activity and notes have no
 // ship server route yet, so the bridge app reads them from this in-memory
 // stand-in. Nothing here is read from a sensor, the event store or the office.
-// The entry queue and crew come from here too when VITE_SHIP_API_URL is not
-// set (see ./queries.ts).
+// The entry queue, crew and quick events come from here too when
+// VITE_SHIP_API_URL is not set (see ./queries.ts).
 //
 // Faults can be simulated from the address bar, for testing the degraded
 // screens:  ?mock=server-down   ship server unreachable
@@ -15,12 +15,14 @@
 // There is no demo PIN: a PIN is only ever checked by the ship server. On
 // this layer signing is refused and the PIN dialog says why.
 
+import { newRequestId } from "../lib/requestId";
 import { ShipServerUnreachable, SignRefused, type BridgeApi } from "./client";
 import type {
   ActivityItem,
   AssignedChecklist,
   BridgeStatus,
   CrewMember,
+  FieldValue,
   NmeaSnapshot,
   Officer,
   OperationalNote,
@@ -211,6 +213,37 @@ function queue(): QueuedEntry[] {
 /** For tests: back to the initial demo queue. */
 export function resetMockQueue(): void {
   entries = null;
+  quickRequests.clear();
+}
+
+// Same buttons and Pelorus deck log codes as core quick_events.DEFAULT_QUICK_EVENTS.
+const DEMO_EVENTS: (SuggestedEvent & { title?: string })[] = [
+  { event_code: "STANDBY_ENGINE", label: "Standby engine", book: "deck", reason: "Records time, position and speed", entry_code: "SBE", title: "Stand by engine", enabled: true, disabled_reason: null },
+  { event_code: "PILOT_ON_BOARD", label: "Pilot on board", book: "deck", reason: "Records time, position and speed", entry_code: "POB", title: "Pilot on board", enabled: true, disabled_reason: null },
+  { event_code: "END_OF_SEA_PASSAGE", label: "End of sea passage", book: "deck", reason: "Records time, position and speed", entry_code: "EOSP", title: "End of sea passage", enabled: true, disabled_reason: null },
+  { event_code: "BUNKER_OPERATION", label: "Bunker operation", book: "orb_part_i", reason: "Oil Record Book Part I", entry_code: null, enabled: false, disabled_reason: "Bunkering is entered by the engine department in ORB Part I; not opened from the bridge." },
+  { event_code: "SAFETY_DRILL", label: "Safety drill", book: "deck", reason: "Fire / abandon ship / MOB", entry_code: null, enabled: false, disabled_reason: "The drill type has to be chosen first; this button does not open a draft yet." },
+];
+
+// request_id -> entry_id, so a repeated request returns the same draft.
+const quickRequests = new Map<string, string>();
+
+const NAV_FIELDS: [string, keyof NmeaSnapshot, string][] = [
+  ["latitude", "latitude", "deg"],
+  ["longitude", "longitude", "deg"],
+  ["sog", "sog_kn", "kn"],
+  ["cog", "cog_deg", "deg"],
+  ["heading", "heading_deg", "deg"],
+];
+
+function navFields(snap: NmeaSnapshot): Record<string, FieldValue> {
+  return Object.fromEntries(
+    NAV_FIELDS.map(([name, key, unit]): [string, FieldValue] =>
+      snap.status === "captured"
+        ? [name, { value: (snap[key] as number | null | undefined) ?? null, unit, source: "nmea0183", source_ref: `${key} @ ${snap.feed} ${snap.captured_at}` }]
+        : [name, { value: null, unit, source: "nmea0183", source_ref: `unavailable: ${snap.reason}` }],
+    ),
+  );
 }
 
 function update(entryId: string, revision: number, change: (e: QueuedEntry) => QueuedEntry): QueuedEntry {
@@ -326,12 +359,37 @@ export const mockBridgeApi: BridgeApi = {
 
   getPendingEntries: () => respond(() => queue().filter((e) => e.status === "pending" || e.status === "approved")),
 
-  getSuggestedEvents: () =>
-    respond((): SuggestedEvent[] => [
-      { event_code: "STANDBY_ENGINE", label: "Standby engine", book: "deck", reason: "Triggers checklist and draft" },
-      { event_code: "PILOT_ON_BOARD", label: "Pilot on board", book: "deck", reason: "Records position and time" },
-      { event_code: "END_OF_SEA_PASSAGE", label: "End of sea passage", book: "deck", reason: "Port approach procedures" },
-      { event_code: "BUNKER_OPERATION", label: "Bunker operation", book: "orb_part_i", reason: "Start bunkering workflow" },
-      { event_code: "SAFETY_DRILL", label: "Safety drill", book: "deck", reason: "Fire / abandon ship / MOB" },
-    ]),
+  getSuggestedEvents: () => respond((): SuggestedEvent[] => DEMO_EVENTS.map(({ title: _title, ...ev }) => ev)),
+
+  createQuickEntry: ({ quick_event, officer_id, request_id }) =>
+    respond(() => {
+      const known = quickRequests.get(request_id);
+      const again = known && queue().find((e) => e.current.entry_id === known);
+      if (again) return again;
+      const ev = DEMO_EVENTS.find((e) => e.event_code === quick_event);
+      if (!ev) throw new SignRefused(`No quick event ${quick_event}`);
+      if (!ev.enabled) throw new SignRefused(ev.disabled_reason ?? "This quick event is disabled");
+      const now = new Date();
+      const snap = navSnapshot(now);
+      const entry: QueuedEntry = {
+        status: "pending",
+        revision: 1,
+        current: {
+          entry_id: newRequestId(),
+          vessel_imo: IMO,
+          book: ev.book,
+          entry_code: ev.entry_code!,
+          title: ev.title!,
+          occurred_at: now.toISOString(),
+          fields: navFields(snap),
+          remarks: "",
+          author_id: officer_id,
+          nmea_snapshot: snap,
+          origin_ref: { kind: "quick_event" },
+        },
+      };
+      quickRequests.set(request_id, entry.current.entry_id);
+      queue().push(entry);
+      return entry;
+    }),
 };

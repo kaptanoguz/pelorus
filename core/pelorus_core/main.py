@@ -4,6 +4,8 @@ It mounts the ship-side routers and nothing else:
 
 - ``auth.api``: crew accounts and ``POST /v1/entries/{id}/sign`` (PIN, role)
 - ``entries_api``: the approval queue, approve and dismiss
+- ``quick_events``: the bridge quick-event buttons and ``POST /v1/entries``,
+  which opens a pending draft with the navigation snapshot
 - ``bridge.api``: the engine-deck bridge under ``/engine-deck``, behind the
   station token (below)
 
@@ -24,6 +26,11 @@ Settings (environment):
   from a browser (the local Vite dev and preview addresses). ``*`` is refused.
 - ``PELORUS_STATION_TOKEN``: shared secret for ``/engine-deck``; unset, those
   routes answer 503.
+- ``PELORUS_NMEA``: the navigation feed drafts take their snapshot from:
+  ``udp:10110``, ``tcp:HOST:PORT``, ``signalk:HOST:PORT`` or
+  ``serial:/dev/ttyUSB0:4800``. Unset, every draft records the snapshot as
+  ``unavailable`` with that reason; no value is ever made up.
+- ``PELORUS_QUICK_EVENTS``: JSON file replacing the default quick event table.
 """
 
 # No `from __future__ import annotations`: FastAPI reads the annotations at runtime.
@@ -31,9 +38,10 @@ Settings (environment):
 import hmac
 import os
 import socket
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Any
 
 from .auth.api import create_router as auth_router
@@ -43,6 +51,9 @@ from .auth.signing import SigningService
 from .bridge.listener import EngineDeckBridge
 from .entries_api import create_router as entries_router
 from .logbook import Logbook
+from .models import NmeaSnapshot
+from .quick_events import DEFAULT_QUICK_EVENTS, QuickEvent, load_quick_events
+from .quick_events import create_router as quick_events_router
 from .store import SqliteEventStore
 
 DEV_ORIGINS: tuple[str, ...] = (
@@ -67,6 +78,12 @@ class ShipSettings:
             raise ValueError("the station token must be at least 16 characters")
 
 
+def no_nmea_feed() -> NmeaSnapshot:
+    return NmeaSnapshot.unavailable(
+        "no NMEA feed configured on the ship server (PELORUS_NMEA)", captured_at=datetime.now(UTC)
+    )
+
+
 @dataclass
 class ShipServices:
     logbook: Logbook
@@ -74,6 +91,8 @@ class ShipServices:
     auth: AuthService
     signing: SigningService
     bridge: EngineDeckBridge | None = None
+    quick_events: Sequence[QuickEvent] = DEFAULT_QUICK_EVENTS
+    snapshot_provider: Callable[[], NmeaSnapshot] = no_nmea_feed
     closers: list[Any] = field(default_factory=list)
 
 
@@ -116,6 +135,9 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
 
     app.include_router(auth_router(services.auth, services.signing))
     app.include_router(entries_router(services.logbook, services.directory))
+    app.include_router(
+        quick_events_router(services.logbook, services.directory, services.quick_events, services.snapshot_provider)
+    )
     if services.bridge is not None:
         app.include_router(engine_deck_router(services.bridge), dependencies=[Depends(require_station)])
 
@@ -132,7 +154,7 @@ def services_from_env(env: dict[str, str] | None = None) -> ShipServices:
     directory = CrewDirectory(db)
     logbook = Logbook(store, imo, device_id=env.get("PELORUS_DEVICE_ID") or socket.gethostname())
     auth = AuthService(directory)
-    return ShipServices(
+    services = ShipServices(
         logbook=logbook,
         directory=directory,
         auth=auth,
@@ -140,6 +162,45 @@ def services_from_env(env: dict[str, str] | None = None) -> ShipServices:
         bridge=EngineDeckBridge(logbook),
         closers=[store, directory],
     )
+    if env.get("PELORUS_QUICK_EVENTS"):
+        services.quick_events = load_quick_events(env["PELORUS_QUICK_EVENTS"])
+    if env.get("PELORUS_NMEA"):
+        services.snapshot_provider = _start_nmea(env["PELORUS_NMEA"], services.closers)
+    return services
+
+
+class _Stop:
+    def __init__(self, listener: Any) -> None:
+        self.listener = listener
+
+    def close(self) -> None:
+        self.listener.stop()
+
+
+def _start_nmea(spec: str, closers: list[Any]) -> Callable[[], NmeaSnapshot]:
+    from .nmea import NavState, NmeaListener
+    from .nmea.listener import LineSource, SerialSource, TcpSource, UdpSource
+
+    kind, _, rest = spec.partition(":")
+    source: LineSource
+    if kind == "udp":
+        source, feed = UdpSource(int(rest or 10110)), f"nmea0183://udp:{rest or 10110}"
+    elif kind in ("tcp", "signalk"):
+        host, _, port = rest.rpartition(":")
+        if not host:
+            host, port = rest, "10110" if kind == "tcp" else "8375"
+        source = TcpSource(host, int(port))
+        feed = f"{'nmea0183' if kind == 'tcp' else 'signalk'}://{host}:{port}"
+    elif kind == "serial":
+        device, _, baud = rest.partition(":")
+        source, feed = SerialSource(device, int(baud or 4800)), f"nmea0183://serial:{device}"
+    else:
+        raise RuntimeError(f"PELORUS_NMEA must start with udp:, tcp:, signalk: or serial:, not {spec!r}")
+    nav = NavState(feed)
+    listener = NmeaListener(nav, [source])
+    listener.start()
+    closers.append(_Stop(listener))
+    return nav.snapshot
 
 
 def settings_from_env(env: dict[str, str] | None = None) -> ShipSettings:
