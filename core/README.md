@@ -222,8 +222,8 @@ codes), built on the same `EntryTemplate`:
 
 | Book | Codes |
 |---|---|
-| Deck | `HOURLY_POS` (position, COG, SOG, heading, depth, wind, sea, swell, weather, visibility, barometer, air and sea temperature), `WATCH_HANDOVER`, `ANCHORING` |
-| Engine | `ER_WATCH_HANDOVER`, `ME_OPS`, `FO_CHANGEOVER`, `MARPOL_REF` |
+| Deck | Watch: `HOURLY_POS`, `WATCH_HANDOVER`, `WATCH_COMPOSITION`. Manoeuvring: `ANCHORING`, `POB`, `PILOT_AWAY`, `TUG_OPS`, `BERTHING`, `CANAL_TRANSIT`, `DRAFTS`. Operations: `CARGO_OPS`, `NOTICE_SENT`, `PASSAGE_PLAN`, `TIME_ZONE_CHANGE`. Safety: `DRILL`, `SAFETY_TEST`, `STEERING_GEAR_TEST`. Other: `INCIDENT`, `VISIT`, `INSPECTION`, `ECDIS_SETTINGS` |
+| Engine | `ER_WATCH_HANDOVER`, `ME_OPS`, `AE_OPS`, `FO_CHANGEOVER`, `MARPOL_REF`, `ER_TESTS_DRILLS` |
 
 - `GET /v1/log-codes?book=deck|engine`: the codes and fields the form shows
   (kind, unit, choices, mandatory, range, NMEA source).
@@ -237,8 +237,15 @@ codes), built on the same `EntryTemplate`:
   0.10 % m/m sulphur refused unless the EGCS is in use (MARPOL Annex VI
   reg. 14.4), from and to fuel differ, ME "Running" needs its readings,
   bunkering, OWS and sludge point to ORB Part I (`MARPOL_REF` is a pointer;
-  the record is in that book); on `ANCHORING`, "Let go" and "Brought up"
-  need the cable in shackles and the depth.
+  the record is in that book), ME/AE "Running" needs its readings, drills,
+  training and tests need subject, participants or result; on the deck log
+  `ANCHORING` "Let go" and "Brought up" need the cable in shackles and the
+  depth, an abandon ship `DRILL` says whether a boat was lowered, a failed
+  `SAFETY_TEST` names the defects, a `TIME_ZONE_CHANGE` changes the zone, an
+  `INCIDENT` needs remarks. `POB` and `STEERING_GEAR_TEST` already existed (a
+  quick event, a checklist line): their templates keep those drafts' field
+  names and add only optional fields. None of the SOLAS, STCW or ISM basis
+  of these codes is verified; they are Pelorus codes.
 - Deck or engine codes not in the table (quick events, checklist lines, the
   engine noon figures) are not checked against it.
 - `PELORUS_LOG_CODES`: JSON file replacing the table (deck and engine only);

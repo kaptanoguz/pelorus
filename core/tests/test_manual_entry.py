@@ -46,13 +46,30 @@ def issues(client, entry_id: str) -> list[tuple[str, str | None]]:
 
 def test_form_lists_the_codes_of_each_book(client):
     deck = client.get("/v1/log-codes", params={"book": "deck"}).json()
-    assert [c["entry_code"] for c in deck] == ["HOURLY_POS", "WATCH_HANDOVER", "ANCHORING"]
+    assert [c["entry_code"] for c in deck] == [t.entry_code for t in LOG_CODES.for_book(Book.DECK)]
+    assert {
+        "HOURLY_POS",
+        "WATCH_HANDOVER",
+        "ANCHORING",
+        "POB",
+        "PILOT_AWAY",
+        "TUG_OPS",
+        "BERTHING",
+        "CANAL_TRANSIT",
+        "DRILL",
+        "SAFETY_TEST",
+        "INCIDENT",
+        "INSPECTION",
+        "ECDIS_SETTINGS",
+    } <= {c["entry_code"] for c in deck}
     engine = client.get("/v1/log-codes", params={"book": "engine"}).json()
     assert [c["entry_code"] for c in engine] == [
         "ER_WATCH_HANDOVER",
         "ME_OPS",
+        "AE_OPS",
         "FO_CHANGEOVER",
         "MARPOL_REF",
+        "ER_TESTS_DRILLS",
     ]
     assert all("not an IMO code" in c["source"] for c in deck + engine)
     fo = next(c for c in engine if c["entry_code"] == "FO_CHANGEOVER")
@@ -141,6 +158,91 @@ def test_anchoring_needs_cable_and_depth_once_the_anchor_is_down(nav, client):
     assert issues(client, r.json()["current"]["entry_id"]) == []
     r = submit(client, "deck", "ANCHORING", fields={"operation": "Anchor aweigh", "anchor": "Port"})
     assert issues(client, r.json()["current"]["entry_id"]) == []
+
+
+def deck(client, code: str, **fields):
+    r = submit(client, "deck", code, fields=fields)
+    assert r.status_code == 201, r.text
+    return r.json()["current"]["entry_id"]
+
+
+def test_every_default_code_opens_a_draft_that_passes_when_complete(nav, client):
+    # Fill every field of every deck and engine code from its own definition, then approve nothing:
+    # the draft must open and validate clean.
+    for book, officer in (("deck", OOW.user_id), ("engine", CHIEF.user_id)):
+        for code in client.get("/v1/log-codes", params={"book": book}).json():
+            fields = {}
+            for f in code["fields"]:
+                if f["nmea"]:
+                    continue
+                if f["kind"] == "choice":
+                    fields[f["name"]] = f["choices"][0]
+                elif f["kind"] in ("quantity", "number"):
+                    fields[f["name"]] = f["minimum"] if f["minimum"] is not None else 1
+                elif f["kind"] == "flag":
+                    fields[f["name"]] = True
+                elif f["kind"] == "time":
+                    fields[f["name"]] = "2026-10-07T04:00:00+00:00"
+                else:
+                    fields[f["name"]] = "x"
+            r = submit(client, book, code["entry_code"], officer=officer, fields=fields, remarks="x")
+            assert r.status_code == 201, (code["entry_code"], r.text)
+            entry_id = r.json()["current"]["entry_id"]
+            found = client.post(f"/v1/entries/{entry_id}/validate").json()["issues"]
+            # Only the operation rules that fire on the first choice (e.g. ECA entry on a high sulphur fuel).
+            assert [i for i in found if i["code"] != "operation_rule"] == [], (code["entry_code"], found)
+
+
+def test_quick_event_pob_keeps_approving_and_takes_the_pilot_name(nav, client):
+
+    r = client.post(
+        "/v1/entries", json={"quick_event": "PILOT_ON_BOARD", "officer_id": OOW.user_id, "request_id": str(uuid4())}
+    )
+    assert r.status_code == 201, r.text
+    entry_id = r.json()["current"]["entry_id"]
+    assert issues(client, entry_id) == []
+    assert approve(client, entry_id).status_code == 200
+    named = deck(client, "POB", pilot_name="Capt. Lindqvist", pilot_station="Pilot station E")
+    assert issues(client, named) == []
+
+
+def test_deck_rules(nav, client):
+    drill = deck(
+        client, "DRILL", drill_type="Abandon ship", duration_min=40, participants="Muster list B", result="Satisfactory"
+    )
+    assert issues(client, drill) == [("operation_rule", None)]  # boat_lowered not answered
+    ok = deck(
+        client, "DRILL", drill_type="Abandon ship", duration_min=40, participants="B", result="OK", boat_lowered=False
+    )
+    assert issues(client, ok) == []
+    failed = deck(client, "SAFETY_TEST", kind="Fire detection and alarm test", result="Zone 4 detector failed")
+    assert issues(client, failed) == [("operation_rule", None)]
+    passed = deck(client, "SAFETY_TEST", kind="Fire detection and alarm test", result="All zones OK")
+    assert issues(client, passed) == []
+    same = deck(client, "TIME_ZONE_CHANGE", from_offset_h=2, to_offset_h=2)
+    assert issues(client, same) == [("operation_rule", None)]
+    # An incident needs remarks.
+    bare = deck(client, "INCIDENT", incident_type="Near miss")
+    assert issues(client, bare) == [("missing_item", "remarks")]
+    r = submit(
+        client,
+        "deck",
+        "INCIDENT",
+        fields={"incident_type": "Near miss"},
+        remarks="Fishing vessel crossed ahead at 0.3 nm",
+    )
+    assert issues(client, r.json()["current"]["entry_id"]) == []
+
+
+def test_engine_tests_and_aux_engine_rules(nav, client):
+    ae = engine(client, "AE_OPS", generator="A/E No.2", operation="Running", ae_running_h=1200)
+    assert issues(client, ae) == [("operation_rule", None)]
+    drill = engine(client, "ER_TESTS_DRILLS", kind="Drill")
+    assert len(issues(client, drill)) == 2  # subject and participants
+    test = engine(client, "ER_TESTS_DRILLS", kind="Emergency generator test", result="On load 20 min, OK")
+    assert issues(client, test) == []
+    untested = engine(client, "ER_TESTS_DRILLS", kind="Fire alarm test")
+    assert issues(client, untested) == [("operation_rule", None)]
 
 
 def test_free_deck_codes_are_not_checked_against_the_table(client, draft):

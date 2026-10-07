@@ -96,6 +96,8 @@ describe("toValue", () => {
     expect(toValue(f("number"), "  ")).toEqual({});
     expect(toValue(f("number"), "-3,5")).toEqual({ value: -3.5 });
     expect(toValue(f("flag"), "no")).toEqual({ value: false });
+    expect(toValue(f("time"), "2026-10-07T04:00")).toEqual({ value: "2026-10-07T04:00:00.000Z" });
+    expect(toValue(f("time"), "yesterday")).toEqual({ error: "X: enter a date and time" });
     expect(toValue(f("text"), " A/E No.2 ")).toEqual({ value: "A/E No.2" });
   });
 });

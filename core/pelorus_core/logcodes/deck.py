@@ -1,10 +1,20 @@
 """Deck log codes for the manual entry form.
 
 IMO prescribes no code table for the deck log; these are Pelorus's own codes,
-like the quick events (SBE, POB, EOSP). Three to start with: the hourly
-position and weather line, the watch handover, and anchoring. Deck
-codes outside this table (quick events, checklists, the engine noon line)
+like the quick events (SBE, POB, EOSP). The table: the watch (hourly
+position, handover, composition), manoeuvring (anchoring, pilot, tugs,
+berthing, canal transit, draft), operations (cargo, notices to the port,
+passage plan, time zone change), safety (drills, tests and inspections),
+incidents, visits and inspections, ECDIS safety settings. Deck codes outside
+this table (SBE, EOSP, checklist completion lines, the engine noon line)
 stay free.
+
+``POB`` and ``STEERING_GEAR_TEST`` are codes that already existed (a quick
+event, a checklist line); their templates carry the fields those drafts
+already have plus the new ones, all optional, so drafts opened before keep
+approving. Nothing here is verified against the SOLAS, STCW or ISM text; a
+row's ``source`` says "Pelorus deck log code" and the basis, where there is
+one, is the comparison table in the project files, marked unverified.
 
 Field keys are the ones the Deck Log PDF reads into its columns
 (``reports/deck_log.py``); ``nmea`` names the snapshot value that fills the
@@ -21,14 +31,78 @@ SOURCE = "Pelorus deck log code (not an IMO code)"
 BEAUFORT = tuple(str(n) for n in range(13))
 ANCHOR_OPERATIONS = ("Let go", "Brought up", "Anchor aweigh")
 ANCHORS = ("Port", "Starboard", "Both")
+BERTHING_OPERATIONS = ("First line ashore", "All fast", "Singled up", "Last line let go", "Shifted along the berth")
+ALONGSIDE = ("Port side to", "Starboard side to", "Stern to", "Moored to buoys")
+TUG_OPERATIONS = ("Made fast", "Cast off")
+CANAL_OPERATIONS = ("Entered", "Left", "Anchored / waiting", "Transit completed")
+CARGO_OPERATIONS = ("Cargo operation commenced", "Cargo operation completed", "Hatches opened", "Hatches closed")
+DRILL_TYPES = ("Fire", "Abandon ship", "Man overboard", "Security", "Enclosed space rescue", "Other")
+SAFETY_TESTS = (
+    "Steering gear test (pre-departure)",
+    "Fire detection and alarm test",
+    "LSA inspection (monthly)",
+    "FFA inspection (monthly)",
+    "Lifeboat / rescue boat lowering",
+    "CO2 / fixed system check",
+    "Other",
+)
+INCIDENT_TYPES = (
+    "Collision",
+    "Grounding",
+    "Near miss",
+    "Pollution",
+    "Stowaway",
+    "Illness / injury / death",
+    "Machinery or equipment failure",
+    "Other",
+)
+INSPECTION_BODIES = ("Port State Control", "Flag State", "Class", "Vetting", "ISM internal audit", "Other")
+VISIT_KINDS = ("Crew sign on", "Crew sign off", "Visitor / contractor", "Pilot boarding party")
+NOTICE_KINDS = ("Arrival notice", "ETA update", "Departure notice", "Pre-arrival information", "Other")
+NOTICE_VIA = ("VHF", "E-mail", "Agent", "Port portal", "Other")
+WATCH_COMPOSITION_REASONS = (
+    "Canal / strait passage",
+    "Restricted visibility",
+    "Manoeuvring",
+    "Heavy traffic",
+    "Return to normal",
+    "Other",
+)
+ECDIS_PARAMETERS = ("Safety contour", "Safety depth", "Shallow contour", "Deep contour", "Cross-track limit", "Other")
 
 
-def _lat() -> FieldSpec:
-    return FieldSpec(label="Latitude", kind=FieldKind.NUMBER, unit="deg", minimum=-90, maximum=90, nmea="latitude")
+def _lat(required: bool = True) -> FieldSpec:
+    return FieldSpec(
+        label="Latitude", kind=FieldKind.NUMBER, unit="deg", minimum=-90, maximum=90, nmea="latitude", required=required
+    )
 
 
-def _lon() -> FieldSpec:
-    return FieldSpec(label="Longitude", kind=FieldKind.NUMBER, unit="deg", minimum=-180, maximum=180, nmea="longitude")
+def _lon(required: bool = True) -> FieldSpec:
+    return FieldSpec(
+        label="Longitude",
+        kind=FieldKind.NUMBER,
+        unit="deg",
+        minimum=-180,
+        maximum=180,
+        nmea="longitude",
+        required=required,
+    )
+
+
+def _nav(required: bool = True) -> dict[str, FieldSpec]:
+    """Position, speed and course as the quick events record them (field names ``sog``, ``cog``, ``heading``);
+    heading is never mandatory, not every ship has a gyro feed."""
+    return {
+        "latitude": _lat(required),
+        "longitude": _lon(required),
+        "sog": FieldSpec(label="Speed (SOG)", kind=FieldKind.QUANTITY, unit="kn", nmea="sog_kn", required=required),
+        "cog": FieldSpec(
+            label="Course (COG)", kind=FieldKind.QUANTITY, unit="deg", maximum=359.9, nmea="cog_deg", required=required
+        ),
+        "heading": FieldSpec(
+            label="Heading", kind=FieldKind.QUANTITY, unit="deg", maximum=359.9, nmea="heading_deg", required=False
+        ),
+    }
 
 
 def _course() -> FieldSpec:
@@ -116,6 +190,238 @@ DECK_LOG: tuple[EntryTemplate, ...] = (
             "latitude": _lat(),
             "longitude": _lon(),
             "anchorage": FieldSpec(label="Anchorage", kind=FieldKind.TEXT, required=False),
+        },
+    ),
+    # --- manoeuvring -----------------------------------------------------------------
+    # Quick event POB: its draft carries latitude, longitude, sog, cog and heading.
+    EntryTemplate(
+        book=Book.DECK,
+        entry_code="POB",
+        title="Pilot on board",
+        source=SOURCE,
+        fields={
+            "pilot_name": FieldSpec(label="Pilot name", kind=FieldKind.TEXT, required=False),
+            "pilot_station": FieldSpec(label="Boarding place", kind=FieldKind.TEXT, required=False),
+            **_nav(required=False),
+        },
+    ),
+    EntryTemplate(
+        book=Book.DECK,
+        entry_code="PILOT_AWAY",
+        title="Pilot away",
+        source=SOURCE,
+        fields={"pilot_name": FieldSpec(label="Pilot name", kind=FieldKind.TEXT, required=False), **_nav()},
+    ),
+    EntryTemplate(
+        book=Book.DECK,
+        entry_code="TUG_OPS",
+        title="Tugs",
+        source=SOURCE,
+        fields={
+            "operation": FieldSpec(label="Made fast / cast off", kind=FieldKind.CHOICE, choices=TUG_OPERATIONS),
+            "tug_name": FieldSpec(label="Tug name", kind=FieldKind.TEXT),
+            "position_on_ship": FieldSpec(
+                label="Position on the ship (e.g. fwd, aft, starboard quarter)", kind=FieldKind.TEXT, required=False
+            ),
+            "bollard_pull_t": FieldSpec(label="Bollard pull", kind=FieldKind.QUANTITY, unit="t", required=False),
+        },
+    ),
+    EntryTemplate(
+        book=Book.DECK,
+        entry_code="BERTHING",
+        title="Berthing",
+        source=SOURCE,
+        fields={
+            "operation": FieldSpec(label="Operation", kind=FieldKind.CHOICE, choices=BERTHING_OPERATIONS),
+            "berth": FieldSpec(label="Berth / terminal", kind=FieldKind.TEXT),
+            "alongside": FieldSpec(label="Alongside", kind=FieldKind.CHOICE, choices=ALONGSIDE, required=False),
+            "latitude": _lat(),
+            "longitude": _lon(),
+        },
+    ),
+    EntryTemplate(
+        book=Book.DECK,
+        entry_code="CANAL_TRANSIT",
+        title="Canal / river transit",
+        source=SOURCE,
+        fields={
+            "canal": FieldSpec(label="Canal or waterway (e.g. Kiel Canal)", kind=FieldKind.TEXT),
+            "operation": FieldSpec(label="Event", kind=FieldKind.CHOICE, choices=CANAL_OPERATIONS),
+            "pilot_name": FieldSpec(label="Pilot name", kind=FieldKind.TEXT, required=False),
+            "latitude": _lat(),
+            "longitude": _lon(),
+        },
+    ),
+    EntryTemplate(
+        book=Book.DECK,
+        entry_code="DRAFTS",
+        title="Draft readings",
+        source=SOURCE,
+        fields={
+            "draft_fwd_m": FieldSpec(label="Draft forward", kind=FieldKind.QUANTITY, unit="m", maximum=30),
+            "draft_mid_m": FieldSpec(
+                label="Draft midships", kind=FieldKind.QUANTITY, unit="m", maximum=30, required=False
+            ),
+            "draft_aft_m": FieldSpec(label="Draft aft", kind=FieldKind.QUANTITY, unit="m", maximum=30),
+            "occasion": FieldSpec(label="Occasion", kind=FieldKind.CHOICE, choices=("Departure", "Arrival", "Other")),
+        },
+    ),
+    EntryTemplate(
+        book=Book.DECK,
+        entry_code="WATCH_COMPOSITION",
+        title="Watch composition",
+        source=SOURCE,
+        fields={
+            "bridge_team": FieldSpec(label="Bridge team (names and posts)", kind=FieldKind.TEXT),
+            "reason": FieldSpec(
+                label="Reason for the change", kind=FieldKind.CHOICE, choices=WATCH_COMPOSITION_REASONS
+            ),
+            "helmsman": FieldSpec(label="Helmsman / steering mode", kind=FieldKind.TEXT, required=False),
+        },
+    ),
+    # --- operations --------------------------------------------------------------------
+    EntryTemplate(
+        book=Book.DECK,
+        entry_code="CARGO_OPS",
+        title="Cargo operation",
+        source=SOURCE,
+        fields={
+            "operation": FieldSpec(label="Event", kind=FieldKind.CHOICE, choices=CARGO_OPERATIONS),
+            "hatches": FieldSpec(label="Hatch or tank numbers", kind=FieldKind.TEXT, required=False),
+            "cargo": FieldSpec(label="Cargo", kind=FieldKind.TEXT, required=False),
+            "cargo_watch": FieldSpec(label="Cargo watch officer", kind=FieldKind.TEXT, required=False),
+        },
+    ),
+    EntryTemplate(
+        book=Book.DECK,
+        entry_code="NOTICE_SENT",
+        title="Notice to the port",
+        source=SOURCE,
+        fields={
+            "authority": FieldSpec(label="Sent to (port authority, agent, VTS)", kind=FieldKind.TEXT),
+            "notice": FieldSpec(label="Notice", kind=FieldKind.CHOICE, choices=NOTICE_KINDS),
+            "eta": FieldSpec(label="ETA given (UTC)", kind=FieldKind.TIME, required=False),
+            "via": FieldSpec(label="Sent by", kind=FieldKind.CHOICE, choices=NOTICE_VIA, required=False),
+        },
+    ),
+    EntryTemplate(
+        book=Book.DECK,
+        entry_code="PASSAGE_PLAN",
+        title="Passage plan approved",
+        source=SOURCE,
+        fields={
+            "plan_ref": FieldSpec(label="Plan reference or version", kind=FieldKind.TEXT),
+            "from_port": FieldSpec(label="From", kind=FieldKind.TEXT),
+            "to_port": FieldSpec(label="To", kind=FieldKind.TEXT),
+            "approved_by": FieldSpec(label="Approved by (master)", kind=FieldKind.TEXT),
+        },
+    ),
+    EntryTemplate(
+        book=Book.DECK,
+        entry_code="TIME_ZONE_CHANGE",
+        title="Ship's time changed",
+        source=SOURCE,
+        fields={
+            "from_offset_h": FieldSpec(
+                label="Old zone, hours from UTC", kind=FieldKind.NUMBER, unit="h", minimum=-14, maximum=14
+            ),
+            "to_offset_h": FieldSpec(
+                label="New zone, hours from UTC", kind=FieldKind.NUMBER, unit="h", minimum=-14, maximum=14
+            ),
+            "latitude": _lat(),
+            "longitude": _lon(),
+        },
+    ),
+    # --- safety -------------------------------------------------------------------------
+    EntryTemplate(
+        book=Book.DECK,
+        entry_code="DRILL",
+        title="Safety drill",
+        source=SOURCE,
+        fields={
+            "drill_type": FieldSpec(label="Drill", kind=FieldKind.CHOICE, choices=DRILL_TYPES),
+            "duration_min": FieldSpec(label="Duration", kind=FieldKind.QUANTITY, unit="min", maximum=600),
+            "participants": FieldSpec(label="Participants (names or muster list station)", kind=FieldKind.TEXT),
+            "scenario": FieldSpec(label="Scenario", kind=FieldKind.TEXT, required=False),
+            "boat_lowered": FieldSpec(label="Lifeboat / rescue boat lowered", kind=FieldKind.FLAG, required=False),
+            "result": FieldSpec(label="Result and comments", kind=FieldKind.TEXT),
+            "latitude": _lat(),
+            "longitude": _lon(),
+        },
+    ),
+    EntryTemplate(
+        book=Book.DECK,
+        entry_code="SAFETY_TEST",
+        title="Safety test or inspection",
+        source=SOURCE,
+        fields={
+            "kind": FieldSpec(label="Test or inspection", kind=FieldKind.CHOICE, choices=SAFETY_TESTS),
+            "result": FieldSpec(label="Result", kind=FieldKind.TEXT),
+            "defects": FieldSpec(label="Defects found and action", kind=FieldKind.TEXT, required=False),
+        },
+    ),
+    # Checklist line (examples/pre-arrival-checklist.json): same fields as its draft.
+    EntryTemplate(
+        book=Book.DECK,
+        entry_code="STEERING_GEAR_TEST",
+        title="Steering gear tested",
+        source=SOURCE,
+        fields={
+            "latitude": _lat(required=False),
+            "longitude": _lon(required=False),
+            "result": FieldSpec(label="Result", kind=FieldKind.TEXT),
+        },
+    ),
+    # --- incidents, visits and inspections ---------------------------------------------------
+    EntryTemplate(
+        book=Book.DECK,
+        entry_code="INCIDENT",
+        title="Incident",
+        source=SOURCE,
+        remarks_required=True,
+        fields={
+            "incident_type": FieldSpec(label="Type", kind=FieldKind.CHOICE, choices=INCIDENT_TYPES),
+            "reported_to": FieldSpec(label="Reported to (company DPA, authority)", kind=FieldKind.TEXT, required=False),
+            "latitude": _lat(),
+            "longitude": _lon(),
+        },
+    ),
+    EntryTemplate(
+        book=Book.DECK,
+        entry_code="VISIT",
+        title="Crew change or visitor on board",
+        source=SOURCE,
+        fields={
+            "kind": FieldSpec(label="Event", kind=FieldKind.CHOICE, choices=VISIT_KINDS),
+            "names": FieldSpec(label="Names and ranks, or company", kind=FieldKind.TEXT),
+            "location": FieldSpec(label="Place", kind=FieldKind.TEXT, required=False),
+        },
+    ),
+    EntryTemplate(
+        book=Book.DECK,
+        entry_code="INSPECTION",
+        title="Inspection on board",
+        source=SOURCE,
+        fields={
+            "body": FieldSpec(label="Inspecting body", kind=FieldKind.CHOICE, choices=INSPECTION_BODIES),
+            "inspector": FieldSpec(label="Inspector", kind=FieldKind.TEXT, required=False),
+            "result": FieldSpec(
+                label="Result (e.g. no deficiencies, number of deficiencies)", kind=FieldKind.TEXT, required=False
+            ),
+            "started_at": FieldSpec(label="Started (UTC)", kind=FieldKind.TIME, required=False),
+            "finished_at": FieldSpec(label="Finished (UTC)", kind=FieldKind.TIME, required=False),
+        },
+    ),
+    EntryTemplate(
+        book=Book.DECK,
+        entry_code="ECDIS_SETTINGS",
+        title="ECDIS safety setting changed",
+        source=SOURCE,
+        fields={
+            "parameter": FieldSpec(label="Setting", kind=FieldKind.CHOICE, choices=ECDIS_PARAMETERS),
+            "old_value": FieldSpec(label="Old value", kind=FieldKind.TEXT),
+            "new_value": FieldSpec(label="New value", kind=FieldKind.TEXT),
+            "reason": FieldSpec(label="Reason", kind=FieldKind.TEXT),
         },
     ),
 )

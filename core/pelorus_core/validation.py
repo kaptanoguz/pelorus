@@ -260,9 +260,29 @@ class LogBookValidator:
         return out
 
 
+def _zone_changes(entry: LogEntry) -> list[str]:
+    a, b = _number(value(entry, "from_offset_h")), _number(value(entry, "to_offset_h"))
+    return ["Old and new zone are the same"] if a is not None and a == b else []
+
+
+def _drilled_boat(entry: LogEntry) -> list[str]:
+    if value(entry, "drill_type") == "Abandon ship" and value(entry, "boat_lowered") is None:
+        return ["boat_lowered: say whether a lifeboat or rescue boat was lowered, required for an abandon ship drill"]
+    return []
+
+
+def _failed_test_names_defects(entry: LogEntry) -> list[str]:
+    # An inspection that found nothing says so in the result; a failed one must name the action taken.
+    result = str(value(entry, "result") or "").lower()
+    if any(w in result for w in ("fail", "defect", "not ok", "unserviceable")) and value(entry, "defects") is None:
+        return ["defects: required when the result reports a failure or a defect"]
+    return []
+
+
 class DeckLogValidator(LogBookValidator):
-    """Deck log codes: the template, and on ``ANCHORING`` the cable and depth
-    once the anchor is down."""
+    """Deck log codes: the template, and the rules below on a complete line:
+    cable and depth once the anchor is down, a boat answer on an abandon ship
+    drill, defects named when a test failed, a time zone change that changes the zone."""
 
     book = Book.DECK
     rules = {
@@ -270,6 +290,9 @@ class DeckLogValidator(LogBookValidator):
             required_if("operation", "Let go", "shackles", "depth_m"),
             required_if("operation", "Brought up", "shackles", "depth_m"),
         ),
+        "DRILL": (_drilled_boat,),
+        "SAFETY_TEST": (_failed_test_names_defects,),
+        "TIME_ZONE_CHANGE": (_zone_changes,),
     }
 
 
@@ -306,6 +329,21 @@ def _marpol_record_book(entry: LogEntry) -> list[str]:
     return []
 
 
+_TESTS_WITH_RESULT = frozenset({"Emergency generator test", "Steering gear test (pre-departure)", "Fire alarm test"})
+
+
+def _tests_need(entry: LogEntry) -> list[str]:
+    kind = value(entry, "kind")
+    out = []
+    if kind in ("Drill", "Training") and value(entry, "drill_type") is None:
+        out.append(f"Drill / training subject: required for {kind}")
+    if kind in ("Drill", "Training", "Watch composition") and value(entry, "participants") is None:
+        out.append(f"Participants / watch members: required for {kind}")
+    if kind in _TESTS_WITH_RESULT and value(entry, "result") is None:
+        out.append(f"Result: required for {kind}")
+    return out
+
+
 class EngineLogValidator(LogBookValidator):
     """Engine log codes: the template (fuel type and sulphur content are
     mandatory for ``FO_CHANGEOVER``, an E/R mode for ``ER_WATCH_HANDOVER``)
@@ -314,8 +352,10 @@ class EngineLogValidator(LogBookValidator):
     book = Book.ENGINE
     rules = {
         "ME_OPS": (required_if("operation", "Running", "me_rpm", "me_load_pct", "me_lo_press_bar", "me_lo_temp_c"),),
+        "AE_OPS": (required_if("operation", "Running", "ae_load_kw"),),
         "FO_CHANGEOVER": (_changeover_changes_fuel, _eca_sulphur),
         "MARPOL_REF": (_marpol_record_book,),
+        "ER_TESTS_DRILLS": (_tests_need,),
     }
 
 
