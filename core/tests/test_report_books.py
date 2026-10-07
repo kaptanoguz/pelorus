@@ -27,6 +27,7 @@ DUTY = Officer(officer_id="2E-DEMIR", name="A. Demir", rank=Rank.SECOND_ENGINEER
 
 # One code per book to print a corrected, re-signed line; its first required quantity is corrected.
 CORRECTED = {
+    Book.ORB_PART_I: "C11",
     Book.ORB_PART_II: "A",
     Book.CARGO_RECORD: "I",
     Book.BALLAST_WATER: "A",
@@ -39,7 +40,7 @@ SKIP = {
     Book.BALLAST_WATER: {"C1"},
     Book.GARBAGE: {"DISCHARGE_SEA", "INCINERATION"},
 }
-CODED = (Book.ORB_PART_II, Book.CARGO_RECORD, Book.BALLAST_WATER)
+CODED = (Book.ORB_PART_I, Book.ORB_PART_II, Book.CARGO_RECORD, Book.BALLAST_WATER)
 MARPOL_BOOKS = (*CODED, Book.GARBAGE)
 
 

@@ -12,5 +12,5 @@ class OrbPartILayout(CodedBookLayout):
     book_title = "OIL RECORD BOOK PART I"
     form_note = (
         "Machinery space operations (all ships). Form: MARPOL Annex I, Appendix III (MEPC.187(59));"
-        " entries per MEPC.1/Circ.736/Rev.2."
+        " entries per MEPC.1/Circ.736/Rev.2. Electronic record format designed in line with MEPC.312(74)."
     )
