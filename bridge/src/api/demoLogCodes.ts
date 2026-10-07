@@ -914,6 +914,73 @@ export const DEMO_LOG_CODES: LogCode[] = [
   },
   {
     "book": "deck",
+    "entry_code": "BUNKER_OPS",
+    "title": "Bunkering (times only)",
+    "source": "Pelorus deck log code (not an IMO code); quantities and the operation itself are recorded in Oil Record Book Part I",
+    "remarks_required": false,
+    "fields": [
+      {
+        "name": "operation",
+        "label": "Event",
+        "kind": "choice",
+        "unit": null,
+        "choices": [
+          "Bunkering commenced",
+          "Bunkering completed"
+        ],
+        "required": true,
+        "minimum": null,
+        "maximum": null,
+        "nmea": null
+      },
+      {
+        "name": "supplier",
+        "label": "Barge or supplier",
+        "kind": "text",
+        "unit": null,
+        "choices": [],
+        "required": false,
+        "minimum": null,
+        "maximum": null,
+        "nmea": null
+      },
+      {
+        "name": "orb_ref",
+        "label": "Oil Record Book Part I code / item",
+        "kind": "text",
+        "unit": null,
+        "choices": [],
+        "required": false,
+        "minimum": null,
+        "maximum": null,
+        "nmea": null
+      },
+      {
+        "name": "latitude",
+        "label": "Latitude",
+        "kind": "number",
+        "unit": "deg",
+        "choices": [],
+        "required": true,
+        "minimum": -90.0,
+        "maximum": 90.0,
+        "nmea": "latitude"
+      },
+      {
+        "name": "longitude",
+        "label": "Longitude",
+        "kind": "number",
+        "unit": "deg",
+        "choices": [],
+        "required": true,
+        "minimum": -180.0,
+        "maximum": 180.0,
+        "nmea": "longitude"
+      }
+    ]
+  },
+  {
+    "book": "deck",
     "entry_code": "NOTICE_SENT",
     "title": "Notice to the port",
     "source": "Pelorus deck log code (not an IMO code)",
