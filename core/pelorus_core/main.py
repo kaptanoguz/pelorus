@@ -153,7 +153,12 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
 
         # Report PDFs show record content: station token, never public.
         app.include_router(
-            reports_router(services.logbook.store.read_all, services.particulars, services.verify_base_url),
+            reports_router(
+                services.logbook.store.read_all,
+                services.particulars,
+                services.verify_base_url,
+                lambda: services.bridge.config.tanks if services.bridge else None,
+            ),
             dependencies=[Depends(require_station)],
         )
 

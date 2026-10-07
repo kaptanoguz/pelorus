@@ -100,6 +100,7 @@ class CodedBookLayout(BookLayout):
     pagesize = A4
     book: Book
     close_blank_space = True
+    form_particulars = True
 
     def __init__(self) -> None:
         fixed = sum(w for _, w in _COLS if w)

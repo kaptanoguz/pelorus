@@ -7,6 +7,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from ..bridge.rules import TankRegister
 from ..events import EventEnvelope
 from ..models import Book, Officer
 from .bwrb import BallastWaterLayout
@@ -70,12 +71,15 @@ def render_report(
     verify_base_url: str,
     master: Officer | None = None,
     exported_at: datetime | None = None,
+    tanks: TankRegister | None = None,
 ) -> InspectorReport:
     """The inspector PDF for one book and period.
 
     ``events`` is the ship chain from the first event (``SqliteEventStore.read_all()``
     on board, or the office mirror). ``verify_base_url`` is the office mirror's
-    public address printed in each page's QR code.
+    public address printed in each page's QR code. ``tanks`` (the ship's tank
+    register) adds the unsealed "Plan view of cargo and slop tanks" front page
+    to the ORB Part II and Cargo Record Book.
     """
     if particulars.imo != request.vessel_imo:
         raise ExportError("particulars are for another vessel")
@@ -90,6 +94,7 @@ def render_report(
         urls,
         master,
         exported_at or datetime.now(UTC),
+        tanks,
     )
     return InspectorReport(pdf=pdf, data=sealed.data, seals=sealed.seals, urls=urls)
 

@@ -20,8 +20,9 @@ from .model import ReportRequest, VesselParticulars
 from .service import LAYOUTS, render_report
 
 
-def create_router(read_chain: Any, particulars: VesselParticulars, verify_base_url: str) -> Any:
-    """``read_chain()`` returns the ship chain from the first event (``SqliteEventStore.read_all``)."""
+def create_router(read_chain: Any, particulars: VesselParticulars, verify_base_url: str, read_tanks: Any = None) -> Any:
+    """``read_chain()`` returns the ship chain from the first event (``SqliteEventStore.read_all``);
+    ``read_tanks()`` the ship's tank register for the tank plan page, or None."""
     from fastapi import APIRouter, HTTPException, Query, Response
 
     router = APIRouter(prefix="/v1/reports", tags=["reports"])
@@ -41,7 +42,8 @@ def create_router(read_chain: Any, particulars: VesselParticulars, verify_base_u
             raise HTTPException(422, {"error": "invalid", "message": "invalid period"}) from e
         events: list[EventEnvelope] = list(read_chain())
         try:
-            report = render_report(events, request, particulars, verify_base_url)
+            tanks = read_tanks() if read_tanks else None
+            report = render_report(events, request, particulars, verify_base_url, tanks=tanks)
         except ChainError as e:
             raise HTTPException(409, {"error": "chain_broken", "message": str(e)}) from e
         except (ExportError, LayoutError) as e:

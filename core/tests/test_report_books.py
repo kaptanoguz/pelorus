@@ -14,6 +14,7 @@ import pytest
 pytest.importorskip("reportlab")
 pypdf = pytest.importorskip("pypdf")
 
+from pelorus_core.bridge import Tank, TankKind, TankRegister  # noqa: E402
 from pelorus_core.logbook import Logbook  # noqa: E402
 from pelorus_core.marpol import MARPOL_CODES, EntryTemplate, FieldKind  # noqa: E402
 from pelorus_core.models import Book, FieldValue, LogEntry, Officer, Rank  # noqa: E402
@@ -66,8 +67,21 @@ def request(book: Book, end: date = date(2026, 10, 8)) -> ReportRequest:
     return ReportRequest(vessel_imo=IMO, book=book, start=date(2026, 10, 7), end=end)
 
 
-def render(store, book: Book, **kw):
-    return render_report(store.read_all(), request(book, **kw), SHIP, VERIFY, master=MASTER, exported_at=EXPORTED)
+# Made-up tanks, three decimals as written in the book.
+TANKS = TankRegister(
+    tanks=(
+        Tank(tank_id="1P", name="No. 1 cargo tank (P)", kind=TankKind.CARGO, capacity_m3=412.375),
+        Tank(tank_id="1S", name="No. 1 cargo tank (S)", kind=TankKind.CARGO, capacity_m3=410.06),
+        Tank(tank_id="SLOP-P", name="Slop tank (P)", kind=TankKind.SLOP, capacity_m3=95.125, depth_m=3.4),
+        Tank(tank_id="SL1", name="Sludge tank", kind=TankKind.SLUDGE, capacity_m3=12.0),
+    )
+)
+
+
+def render(store, book: Book, tanks=None, **kw):
+    return render_report(
+        store.read_all(), request(book, **kw), SHIP, VERIFY, master=MASTER, exported_at=EXPORTED, tanks=tanks
+    )
 
 
 def pages_of(store, book: Book) -> list[str]:
@@ -319,7 +333,7 @@ def test_write_sample_pdfs(store, books):
     out = os.environ["PELORUS_SAMPLE_DIR"]
     for book in (Book.ENGINE, *MARPOL_BOOKS):
         with open(os.path.join(out, f"{book.value.replace('_', '-')}-sample.pdf"), "wb") as f:
-            f.write(render(store, book).pdf)
+            f.write(render(store, book, tanks=TANKS).pdf)
 
 
 # --- MEPC.1/Circ.736/Rev.2 general guidance on ORB entries --------------------------
@@ -383,3 +397,75 @@ def test_unused_space_at_the_page_foot_is_closed_with_one_line(store, books, boo
 @pytest.mark.parametrize("book", CODED)
 def test_entries_signed_in_operation_order_are_not_missed_entries(store, books, book):
     assert "missed operational entry" not in " ".join(pages_of(store, book))
+
+
+# --- Cargo Record Book against the printed book ------------------------------------
+
+# "List of items to be recorded" of a printed Cargo Record Book (photo, 2026-10-07): item -> label start.
+PRINTED_CRB_ITEMS = {
+    "A": ("1", "2"),
+    "B": ("3", "4.1", "4.2", "5", "6"),
+    "C": ("7", "8", "9", "9.1", "9.2", "10", "11.1", "11.2", "11.3"),
+    "D": ("12", "13.1", "13.2", "13.3", "14"),
+    "E": ("15", "15.1", "15.2", "15.3", "16"),
+    "F": ("17", "18", "19"),
+    "G": ("20", "21"),
+    "H": ("22", "23", "23.2", "24", "25"),
+    "I": ("26", "27", "28"),
+    "J": ("29", "30", "31", "32", "33", "34", "35", "36", "37"),
+    "K": (),
+}
+
+
+def test_cargo_record_codes_and_items_match_the_printed_list():
+    for code, items in PRINTED_CRB_ITEMS.items():
+        tpl = MARPOL_CODES.get(Book.CARGO_RECORD, code)
+        assert {f.item for f in tpl.fields.values() if f.item} == set(items), code
+    c = MARPOL_CODES.get(Book.CARGO_RECORD, "C").fields
+    assert (c["emptied"].item, c["stripping_per_pa_manual"].item, c["retained_m3"].item) == ("9", "9.1", "9.2")
+
+
+def test_cargo_record_unloading_emptied_needs_the_stripping_confirmation(logbook, snapshot, second_officer):
+    from pelorus_core.marpol import TemplateViolation
+
+    tpl = MARPOL_CODES.get(Book.CARGO_RECORD, "C")
+    fields = {k: v for k, v in filled(tpl, 1).items() if k != "stripping_per_pa_manual"}
+    e = tpl.draft(
+        entry_id=uuid4(), vessel_imo=IMO, occurred_at=DAY, author_id="2O", nmea_snapshot=snapshot, fields=fields
+    )
+    logbook.create(e, "2O")
+    with pytest.raises(TemplateViolation, match="stripping_per_pa_manual"):
+        logbook.approve(e.entry_id, second_officer)
+
+
+@pytest.mark.parametrize("book", CODED)
+def test_coded_pages_name_the_vessel_as_the_form_does(store, books, book):
+    for page in pages_of(store, book):
+        assert "Name of ship MV Kaptan Oğuz" in page and "Distinctive number or letters 9HXY7" in page
+        assert "Signature of master" in page
+
+
+def test_orb_part_ii_pages_carry_the_cargo_ballast_heading(store, books):
+    assert all("Cargo/Ballast Operations (Oil Tankers)" in p for p in pages_of(store, Book.ORB_PART_II))
+    assert all("Cargo/Ballast Operations" not in p for p in pages_of(store, Book.CARGO_RECORD))
+
+
+@pytest.mark.parametrize("book", [Book.CARGO_RECORD, Book.ORB_PART_II])
+def test_tank_plan_front_page_from_the_tank_register(store, books, book):
+    report = render(store, book, tanks=TANKS)
+    pages = [flat(p) for p in text_of(report.pdf)]
+    assert len(pages) == len(report.seals) + 1  # the plan page is not a sealed page
+    plan = pages[0]
+    assert "Plan view of cargo and slop tanks" in plan
+    assert "No. 1 cargo tank (P) 412.375" in plan and "No. 1 cargo tank (S) 410.060" in plan
+    assert "Slop tank (P) 95.125" in plan and "Depth of slop tank(s) (m) Slop tank (P): 3.400" in plan
+    assert "Sludge tank" not in plan
+    assert "this page carries no seal" in plan and "Page 1 of" not in plan
+    assert "Page 1 of" in pages[1]
+    assert report.seals == render(store, book).seals  # the register does not change the sealed pages
+
+
+def test_no_tank_plan_without_a_register_or_for_other_books(store, books):
+    assert "Plan view" not in pages_of(store, Book.CARGO_RECORD)[0]
+    report = render(store, Book.BALLAST_WATER, tanks=TANKS)
+    assert len(text_of(report.pdf)) == len(report.seals)
