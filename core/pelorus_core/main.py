@@ -7,10 +7,12 @@ It mounts the ship-side routers and nothing else:
 - ``validation``: ``POST /v1/entries/{id}/validate`` and
   ``GET /v1/validation/missing-watches``; approve and sign answer 422 on
   the same issues
-- ``countersign``: the master's page countersignature (PIN, master only)
-  under ``/v1/logbooks``
+- ``countersign``: the page countersignature (PIN; the master, or the
+  chief engineer for the engine log) under ``/v1/logbooks``
 - ``quick_events``: the bridge quick-event buttons and ``POST /v1/entries``,
   which opens a pending draft with the navigation snapshot
+- ``manual_entry``: the deck and engine log form, ``GET /v1/log-codes`` and
+  ``POST /v1/entries/manual``
 - ``bridge.api``: the engine-deck bridge under ``/engine-deck``, behind the
   station token (below)
 - ``reports.api``: inspector PDF download under ``/v1/reports``, behind the
@@ -38,6 +40,8 @@ Settings (environment):
   ``serial:/dev/ttyUSB0:4800``. Unset, every draft records the snapshot as
   ``unavailable`` with that reason; no value is ever made up.
 - ``PELORUS_QUICK_EVENTS``: JSON file replacing the default quick event table.
+- ``PELORUS_LOG_CODES``: JSON file replacing the deck and engine log code table
+  of the manual entry form (``logcodes``).
 - ``PELORUS_VESSEL_NAME`` and ``PELORUS_VERIFY_URL`` (the office server's
   public address printed in each page's QR code): both set, ``/v1/reports``
   is mounted. ``PELORUS_FLAG``, ``PELORUS_CALL_SIGN``,
@@ -64,6 +68,9 @@ from .countersign import CountersignService
 from .countersign import create_router as countersign_router
 from .entries_api import create_router as entries_router
 from .logbook import Logbook
+from .logcodes import LOG_CODES, load_log_codes
+from .manual_entry import create_router as manual_entry_router
+from .marpol import CodeTable
 from .models import NmeaSnapshot
 from .quick_events import DEFAULT_QUICK_EVENTS, QuickEvent, load_quick_events
 from .quick_events import create_router as quick_events_router
@@ -107,6 +114,7 @@ class ShipServices:
     signing: SigningService
     bridge: EngineDeckBridge | None = None
     quick_events: Sequence[QuickEvent] = DEFAULT_QUICK_EVENTS
+    log_codes: CodeTable = LOG_CODES
     snapshot_provider: Callable[[], NmeaSnapshot] = no_nmea_feed
     particulars: Any = None  # reports.VesselParticulars; with verify_base_url, mounts /v1/reports
     verify_base_url: str | None = None
@@ -150,13 +158,16 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
     def health() -> dict[str, str]:
         return {"status": "ok", "vessel_imo": services.logbook.vessel_imo}
 
-    validation = ValidationService(services.logbook, services.logbook.code_table)
+    validation = ValidationService(services.logbook, services.logbook.code_table, log_codes=services.log_codes)
     app.include_router(auth_router(services.auth, services.signing, validation))
     app.include_router(entries_router(services.logbook, services.directory, validation))
     app.include_router(validation_router(validation))
     app.include_router(countersign_router(CountersignService(services.logbook, services.auth)))
     app.include_router(
         quick_events_router(services.logbook, services.directory, services.quick_events, services.snapshot_provider)
+    )
+    app.include_router(
+        manual_entry_router(services.logbook, services.directory, services.snapshot_provider, services.log_codes)
     )
     if services.bridge is not None:
         app.include_router(engine_deck_router(services.bridge), dependencies=[Depends(require_station)])
@@ -197,6 +208,8 @@ def services_from_env(env: dict[str, str] | None = None) -> ShipServices:
     )
     if env.get("PELORUS_QUICK_EVENTS"):
         services.quick_events = load_quick_events(env["PELORUS_QUICK_EVENTS"])
+    if env.get("PELORUS_LOG_CODES"):
+        services.log_codes = load_log_codes(env["PELORUS_LOG_CODES"])
     if env.get("PELORUS_NMEA"):
         services.snapshot_provider = _start_nmea(env["PELORUS_NMEA"], services.closers)
     if env.get("PELORUS_VESSEL_NAME") and env.get("PELORUS_VERIFY_URL"):

@@ -22,6 +22,7 @@ packages = [
     "pelorus_core",
     "pelorus_core.auth",
     "pelorus_core.bridge",
+    "pelorus_core.logcodes",
     "pelorus_core.marpol",
     "pelorus_core.nmea",
     "pelorus_core.reports",

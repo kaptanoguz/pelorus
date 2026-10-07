@@ -1,14 +1,18 @@
 // The ship server routes the bridge UI calls today (core/pelorus_core/main.py):
 // the entry queue, approve, dismiss, sign, the crew list for the signer
 // picker, the quick event buttons with POST /v1/entries, and the master's
-// page countersignature under /v1/logbooks. Errors arrive as {"detail": {"error": kind, "message", ...}}.
+// page countersignature under /v1/logbooks, and the manual entry form
+// (/v1/log-codes, /v1/entries/manual). Errors arrive as {"detail": {"error": kind, "message", ...}}.
 
 import { AccountLocked, PinRejected, ShipServerUnreachable, SignRefused, StaleRevision, ValidationRejected, type BridgeApi } from "./client";
 import type {
   Book,
   CountersignRequest,
   CrewMember,
+  FormBook,
+  LogCode,
   LogbookPage,
+  ManualEntryRequest,
   QuickEntryRequest,
   QueuedEntry,
   SignRequest,
@@ -29,6 +33,8 @@ export type ShipEntriesApi = Pick<
   | "getSigningPolicy"
   | "getSuggestedEvents"
   | "createQuickEntry"
+  | "getLogCodes"
+  | "createManualEntry"
   | "getLogbookPage"
   | "countersignPage"
 >;
@@ -93,6 +99,8 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
     getSigningPolicy: () => call<SigningPolicy>("GET", "/v1/auth/policy"),
     getSuggestedEvents: () => call<SuggestedEvent[]>("GET", "/v1/quick-events"),
     createQuickEntry: (req: QuickEntryRequest) => call<QueuedEntry>("POST", "/v1/entries", req),
+    getLogCodes: (book: FormBook) => call<LogCode[]>("GET", `/v1/log-codes?book=${encodeURIComponent(book)}`),
+    createManualEntry: (req: ManualEntryRequest) => call<QueuedEntry>("POST", "/v1/entries/manual", req),
     getLogbookPage: (book: Book, date: string, utcOffsetMin: number) =>
       call<LogbookPage>("GET", `/v1/logbooks/${encodeURIComponent(book)}/pages/${encodeURIComponent(date)}?tz=${utcOffsetMin}`),
     countersignPage: (req: CountersignRequest) => call<LogbookPage>("POST", "/v1/logbooks/countersign", req),

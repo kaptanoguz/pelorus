@@ -13,7 +13,7 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, Field, model_validator
 
-from ..models import SHA256_HEX, Book, Model, Rank, Scalar
+from ..models import SHA256_HEX, Book, Model, Rank, Scalar, SignerRole
 
 
 class ReportRequest(Model):
@@ -147,7 +147,8 @@ class ChainPoint(Model):
 
 
 class Countersignature(Model):
-    """The master's latest countersignature of one day's page (``PageCountersigned``).
+    """The latest countersignature of one day's page (``PageCountersigned``):
+    the master's, or on the engine log the chief engineer's (``signer_role``).
 
     ``valid`` is False when the page changed after it was countersigned (a
     correction, a later entry or a draft still waiting): it prints as no
@@ -158,6 +159,7 @@ class Countersignature(Model):
     master_id: str
     master_name: str
     master_rank: Rank
+    signer_role: SignerRole = SignerRole.MASTER
     signed_at: AwareDatetime
     sign_hash: str = Field(pattern=SHA256_HEX)
     valid: bool

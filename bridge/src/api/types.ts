@@ -196,7 +196,10 @@ export interface PageEntry {
   sign_hash?: string | null;
 }
 
-/** core: events.PageCountersigned. The master's countersignature of one page, PIN checked on board. */
+/**
+ * core: events.PageCountersigned. The countersignature of one page, PIN checked on board:
+ * the master's, or on the engine log the chief engineer's (`signer_role`). `master_*` name whoever countersigned.
+ */
 export interface PageCountersignature {
   book_type: Book;
   /** Ship's date, YYYY-MM-DD. */
@@ -205,7 +208,7 @@ export interface PageCountersignature {
   master_id: string;
   master_name: string;
   master_rank: Rank;
-  signer_role: "master";
+  signer_role: "master" | "chief_engineer";
   signed_at: string;
   entries: { entry_id: string; revision: number; sign_hash: string }[];
   prev_sign_hash: string | null;
@@ -319,6 +322,53 @@ export interface QuickEntryRequest {
   quick_event: string;
   officer_id: string;
   request_id: string;
+}
+
+/** The books with a manual entry form (core logcodes.FORM_BOOKS). */
+export type FormBook = Extract<Book, "deck" | "engine">;
+
+/** core: marpol.template.FieldKind */
+export type LogFieldKind = "quantity" | "number" | "text" | "choice" | "time" | "flag" | "location" | "position";
+
+/** core: manual_entry.LogFieldView. One field of the form. */
+export interface LogField {
+  name: string;
+  label: string;
+  kind: LogFieldKind;
+  unit: string | null;
+  choices: string[];
+  /** Mandatory before approval; a draft may still be opened without it. */
+  required: boolean;
+  minimum: number | null;
+  maximum: number | null;
+  /** Filled by the ship server from this NMEA value when left empty. */
+  nmea: string | null;
+}
+
+/** core: manual_entry.LogCodeView, from GET /v1/log-codes?book=. A Pelorus code, not an IMO code. */
+export interface LogCode {
+  book: FormBook;
+  entry_code: string;
+  title: string;
+  source: string;
+  remarks_required: boolean;
+  fields: LogField[];
+}
+
+/**
+ * POST /v1/entries/manual. Opens a PENDING draft. `request_id` is the
+ * idempotency key: one per submit, reused only to retry that submit.
+ * Fields left out that name an NMEA value are filled by the ship server.
+ */
+export interface ManualEntryRequest {
+  book: FormBook;
+  entry_code: string;
+  officer_id: string;
+  request_id: string;
+  /** ISO 8601 with offset; the ship server uses now when left out. */
+  occurred_at?: string;
+  fields: Record<string, Scalar>;
+  remarks: string;
 }
 
 /** A line in the recent activity feed: what happened on board, newest first. */

@@ -16,7 +16,11 @@ the PIN dialog opens. Two severities:
 For the MARPOL books the mandatory items, linked items and operation rules
 come from the code tables in ``marpol/`` (``EntryTemplate`` and the
 ``*_RULES`` dicts); nothing is added here. Deck and engine log keep free
-codes, so for them only chronology, time and the non-negative units apply.
+codes: an entry with a code from the manual entry form (``logcodes/``) is
+checked against its template by ``DeckLogValidator`` / ``EngineLogValidator``,
+the engine one with its own operation rules (ECA sulphur limit, which record
+book holds a MARPOL operation); any other deck or engine code gets only
+chronology, time and the non-negative units.
 
 ``missing_watches`` lists the watches of a ship's day that have no entry in
 the deck or engine log.
@@ -34,8 +38,9 @@ from uuid import UUID
 from pydantic import AwareDatetime, Field
 
 from .logbook import Logbook
+from .logcodes import LOG_CODES
 from .marpol import MARPOL_CODES, CodeTable
-from .marpol.template import EntryTemplate, FieldKind
+from .marpol.template import EntryTemplate, FieldKind, Rule, required_if, value
 from .models import Book, LogEntry, Model
 from .projection import EntryState, EntryStatus
 
@@ -228,16 +233,104 @@ def unit_issues(entry: LogEntry, table: CodeTable | None) -> list[ValidationIssu
     return out
 
 
+# --- deck and engine log codes ------------------------------------------------
+
+
+class LogBookValidator:
+    """Template check for one book's manual entry codes (``logcodes``), plus
+    the book's operation rules (``rules``: code -> rules over a complete line).
+    A code not in the table is left alone: the deck and engine log keep free codes."""
+
+    book: Book
+    rules: dict[str, tuple[Rule, ...]] = {}
+
+    def __init__(self, table: CodeTable = LOG_CODES) -> None:
+        self.table = table
+
+    def covers(self, entry: LogEntry) -> bool:
+        return entry.book is self.book and (entry.book, entry.entry_code) in self.table
+
+    def issues(self, entry: LogEntry) -> list[ValidationIssue]:
+        if not self.covers(entry):
+            return []
+        out = template_issues(entry, self.table)
+        if not out:
+            for rule in self.rules.get(entry.entry_code, ()):
+                out += [_err(IssueCode.OPERATION_RULE, p) for p in rule(entry)]
+        return out
+
+
+class DeckLogValidator(LogBookValidator):
+    """Deck log codes: the template, and on ``ANCHORING`` the cable and depth
+    once the anchor is down."""
+
+    book = Book.DECK
+    rules = {
+        "ANCHORING": (
+            required_if("operation", "Let go", "shackles", "depth_m"),
+            required_if("operation", "Brought up", "shackles", "depth_m"),
+        ),
+    }
+
+
+# MARPOL Annex VI reg. 14.4: sulphur limit inside an emission control area.
+ECA_SULPHUR_LIMIT_PCT = 0.10
+
+# Operations whose record is the Oil Record Book Part I (MARPOL Annex I reg. 17).
+_ORB_I_OPERATIONS = frozenset(
+    {"Bunkering", "OWS operation", "Sludge disposal", "Sludge incineration", "Bilge water transfer"}
+)
+
+
+def _eca_sulphur(entry: LogEntry) -> list[str]:
+    if value(entry, "reason") != "ECA entry" or value(entry, "egcs_in_use") is True:
+        return []
+    s = _number(value(entry, "sulphur_pct"))
+    if s is not None and s > ECA_SULPHUR_LIMIT_PCT:
+        return [
+            f"Sulphur {s:g}% m/m is above the ECA limit of {ECA_SULPHUR_LIMIT_PCT:g}% m/m "
+            "(MARPOL Annex VI reg. 14.4); enter ECA only on compliant fuel or with the EGCS in use"
+        ]
+    return []
+
+
+def _changeover_changes_fuel(entry: LogEntry) -> list[str]:
+    f, t = value(entry, "from_fuel"), value(entry, "to_fuel")
+    return [f"From fuel and to fuel are both {f}"] if f is not None and f == t else []
+
+
+def _marpol_record_book(entry: LogEntry) -> list[str]:
+    op, book = value(entry, "operation"), value(entry, "record_book")
+    if op in _ORB_I_OPERATIONS and book != "ORB Part I":
+        return [f"{op} is recorded in the Oil Record Book Part I, not the {book}"]
+    return []
+
+
+class EngineLogValidator(LogBookValidator):
+    """Engine log codes: the template (fuel type and sulphur content are
+    mandatory for ``FO_CHANGEOVER``, an E/R mode for ``ER_WATCH_HANDOVER``)
+    and the rules below, checked on a complete line."""
+
+    book = Book.ENGINE
+    rules = {
+        "ME_OPS": (required_if("operation", "Running", "me_rpm", "me_load_pct", "me_lo_press_bar", "me_lo_temp_c"),),
+        "FO_CHANGEOVER": (_changeover_changes_fuel, _eca_sulphur),
+        "MARPOL_REF": (_marpol_record_book,),
+    }
+
+
 class ValidationService:
     def __init__(
         self,
         logbook: Logbook,
         code_table: CodeTable | None = MARPOL_CODES,
         future_tolerance: timedelta = timedelta(minutes=10),
+        log_codes: CodeTable = LOG_CODES,
     ) -> None:
         self.logbook = logbook
         self.code_table = code_table
         self.future_tolerance = future_tolerance
+        self.log_validators: tuple[LogBookValidator, ...] = (DeckLogValidator(log_codes), EngineLogValidator(log_codes))
 
     def check(self, entry_id: UUID, others: Iterable[EntryState] | None = None) -> ValidationReport:
         state = self.logbook.state(entry_id)
@@ -251,7 +344,11 @@ class ValidationService:
             )
         if self.code_table is not None:
             issues += template_issues(entry, self.code_table)
-        issues += unit_issues(entry, self.code_table)
+        covered = [v for v in self.log_validators if v.covers(entry)]
+        for v in covered:
+            issues += v.issues(entry)
+        if not covered:
+            issues += unit_issues(entry, self.code_table)
         return ValidationReport(
             entry_id=entry_id,
             revision=state.revision,

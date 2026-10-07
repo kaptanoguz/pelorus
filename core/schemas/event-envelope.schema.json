@@ -975,7 +975,7 @@
     },
     "PageCountersigned": {
       "additionalProperties": false,
-      "description": "The master's countersignature of one book's page: every entry of that\nbook dated on ``date`` in ship's time (``utc_offset_min``).\n\nThe master's PIN is verified on board before this is written. ``sign_hash``\ncovers the page scope, the master, the time and the ``sign_hash`` of every\nentry signature on the page (``hashing.countersign_hash``), so a later\ncorrection on the page shows as a countersignature that no longer matches.\nA countersignature after such a correction chains to the earlier one\nthrough ``prev_sign_hash``.",
+      "description": "The countersignature of one book's page: every entry of that book\ndated on ``date`` in ship's time (``utc_offset_min``). The master\ncountersigns any book; the chief engineer may countersign the engine log\n(``signer_role``). ``master_*`` name whoever countersigned; the names are\nkept so earlier events read and hash as before.\n\nThe master's PIN is verified on board before this is written. ``sign_hash``\ncovers the page scope, the master, the time and the ``sign_hash`` of every\nentry signature on the page (``hashing.countersign_hash``), so a later\ncorrection on the page shows as a countersignature that no longer matches.\nA countersignature after such a correction chains to the earlier one\nthrough ``prev_sign_hash``.",
       "properties": {
         "event_type": {
           "const": "PageCountersigned",
@@ -1012,8 +1012,11 @@
           "$ref": "#/$defs/Rank"
         },
         "signer_role": {
-          "const": "master",
           "default": "master",
+          "enum": [
+            "master",
+            "chief_engineer"
+          ],
           "title": "Signer Role",
           "type": "string"
         },

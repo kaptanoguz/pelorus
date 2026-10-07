@@ -29,7 +29,7 @@ from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Flowable, Paragraph, Table, TableStyle
 
 from ..bridge.rules import Tank, TankKind, TankRegister
-from ..models import Officer, Scalar
+from ..models import Officer, Scalar, SignerRole
 from .model import LineValue, ReportData, ReportLine, SignatureMark, VesselParticulars
 
 # --- fonts and styles ----------------------------------------------------------------
@@ -176,8 +176,17 @@ def signature_text(s: SignatureMark, tz) -> str:
     )
 
 
-def master_signature(lines: Sequence[ReportLine], data: ReportData, ink: Callable[[str], str]) -> list[str]:
-    """The master's signature lines at the foot of a page.
+_COUNTERSIGNER = {SignerRole.MASTER: "Master", SignerRole.CHIEF_ENGINEER: "Chief Engineer"}
+
+
+def master_signature(
+    lines: Sequence[ReportLine],
+    data: ReportData,
+    ink: Callable[[str], str],
+    role: SignerRole = SignerRole.MASTER,
+) -> list[str]:
+    """The master's signature lines at the foot of a page (or, with ``role``,
+    the chief engineer's on the engine log).
 
     A day whose page the master countersigned prints the electronic
     countersignature (name, rank, time, hash). A countersignature the page no
@@ -191,7 +200,10 @@ def master_signature(lines: Sequence[ReportLine], data: ReportData, ink: Callabl
     several = len(days) > 1
     out: list[str] = []
     signed: set = set()
+    title = _COUNTERSIGNER[role]
     for c in data.countersignatures_for(lines):
+        if c.signer_role is not role:
+            continue
         t = c.signed_at.astimezone(tz)
         who = f"<b>{esc(c.master_name)}</b>, {esc(rank_label(c.master_rank))}"
         when = f"{fmt_date(t)} {t:%H:%M} ({esc(data.request.tz_label)})"
@@ -199,15 +211,15 @@ def master_signature(lines: Sequence[ReportLine], data: ReportData, ink: Callabl
         if c.valid:
             signed.add(c.day)
             out.append(
-                f"Master: countersigned electronically (PIN) by {who}"
+                f"{title}: countersigned electronically (PIN) by {who}"
                 + (f" for {fmt_date(c.day)}" if several else "")
                 + f" on {when}<br/>SHA-256 {h}"
             )
         else:
             out.append(
-                f"<font color='#B00020'><b>NOT VALID:</b></font> master's countersignature of the"
+                f"<font color='#B00020'><b>NOT VALID:</b></font> {title.lower()}'s countersignature of the"
                 f" {fmt_date(c.day)} page by {who} on {when} no longer matches the page; entries changed after"
-                f" it was countersigned and the master must countersign again.<br/>SHA-256 {h}"
+                f" it was countersigned and the {title.lower()} must countersign again.<br/>SHA-256 {h}"
             )
     blank = [d for d in days if d not in signed]
     if blank or not days:

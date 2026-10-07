@@ -10,6 +10,8 @@ interface Props {
   queue: ReactNode;
   /** Context-sensitive quick actions. */
   quickEvents: ReactNode;
+  /** Deck and engine log manual entry form. */
+  entryForm: ReactNode;
   /** Recent activity feed. */
   activity: ReactNode;
   /** Operational notes. */
@@ -20,11 +22,11 @@ interface Props {
 
 /**
  * Dashboard body: status row, then watch tasks | pending approvals | quick
- * actions, then recent activity | operational notes | master's countersignature. Columns from 1280 px,
+ * actions, then the manual entry form, then recent activity | operational notes | master's countersignature. Columns from 1280 px,
  * stacked below. Each region fails on its own, so a broken card never
  * blanks the bridge screen.
  */
-export function DashboardLayout({ statusBar, tasks, queue, quickEvents, activity, notes, countersign }: Props) {
+export function DashboardLayout({ statusBar, tasks, queue, quickEvents, entryForm, activity, notes, countersign }: Props) {
   return (
     <div className="flex flex-col gap-4 lg:gap-5">
       <Region label="Status">{statusBar}</Region>
@@ -33,6 +35,7 @@ export function DashboardLayout({ statusBar, tasks, queue, quickEvents, activity
         <Region label="Pending approvals">{queue}</Region>
         <Region label="Quick actions">{quickEvents}</Region>
       </div>
+      <Region label="Manual entry">{entryForm}</Region>
       <div className="grid grid-cols-1 gap-4 lg:gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,0.95fr)]">
         <Region label="Recent activity">{activity}</Region>
         <Region label="Operational notes">{notes}</Region>

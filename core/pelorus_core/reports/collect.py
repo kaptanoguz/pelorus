@@ -124,6 +124,7 @@ def _countersignature(
         master_id=latest.master_id,
         master_name=latest.master_name,
         master_rank=latest.master_rank,
+        signer_role=latest.signer_role,
         signed_at=latest.signed_at,
         sign_hash=latest.sign_hash,
         valid={(x.entry_id, x.revision, x.sign_hash) for x in latest.entries} == page,

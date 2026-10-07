@@ -1,7 +1,7 @@
 // DEMO DATA. Status, checklists, activity and notes have no
 // ship server route yet, so the bridge app reads them from this in-memory
 // stand-in. Nothing here is read from a sensor, the event store or the office.
-// The entry queue, crew and quick events come from here too when
+// The entry queue, crew, quick events and the manual entry form's codes come from here too when
 // VITE_SHIP_API_URL is not set (see ./queries.ts).
 //
 // Faults can be simulated from the address bar, for testing the degraded
@@ -17,6 +17,7 @@
 
 import { newRequestId } from "../lib/requestId";
 import { ShipServerUnreachable, SignRefused, type BridgeApi } from "./client";
+import { DEMO_LOG_CODES } from "./demoLogCodes";
 import type {
   ActivityItem,
   AssignedChecklist,
@@ -435,6 +436,54 @@ export const mockBridgeApi: BridgeApi = {
           author_id: officer_id,
           nmea_snapshot: snap,
           origin_ref: { kind: "quick_event" },
+        },
+      };
+      quickRequests.set(request_id, entry.current.entry_id);
+      queue().push(entry);
+      return entry;
+    }),
+
+  getLogCodes: (book) => respond(() => DEMO_LOG_CODES.filter((c) => c.book === book)),
+
+  createManualEntry: ({ book, entry_code, officer_id, request_id, occurred_at, fields, remarks }) =>
+    respond(() => {
+      const known = quickRequests.get(request_id);
+      const again = known && queue().find((e) => e.current.entry_id === known);
+      if (again) return again;
+      const code = DEMO_LOG_CODES.find((c) => c.book === book && c.entry_code === entry_code);
+      if (!code) throw new SignRefused(`No ${book} code ${entry_code}`);
+      const now = new Date();
+      const snap = navSnapshot(now);
+      const values: Record<string, FieldValue> = {};
+      for (const f of code.fields) {
+        const typed = fields[f.name];
+        if (typed !== undefined && typed !== null && typed !== "") {
+          values[f.name] = { value: typed, unit: f.unit, source: "officer", source_ref: null };
+        } else if (f.nmea) {
+          const v = snap.status === "captured" ? ((snap[f.nmea as keyof NmeaSnapshot] as number | null | undefined) ?? null) : null;
+          values[f.name] = {
+            value: v,
+            unit: f.unit,
+            source: "nmea0183",
+            source_ref: snap.status === "captured" ? `${f.nmea} @ ${snap.feed} ${snap.captured_at}` : `unavailable: ${snap.reason}`,
+          };
+        }
+      }
+      const entry: QueuedEntry = {
+        status: "pending",
+        revision: 1,
+        current: {
+          entry_id: newRequestId(),
+          vessel_imo: IMO,
+          book,
+          entry_code,
+          title: code.title,
+          occurred_at: occurred_at ?? now.toISOString(),
+          fields: values,
+          remarks,
+          author_id: officer_id,
+          nmea_snapshot: snap,
+          origin_ref: { kind: "manual" },
         },
       };
       quickRequests.set(request_id, entry.current.entry_id);
