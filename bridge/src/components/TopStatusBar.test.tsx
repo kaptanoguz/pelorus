@@ -8,6 +8,7 @@ const now = new Date("2026-10-07T08:31:05Z");
 
 const status: BridgeStatus = {
   vessel: { name: "MV DEMO VESSEL", imo: "9000001", ship_time_offset_min: 180 },
+  officer_on_watch: null,
   nav: {
     status: "captured",
     captured_at: now.toISOString(),

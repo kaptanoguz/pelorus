@@ -1,11 +1,13 @@
-// First cut of the three work panels, read-only. Actions (start a checklist,
-// approve and sign, open a quick event draft) are wired once the ship server
-// exposes them.
+// The three work panels. Approve and sign work against the current data
+// layer; starting a checklist and opening a quick event draft come next.
 
-import { useAssignedChecklists, usePendingEntries, useSuggestedEvents } from "../api/queries";
-import type { FieldValue, SourceKind } from "../api/types";
+import { useState } from "react";
+import { DEMO_PIN } from "../api/mock";
+import { bridgeApi, useApproveEntry, useAssignedChecklists, useBridgeStatus, usePendingEntries, useSignEntry, useSuggestedEvents } from "../api/queries";
+import type { FieldValue, Officer, QueuedEntry, SourceKind } from "../api/types";
 import { formatClock } from "../lib/format";
 import { Panel } from "./Panel";
+import { PinSignatureModal } from "./PinSignatureModal";
 
 const SOURCE_LABEL: Record<SourceKind, string> = {
   officer: "officer",
@@ -59,40 +61,111 @@ function FieldLine({ name, field }: { name: string; field: FieldValue }) {
   );
 }
 
+const actionButton =
+  "min-h-touch min-w-[8rem] border px-5 font-medium disabled:cursor-not-allowed disabled:opacity-40";
+
+function EntryActions({ entry, officer, onSign }: { entry: QueuedEntry; officer: Officer | null; onSign: () => void }) {
+  const approve = useApproveEntry();
+  const pending = entry.status === "pending";
+  const approved = entry.status === "approved";
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {pending && (
+          <button
+            type="button"
+            disabled={!officer || approve.isPending}
+            onClick={() =>
+              officer &&
+              approve.mutate({ entryId: entry.current.entry_id, revision: entry.revision, officerId: officer.officer_id })
+            }
+            className={`${actionButton} border-line bg-raised text-ink`}
+          >
+            {approve.isPending ? "Approving…" : "Approve"}
+          </button>
+        )}
+        <button
+          type="button"
+          disabled={!officer || !approved}
+          title={pending ? "Approve the entry first" : undefined}
+          onClick={onSign}
+          className={`${actionButton} border-accent bg-raised text-accent`}
+        >
+          Sign…
+        </button>
+        {approved && <span className="text-xs text-muted">Approved by {entry.approved_by}. Not locked until signed.</span>}
+      </div>
+      {approve.isError && (
+        <p role="alert" className="text-sm text-alarm">
+          Not approved: {approve.error.message}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function PendingQueuePanel() {
   const query = usePendingEntries();
+  const officer = useBridgeStatus().data?.officer_on_watch ?? null;
+  const sign = useSignEntry();
+  const [signing, setSigning] = useState<QueuedEntry | null>(null);
+
   return (
-    <Panel
-      title="Pending entries"
-      query={query}
-      count={(d) => d.length}
-      footnote="A pending line is a draft. It joins the log when the officer approves it and is locked only when signed. Sensor values only fill the draft; the source is shown on every value."
-    >
-      {(entries) =>
-        entries.length === 0 ? (
-          <p className="px-4 py-3 text-sm text-muted">Nothing waiting.</p>
-        ) : (
-          <ul className="divide-y divide-line">
-            {entries.map(({ current: e, status }) => (
-              <li key={e.entry_id} className="flex flex-col gap-2 px-4 py-3">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-ink">{e.title}</span>
-                  <span className="shrink-0 font-mono text-sm text-muted">{formatClock(new Date(e.occurred_at))}Z</span>
-                </div>
-                <span className="text-xs uppercase tracking-wider text-caution">
-                  {status} · {e.book} · {e.entry_code}
-                </span>
-                <dl className="flex flex-col gap-1">
-                  {Object.entries(e.fields).map(([k, f]) => (
-                    <FieldLine key={k} name={k} field={f} />
-                  ))}
-                </dl>
-              </li>
-            ))}
-          </ul>
-        )
-      }
-    </Panel>
+    <>
+      <Panel
+        title="Pending entries"
+        query={query}
+        count={(d) => d.length}
+        footnote="A pending line is a draft. Approving puts it in the log; signing with the officer's PIN locks it. Sensor values only fill the draft; the source is shown on every value."
+      >
+        {(entries) =>
+          entries.length === 0 ? (
+            <p className="px-4 py-3 text-sm text-muted">Nothing waiting.</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {entries.map((entry) => {
+                const e = entry.current;
+                return (
+                  <li key={e.entry_id} className="flex flex-col gap-2 px-4 py-3">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-ink">{e.title}</span>
+                      <span className="shrink-0 font-mono text-sm text-muted">{formatClock(new Date(e.occurred_at))}Z</span>
+                    </div>
+                    <span className="text-xs uppercase tracking-wider text-caution">
+                      {entry.status} · {e.book} · {e.entry_code}
+                    </span>
+                    <dl className="flex flex-col gap-1">
+                      {Object.entries(e.fields).map(([k, f]) => (
+                        <FieldLine key={k} name={k} field={f} />
+                      ))}
+                    </dl>
+                    <EntryActions entry={entry} officer={officer} onSign={() => setSigning(entry)} />
+                  </li>
+                );
+              })}
+            </ul>
+          )
+        }
+      </Panel>
+      {signing && officer && (
+        <PinSignatureModal
+          entry={signing}
+          signer={officer}
+          demo={bridgeApi.isDemo}
+          demoPin={bridgeApi.isDemo ? DEMO_PIN : undefined}
+          onClose={() => setSigning(null)}
+          onSign={(pin) =>
+            sign.mutateAsync({
+              entry_id: signing.current.entry_id,
+              revision: signing.revision,
+              signer_id: officer.officer_id,
+              pin,
+            })
+          }
+        />
+      )}
+    </>
   );
 }
 

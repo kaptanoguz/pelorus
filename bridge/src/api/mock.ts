@@ -10,9 +10,13 @@
 //           ?mock=sync-offline  office link down, events queued
 //           ?mock=sync-halted   ChainDiverged, sync stopped for inspection
 // Several can be combined with commas.
+//
+// SIGNING IS NOT REAL HERE. The PIN is compared with a fixed demo value in
+// this file; no RBAC, no officer key, no event is written. The PIN dialog
+// says so while this layer is in use (BridgeApi.isDemo).
 
-import { ShipServerUnreachable, type BridgeApi } from "./client";
-import type { AssignedChecklist, BridgeStatus, NmeaSnapshot, QueuedEntry, SuggestedEvent } from "./types";
+import { PinRejected, ShipServerUnreachable, SignRefused, type BridgeApi } from "./client";
+import type { AssignedChecklist, BridgeStatus, NmeaSnapshot, Officer, QueuedEntry, Rank, SuggestedEvent } from "./types";
 
 export type MockFault = "server-down" | "no-feed" | "no-fix" | "sync-offline" | "sync-halted";
 
@@ -31,6 +35,13 @@ function faults(): Set<MockFault> {
 }
 
 const IMO = "9000001";
+
+/** The officer logged in on the demo bridge station, and the PIN the demo accepts. */
+export const DEMO_OFFICER: Officer = { officer_id: "demo-2o", name: "Second Officer (demo)", rank: "second_officer" };
+export const DEMO_PIN = "1234";
+
+// core logbook.DEFAULT_SIGNING_POLICY for the deck log.
+const DECK_SIGNERS: ReadonlySet<Rank> = new Set(["master", "chief_officer", "second_officer", "third_officer"]);
 const START = Date.now();
 const START_LAT = 36.512;
 const START_LON = 27.204;
@@ -117,12 +128,85 @@ function pendingEntry(id: string, title: string, code: string, minutesAgo: numbe
   };
 }
 
+// In-memory queue, so approve and sign change what the panel shows.
+let entries: QueuedEntry[] | null = null;
+
+function queue(): QueuedEntry[] {
+  entries ??= [
+    pendingEntry(
+      "8d3b2a8c-6a9e-4c55-8a0b-1f6f2b1c0e11",
+      "Steering gear tested before arrival",
+      "STEERING_GEAR_TEST",
+      6,
+      { kind: "checklist_item", checklist_template_id: "deck.pre_arrival", checklist_item_id: "steering_gear_test" },
+      {
+        latitude: { value: 36.49, unit: "deg", source: "nmea0183", source_ref: "GPGGA @ bridge-gps-1" },
+        longitude: { value: 27.18, unit: "deg", source: "nmea0183", source_ref: "GPGGA @ bridge-gps-1" },
+        result: { value: "Both pumps tested, emergency comms OK", source: "checklist", source_ref: "deck.pre_arrival/steering_gear_test" },
+      },
+    ),
+    pendingEntry(
+      "0f9a7c11-3b2d-4c8e-9e61-2a7c5d4b9f22",
+      "Hourly position",
+      "HOURLY_POSITION",
+      2,
+      { kind: "manual" },
+      {
+        latitude: { value: 36.505, unit: "deg", source: "nmea0183", source_ref: "GPRMC @ bridge-gps-1" },
+        longitude: { value: 27.196, unit: "deg", source: "nmea0183", source_ref: "GPRMC @ bridge-gps-1" },
+        course: { value: 46.2, unit: "deg", source: "nmea0183", source_ref: "GPVTG @ bridge-gps-1" },
+        speed: { value: 12.4, unit: "kn", source: "nmea0183", source_ref: "GPVTG @ bridge-gps-1" },
+      },
+    ),
+  ];
+  return entries;
+}
+
+/** For tests: back to the initial demo queue. */
+export function resetMockQueue(): void {
+  entries = null;
+}
+
+function update(entryId: string, revision: number, change: (e: QueuedEntry) => QueuedEntry): QueuedEntry {
+  const list = queue();
+  const i = list.findIndex((e) => e.current.entry_id === entryId);
+  const found = list[i];
+  if (!found) throw new SignRefused("Entry not found");
+  if (found.revision !== revision) throw new SignRefused(`Entry is now at revision ${found.revision}; reload and check it again`);
+  const next = change(found);
+  list[i] = next;
+  return next;
+}
+
 export const mockBridgeApi: BridgeApi = {
+  isDemo: true,
+
+  approveEntry: (entryId, revision, officerId) =>
+    respond(() =>
+      update(entryId, revision, (e) => {
+        if (e.status !== "pending") throw new SignRefused(`Entry is ${e.status}, not pending`);
+        return { ...e, status: "approved", approved_by: officerId };
+      }),
+    ),
+
+  signEntry: ({ entry_id, revision, signer_id, pin }) =>
+    respond(() =>
+      update(entry_id, revision, (e) => {
+        if (e.status !== "approved") throw new SignRefused("Approve the entry before signing it");
+        if (signer_id !== DEMO_OFFICER.officer_id || !DECK_SIGNERS.has(DEMO_OFFICER.rank)) {
+          throw new SignRefused("This rank may not sign the deck log");
+        }
+        if (pin !== DEMO_PIN) throw new PinRejected("PIN not accepted");
+        return { ...e, status: "signed" };
+      }),
+    ),
+
   getStatus: () =>
     respond(() => {
       const now = new Date();
       return {
         vessel: { name: "MV DEMO VESSEL", imo: IMO, ship_time_offset_min: 180 },
+        officer_on_watch: DEMO_OFFICER,
         nav: navSnapshot(now),
         sync: syncStatus(now),
       };
@@ -145,34 +229,7 @@ export const mockBridgeApi: BridgeApi = {
       { template_id: "deck.watch_handover", version: 1, title: "Watch handover", due_at: new Date(START + 4 * 60 * 60_000).toISOString(), run: null, item_count: 9 },
     ]),
 
-  getPendingEntries: () =>
-    respond((): QueuedEntry[] => [
-      pendingEntry(
-        "8d3b2a8c-6a9e-4c55-8a0b-1f6f2b1c0e11",
-        "Steering gear tested before arrival",
-        "STEERING_GEAR_TEST",
-        6,
-        { kind: "checklist_item", checklist_template_id: "deck.pre_arrival", checklist_item_id: "steering_gear_test" },
-        {
-          latitude: { value: 36.49, unit: "deg", source: "nmea0183", source_ref: "GPGGA @ bridge-gps-1" },
-          longitude: { value: 27.18, unit: "deg", source: "nmea0183", source_ref: "GPGGA @ bridge-gps-1" },
-          result: { value: "Both pumps tested, emergency comms OK", source: "checklist", source_ref: "deck.pre_arrival/steering_gear_test" },
-        },
-      ),
-      pendingEntry(
-        "0f9a7c11-3b2d-4c8e-9e61-2a7c5d4b9f22",
-        "Hourly position",
-        "HOURLY_POSITION",
-        2,
-        { kind: "manual" },
-        {
-          latitude: { value: 36.505, unit: "deg", source: "nmea0183", source_ref: "GPRMC @ bridge-gps-1" },
-          longitude: { value: 27.196, unit: "deg", source: "nmea0183", source_ref: "GPRMC @ bridge-gps-1" },
-          course: { value: 46.2, unit: "deg", source: "nmea0183", source_ref: "GPVTG @ bridge-gps-1" },
-          speed: { value: 12.4, unit: "kn", source: "nmea0183", source_ref: "GPVTG @ bridge-gps-1" },
-        },
-      ),
-    ]),
+  getPendingEntries: () => respond(() => queue().filter((e) => e.status === "pending" || e.status === "approved")),
 
   getSuggestedEvents: () =>
     respond((): SuggestedEvent[] => [

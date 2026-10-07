@@ -2,10 +2,13 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { makeQueryClient } from "../api/queries";
-import { setMockFaults } from "../api/mock";
+import { resetMockQueue, setMockFaults } from "../api/mock";
 import { PendingQueuePanel } from "./panels";
 
-afterEach(() => setMockFaults(null));
+afterEach(() => {
+  setMockFaults(null);
+  resetMockQueue();
+});
 
 describe("panels with the ship server down", () => {
   it("keep the last data on screen and say how old it is", async () => {

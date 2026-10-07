@@ -17,6 +17,18 @@ sensor, the event store or the office. Degraded states can be tried from the
 address bar: `?mock=server-down`, `no-feed`, `no-fix`, `sync-offline`,
 `sync-halted` (comma-separated).
 
+## Approve and sign
+
+Approving a pending entry is one tap (core `LogApproved`; the entry joins the
+log but is not locked). **Sign** always opens `PinSignatureModal`: the
+signer's 4–6 digit PIN, entered on the keyboard or the on-screen keypad, is
+sent with the sign request so the ship server can check it against the
+signer's role (RBAC). A signed revision is locked. Sign stays disabled until
+the entry is approved.
+
+On the demo layer the PIN is compared in the browser with a fixed demo PIN
+(`1234`), no role check is real and nothing is written. The dialog says so.
+
 ## Layout
 
 ```

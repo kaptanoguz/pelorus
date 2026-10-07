@@ -1,7 +1,8 @@
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
-import { QueryClient, useQuery } from "@tanstack/react-query";
+import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { BridgeApi } from "./client";
 import { mockBridgeApi } from "./mock";
+import type { SignRequest } from "./types";
 
 // The only data source today; see ./mock.ts.
 export const bridgeApi: BridgeApi = mockBridgeApi;
@@ -37,6 +38,8 @@ export function makePersister(storage: Storage | undefined = globalThis.localSto
   return createSyncStoragePersister({ storage, key: "pelorus.cache", throttleTime: 2_000 });
 }
 
+const pendingKey = ["entries", "pending"] as const;
+
 export const CACHE_MAX_AGE_MS = 24 * 60 * 60_000;
 export const CACHE_BUSTER = "bridge-v1";
 
@@ -47,7 +50,27 @@ export const useAssignedChecklists = () =>
   useQuery({ queryKey: ["checklists", "assigned"], queryFn: () => bridgeApi.getAssignedChecklists(), refetchInterval: 15_000 });
 
 export const usePendingEntries = () =>
-  useQuery({ queryKey: ["entries", "pending"], queryFn: () => bridgeApi.getPendingEntries(), refetchInterval: 5_000 });
+  useQuery({ queryKey: pendingKey, queryFn: () => bridgeApi.getPendingEntries(), refetchInterval: 5_000 });
 
 export const useSuggestedEvents = () =>
   useQuery({ queryKey: ["events", "suggested"], queryFn: () => bridgeApi.getSuggestedEvents(), refetchInterval: 15_000 });
+
+
+export function useApproveEntry() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { entryId: string; revision: number; officerId: string }) =>
+      bridgeApi.approveEntry(v.entryId, v.revision, v.officerId),
+    onSuccess: () => client.invalidateQueries({ queryKey: pendingKey }),
+  });
+}
+
+/** Signing is never queued offline: it must reach the ship server and be checked there. */
+export function useSignEntry() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (req: SignRequest) => bridgeApi.signEntry(req),
+    retry: false,
+    onSuccess: () => client.invalidateQueries({ queryKey: pendingKey }),
+  });
+}

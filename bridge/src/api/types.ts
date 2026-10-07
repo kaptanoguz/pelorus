@@ -27,6 +27,28 @@ export type SourceKind =
 
 export type Scalar = boolean | number | string | null;
 
+/** core: models.Rank */
+export type Rank =
+  | "master"
+  | "chief_officer"
+  | "second_officer"
+  | "third_officer"
+  | "chief_engineer"
+  | "second_engineer"
+  | "third_engineer"
+  | "fourth_engineer"
+  | "electro_technical_officer"
+  | "cadet"
+  | "rating"
+  | "office_staff";
+
+/** core: models.Officer */
+export interface Officer {
+  officer_id: string;
+  name: string;
+  rank: Rank;
+}
+
 /** core: models.FieldValue */
 export interface FieldValue {
   value: Scalar;
@@ -92,6 +114,15 @@ export interface QueuedEntry {
   status: EntryStatus;
   revision: number;
   current: LogEntry;
+  approved_by?: string | null;
+}
+
+/** Sign request. The PIN goes to the ship server, which checks it against the signer's role (RBAC). */
+export interface SignRequest {
+  entry_id: string;
+  revision: number;
+  signer_id: string;
+  pin: string;
 }
 
 /** core: checklist.RunStatus / ItemStatus */
@@ -133,6 +164,8 @@ export interface Vessel {
 /** Everything the top status bar shows, in one poll. */
 export interface BridgeStatus {
   vessel: Vessel;
+  /** Officer logged in on this bridge station. */
+  officer_on_watch: Officer | null;
   nav: NmeaSnapshot;
   sync: SyncStatus;
 }
