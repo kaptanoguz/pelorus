@@ -34,6 +34,7 @@ class Book(StrEnum):
     GARBAGE = "garbage"
     BALLAST_WATER = "ballast_water"
     ANNEX_VI = "annex_vi"
+    CARGO_RECORD = "cargo_record"
 
 
 class Origin(StrEnum):

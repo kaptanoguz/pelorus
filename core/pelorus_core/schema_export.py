@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 from .checklist import ChecklistTemplate
 from .events import EventEnvelope
+from .marpol import EntryTemplate
 from .models import CorrectionEvent, LogEntry, Signature
 
 SCHEMAS: dict[str, type[BaseModel]] = {
@@ -22,6 +23,7 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "correction-event": CorrectionEvent,
     "event-envelope": EventEnvelope,
     "checklist-template": ChecklistTemplate,
+    "entry-template": EntryTemplate,
 }
 
 SCHEMA_DIR = Path(__file__).resolve().parent.parent / "schemas"
