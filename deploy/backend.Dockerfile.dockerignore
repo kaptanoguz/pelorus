@@ -1,0 +1,4 @@
+*
+!pyproject.toml
+!pelorus_core/**
+**/__pycache__
