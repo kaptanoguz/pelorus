@@ -1,6 +1,6 @@
-// Manual entry for the deck and engine log. The form is built from the ship
-// server's code table for the chosen book (GET /v1/log-codes): one Pelorus
-// code, its fields with kind, unit, choices and which are mandatory. Submitting
+// Manual entry for the deck and engine log. "New entry" opens the form; the
+// officer picks the book and the event code, and the fields come from the ship
+// server's code table for that code (GET /v1/log-codes): one Pelorus code, its fields with kind, unit, choices and which are mandatory. Submitting
 // opens a PENDING draft through POST /v1/entries/manual; it joins the log only
 // when an officer approves it, and mandatory fields are checked then. A field
 // left empty that names an NMEA value is filled by the ship server from the
@@ -16,7 +16,7 @@ import { useWatchOfficer } from "../state/useWatchOfficer";
 import { DocIcon } from "./icons";
 import { Panel } from "./Panel";
 import { BOOK_LABEL } from "./PinSignatureModal";
-import { buttonPrimary } from "./ui";
+import { buttonPrimary, buttonSecondary } from "./ui";
 
 type Notice = { tone: "ok" | "alarm"; text: string };
 
@@ -46,6 +46,8 @@ interface Props {
 
 export function DynamicLogEntryForm({ books = ["deck", "engine"] }: Props) {
   const [book, setBook] = useState<FormBook>(books[0] ?? "deck");
+  const [open, setOpen] = useState(false);
+  const [opened, setOpened] = useState<string | null>(null);
   const query = useLogCodes(book);
   return (
     <Panel
@@ -54,34 +56,71 @@ export function DynamicLogEntryForm({ books = ["deck", "engine"] }: Props) {
       query={query}
       footnote="Opens a pending draft. Fields marked NMEA are filled from the sensors when left empty; the officer checks and signs the line. Codes are Pelorus codes, not IMO codes."
     >
-      {(codes) => (
-        <div className="flex flex-col gap-4 px-2">
-          {books.length > 1 && (
-            <div role="group" aria-label="Book" className="grid grid-cols-2 gap-2">
-              {books.map((b) => (
-                <button
-                  key={b}
-                  type="button"
-                  aria-pressed={book === b}
-                  onClick={() => setBook(b)}
-                  className={`min-h-touch rounded-xl border px-3 text-sm font-semibold ${
-                    book === b ? "border-accent bg-accent/15 text-accent" : "border-line bg-raised text-ink"
-                  }`}
-                >
-                  {BOOK_LABEL[b]}
-                </button>
-              ))}
-            </div>
-          )}
-          {/* Keyed by book: switching book starts a new form, never carries values across. */}
-          <EntryForm key={book} book={book} codes={codes} />
-        </div>
-      )}
+      {(codes) =>
+        !open ? (
+          <div className="flex flex-col gap-3 px-2">
+            {opened && (
+              <p role="status" className="rounded-lg bg-ok/10 px-3 py-2 text-sm text-ok">
+                {opened}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setOpened(null);
+                setOpen(true);
+              }}
+              className={`${buttonPrimary} self-start`}
+            >
+              New entry
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4 px-2">
+            {books.length > 1 && (
+              <div role="group" aria-label="Book" className="grid grid-cols-2 gap-2">
+                {books.map((b) => (
+                  <button
+                    key={b}
+                    type="button"
+                    aria-pressed={book === b}
+                    onClick={() => setBook(b)}
+                    className={`min-h-touch rounded-xl border px-3 text-sm font-semibold ${
+                      book === b ? "border-accent bg-accent/15 text-accent" : "border-line bg-raised text-ink"
+                    }`}
+                  >
+                    {BOOK_LABEL[b]}
+                  </button>
+                ))}
+              </div>
+            )}
+            {/* Keyed by book: switching book starts a new form, never carries values across. */}
+            <EntryForm
+              key={book}
+              book={book}
+              codes={codes}
+              onCancel={() => setOpen(false)}
+              onOpened={(text) => {
+                setOpened(text);
+                setOpen(false);
+              }}
+            />
+          </div>
+        )
+      }
     </Panel>
   );
 }
 
-function EntryForm({ book, codes }: { book: FormBook; codes: LogCode[] }) {
+interface EntryFormProps {
+  book: FormBook;
+  codes: LogCode[];
+  onCancel: () => void;
+  /** The draft is open; `text` says so. */
+  onOpened: (text: string) => void;
+}
+
+function EntryForm({ book, codes, onCancel, onOpened }: EntryFormProps) {
   const [codeId, setCodeId] = useState(codes[0]?.entry_code ?? "");
   const code = codes.find((c) => c.entry_code === codeId) ?? codes[0];
   const [values, setValues] = useState<Record<string, string>>({});
@@ -148,14 +187,14 @@ function EntryForm({ book, codes }: { book: FormBook; codes: LogCode[] }) {
         remarks: remarks.trim(),
       });
       unanswered.current = null;
-      setValues({});
-      setRemarks("");
-      setTime("");
       const at = formatClock(new Date(entry.current.occurred_at)).slice(0, 5);
-      setNotice({ tone: "ok", text: `${entry.current.title} draft opened at ${at} Z. Check and sign it under Pending approvals.` });
+      onOpened(`${entry.current.title} draft opened at ${at} Z. Check and sign it under Pending approvals.`);
     } catch (err) {
       if (err instanceof ShipServerUnreachable) {
-        setNotice({ tone: "alarm", text: "Ship server unreachable. No draft was saved on this station; submit again when the server answers." });
+        setNotice({
+          tone: "alarm",
+          text: "Ship server unreachable. No draft was saved on this station; submit again when the server answers.",
+        });
       } else {
         unanswered.current = null;
         setNotice({ tone: "alarm", text: `No draft opened: ${(err as Error).message}` });
@@ -199,12 +238,7 @@ function EntryForm({ book, codes }: { book: FormBook; codes: LogCode[] }) {
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {code.fields.map((f) => (
-          <FieldInput
-            key={f.name}
-            field={f}
-            value={values[f.name] ?? ""}
-            onChange={(v) => setValues((old) => ({ ...old, [f.name]: v }))}
-          />
+          <FieldInput key={f.name} field={f} value={values[f.name] ?? ""} onChange={(v) => setValues((old) => ({ ...old, [f.name]: v }))} />
         ))}
       </div>
 
@@ -227,9 +261,14 @@ function EntryForm({ book, codes }: { book: FormBook; codes: LogCode[] }) {
         </p>
       )}
 
-      <button type="submit" disabled={create.isPending} aria-busy={create.isPending} className={`${buttonPrimary} self-end`}>
-        {create.isPending ? "Opening draft…" : "Open draft"}
-      </button>
+      <div className="flex justify-end gap-3">
+        <button type="button" disabled={create.isPending} onClick={onCancel} className={buttonSecondary}>
+          Cancel
+        </button>
+        <button type="submit" disabled={create.isPending} aria-busy={create.isPending} className={buttonPrimary}>
+          {create.isPending ? "Opening draft…" : "Open draft"}
+        </button>
+      </div>
     </form>
   );
 }

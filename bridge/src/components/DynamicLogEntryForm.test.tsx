@@ -7,12 +7,13 @@ import type { LogField } from "../api/types";
 import { useWatchStore } from "../state/watchStore";
 import { DynamicLogEntryForm, toValue } from "./DynamicLogEntryForm";
 
-function renderForm() {
+async function renderForm() {
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <DynamicLogEntryForm />
     </QueryClientProvider>,
   );
+  fireEvent.click(await screen.findByRole("button", { name: "New entry" }));
 }
 
 const DEMO_MANUAL = "0f9a7c11-3b2d-4c8e-9e61-2a7c5d4b9f22"; // in the demo queue from the start
@@ -26,9 +27,9 @@ afterEach(() => resetMockQueue());
 
 describe("manual entry form", () => {
   it("builds the deck form from the code table and opens a pending draft with NMEA for empty fields", async () => {
-    renderForm();
+    await renderForm();
     const entry = (await screen.findByLabelText("Entry")) as HTMLSelectElement;
-    expect(entry.value).toBe("HOURLY_POSITION");
+    expect(entry.value).toBe("HOURLY_POS");
     expect(field(/^Course \(COG\) \(deg\) \*/)).toBeTruthy();
     await authorReady();
 
@@ -36,6 +37,8 @@ describe("manual entry form", () => {
     fireEvent.change(field(/^Air temperature/), { target: { value: "-2,5" } });
     fireEvent.click(screen.getByText("Open draft"));
     expect((await screen.findByRole("status")).textContent).toMatch(/Hourly position and weather draft opened at \d\d:\d\d Z/);
+    expect(screen.queryByLabelText("Entry")).toBeNull(); // the form closes; "New entry" opens the next one
+    expect(screen.getByRole("button", { name: "New entry" })).toBeTruthy();
 
     const [draft] = await manualDrafts();
     expect(draft!.current.book).toBe("deck");
@@ -46,7 +49,7 @@ describe("manual entry form", () => {
   });
 
   it("switches to the engine log codes and offers only crew who keep that book", async () => {
-    renderForm();
+    await renderForm();
     await screen.findByLabelText("Entry");
     fireEvent.click(screen.getByRole("button", { name: "Engine log" }));
     await waitFor(() => expect((field(/^Entry$/) as HTMLSelectElement).value).toBe("ER_WATCH_HANDOVER"));
@@ -67,7 +70,7 @@ describe("manual entry form", () => {
   });
 
   it("refuses a number field that is not a number before sending", async () => {
-    renderForm();
+    await renderForm();
     await screen.findByLabelText("Entry");
     await authorReady();
     fireEvent.change(field(/^Course \(COG\)/), { target: { value: "west" } });

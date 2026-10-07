@@ -31,18 +31,6 @@ MARPOL_OPERATIONS = (
     "Other",
 )
 RECORD_BOOKS = ("ORB Part I", "Annex VI record", "Garbage Record Book", "Ballast Water Record Book")
-TESTS = (
-    "Emergency generator test",
-    "Steering gear test (pre-departure)",
-    "Fire alarm test",
-    "Drill",
-    "Training",
-    "Watch composition",
-)
-
-
-def _running_hours(label: str) -> FieldSpec:
-    return FieldSpec(label=label, kind=FieldKind.QUANTITY, unit="h")
 
 
 ENGINE_LOG: tuple[EntryTemplate, ...] = (
@@ -64,7 +52,7 @@ ENGINE_LOG: tuple[EntryTemplate, ...] = (
         source=SOURCE,
         fields={
             "operation": FieldSpec(label="Start / stop / running", kind=FieldKind.CHOICE, choices=OPERATIONS),
-            "me_running_h": _running_hours("ME running hours (counter)"),
+            "me_running_h": FieldSpec(label="ME running hours (counter)", kind=FieldKind.QUANTITY, unit="h"),
             # Signed: astern is negative.
             "me_rpm": FieldSpec(label="ME rpm", kind=FieldKind.NUMBER, unit="rpm", required=False),
             "me_load_pct": FieldSpec(label="ME load", kind=FieldKind.QUANTITY, unit="%", maximum=110, required=False),
@@ -74,18 +62,6 @@ ENGINE_LOG: tuple[EntryTemplate, ...] = (
             "me_lo_temp_c": FieldSpec(
                 label="ME LO inlet temperature", kind=FieldKind.NUMBER, unit="°C", required=False
             ),
-        },
-    ),
-    EntryTemplate(
-        book=Book.ENGINE,
-        entry_code="AE_OPS",
-        title="Auxiliary engine",
-        source=SOURCE,
-        fields={
-            "generator": FieldSpec(label="Auxiliary engine (e.g. A/E No.2)", kind=FieldKind.TEXT),
-            "operation": FieldSpec(label="Start / stop / running", kind=FieldKind.CHOICE, choices=OPERATIONS),
-            "ae_load_kw": FieldSpec(label="Load", kind=FieldKind.QUANTITY, unit="kW", required=False),
-            "ae_running_h": _running_hours("Running hours (counter)"),
         },
     ),
     EntryTemplate(
@@ -121,18 +97,6 @@ ENGINE_LOG: tuple[EntryTemplate, ...] = (
             "record_ref": FieldSpec(
                 label="Code / item in that book (e.g. C 12.3)", kind=FieldKind.TEXT, required=False
             ),
-        },
-    ),
-    EntryTemplate(
-        book=Book.ENGINE,
-        entry_code="ER_TESTS_DRILLS",
-        title="Engine room test, drill or training",
-        source=SOURCE,
-        fields={
-            "kind": FieldSpec(label="Test / drill", kind=FieldKind.CHOICE, choices=TESTS),
-            "result": FieldSpec(label="Result", kind=FieldKind.TEXT, required=False),
-            "drill_type": FieldSpec(label="Drill / training subject", kind=FieldKind.TEXT, required=False),
-            "participants": FieldSpec(label="Participants / watch members", kind=FieldKind.TEXT, required=False),
         },
     ),
 )

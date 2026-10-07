@@ -46,15 +46,13 @@ def issues(client, entry_id: str) -> list[tuple[str, str | None]]:
 
 def test_form_lists_the_codes_of_each_book(client):
     deck = client.get("/v1/log-codes", params={"book": "deck"}).json()
-    assert [c["entry_code"] for c in deck] == ["HOURLY_POSITION", "WATCH_HANDOVER"]
+    assert [c["entry_code"] for c in deck] == ["HOURLY_POS", "WATCH_HANDOVER", "ANCHORING"]
     engine = client.get("/v1/log-codes", params={"book": "engine"}).json()
     assert [c["entry_code"] for c in engine] == [
         "ER_WATCH_HANDOVER",
         "ME_OPS",
-        "AE_OPS",
         "FO_CHANGEOVER",
         "MARPOL_REF",
-        "ER_TESTS_DRILLS",
     ]
     assert all("not an IMO code" in c["source"] for c in deck + engine)
     fo = next(c for c in engine if c["entry_code"] == "FO_CHANGEOVER")
@@ -84,7 +82,7 @@ def test_log_code_table_is_for_deck_and_engine_only():
 
 
 def test_empty_nmea_fields_come_from_the_snapshot_and_typed_values_win(nav, client):
-    r = submit(client, "deck", "HOURLY_POSITION", fields={"course_deg": 268, "sea": "Slight", "air_temp_c": -2.5})
+    r = submit(client, "deck", "HOURLY_POS", fields={"course_deg": 268, "sea": "Slight", "air_temp_c": -2.5})
     assert r.status_code == 201, r.text
     body = r.json()
     assert body["status"] == "pending"
@@ -99,7 +97,7 @@ def test_empty_nmea_fields_come_from_the_snapshot_and_typed_values_win(nav, clie
 
 
 def test_without_a_fix_the_position_is_left_empty_and_blocks_approval(client):
-    r = submit(client, "deck", "HOURLY_POSITION", fields={"course_deg": 268, "speed_kn": 11})
+    r = submit(client, "deck", "HOURLY_POS", fields={"course_deg": 268, "speed_kn": 11})
     assert r.status_code == 201
     entry = r.json()["current"]
     assert entry["fields"]["latitude"]["value"] is None
@@ -114,27 +112,39 @@ def test_same_request_id_returns_the_same_draft(nav, client):
     again = submit(client, "deck", "WATCH_HANDOVER", request_id=rid, fields={"taken_over_by": "C/O"})
     assert (first.status_code, again.status_code) == (201, 200)
     assert first.json()["current"]["entry_id"] == again.json()["current"]["entry_id"]
-    other = submit(client, "deck", "HOURLY_POSITION", request_id=rid)
+    other = submit(client, "deck", "HOURLY_POS", request_id=rid)
     assert other.status_code == 409 and other.json()["detail"]["error"] == "idempotency_conflict"
 
 
 def test_refusals(nav, client):
     r = submit(client, "deck", "NO_SUCH_CODE")
     assert r.status_code == 404 and r.json()["detail"]["error"] == "unknown_code"
-    r = submit(client, "deck", "HOURLY_POSITION", fields={"made_up": 1})
+    r = submit(client, "deck", "HOURLY_POS", fields={"made_up": 1})
     assert r.status_code == 422 and "made_up: not a field" in r.json()["detail"]["message"]
-    r = submit(client, "deck", "HOURLY_POSITION", fields={"course_deg": "west"})
+    r = submit(client, "deck", "HOURLY_POS", fields={"course_deg": "west"})
     assert r.status_code == 422 and "expected a number" in r.json()["detail"]["message"]
-    r = submit(client, "deck", "HOURLY_POSITION", fields={"latitude": 95})
+    r = submit(client, "deck", "HOURLY_POS", fields={"latitude": 95})
     assert r.status_code == 422 and "at most 90" in r.json()["detail"]["message"]
-    r = submit(client, "deck", "HOURLY_POSITION", officer=CHIEF.user_id)
+    r = submit(client, "deck", "HOURLY_POS", officer=CHIEF.user_id)
     assert r.status_code == 403 and r.json()["detail"]["error"] == "not_authorized"
-    r = submit(client, "deck", "HOURLY_POSITION", officer="NOBODY")
+    r = submit(client, "deck", "HOURLY_POS", officer="NOBODY")
     assert r.status_code == 404 and r.json()["detail"]["error"] == "unknown_user"
 
 
+def test_anchoring_needs_cable_and_depth_once_the_anchor_is_down(nav, client):
+    r = submit(client, "deck", "ANCHORING", fields={"operation": "Let go", "anchor": "Starboard"})
+    entry_id = r.json()["current"]["entry_id"]
+    assert len(issues(client, entry_id)) == 2  # shackles; depth (no echo sounder in the snapshot)
+    r = submit(
+        client, "deck", "ANCHORING", fields={"operation": "Let go", "anchor": "Port", "shackles": 6, "depth_m": 32}
+    )
+    assert issues(client, r.json()["current"]["entry_id"]) == []
+    r = submit(client, "deck", "ANCHORING", fields={"operation": "Anchor aweigh", "anchor": "Port"})
+    assert issues(client, r.json()["current"]["entry_id"]) == []
+
+
 def test_free_deck_codes_are_not_checked_against_the_table(client, draft):
-    entry_id = draft()  # code POSITION_NOTE, field "course": not in the table
+    entry_id = draft()  # code HOURLY_POSITION (free), field "course"
     assert issues(client, entry_id) == []
 
 
@@ -184,17 +194,9 @@ def test_engine_operation_rules(nav, client):
     astern = engine(client, "ME_OPS", operation="Start", me_running_h=41250.5, me_rpm=-40)
     assert issues(client, astern) == []
 
-    ae = engine(client, "AE_OPS", generator="A/E No.2", operation="Running", ae_running_h=1200)
-    assert issues(client, ae) == [("operation_rule", None)]
-
     wrong_book = engine(client, "MARPOL_REF", operation="Bunkering", record_book="Annex VI record")
     msg = client.post(f"/v1/entries/{wrong_book}/validate").json()["issues"][0]["message"]
     assert msg == "Bunkering is recorded in the Oil Record Book Part I, not the Annex VI record"
-
-    drill = engine(client, "ER_TESTS_DRILLS", kind="Drill")
-    assert len(issues(client, drill)) == 2  # subject and participants
-    test = engine(client, "ER_TESTS_DRILLS", kind="Emergency generator test", result="On load 20 min, OK")
-    assert issues(client, test) == []
 
 
 def test_validator_alone(logbook, snapshot, clock):

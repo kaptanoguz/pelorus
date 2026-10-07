@@ -10,7 +10,7 @@ import type { LogCode } from "./types";
 export const DEMO_LOG_CODES: LogCode[] = [
   {
     "book": "deck",
-    "entry_code": "HOURLY_POSITION",
+    "entry_code": "HOURLY_POS",
     "title": "Hourly position and weather",
     "source": "Pelorus deck log code (not an IMO code)",
     "remarks_required": false,
@@ -294,6 +294,100 @@ export const DEMO_LOG_CODES: LogCode[] = [
     ]
   },
   {
+    "book": "deck",
+    "entry_code": "ANCHORING",
+    "title": "Anchoring",
+    "source": "Pelorus deck log code (not an IMO code)",
+    "remarks_required": false,
+    "fields": [
+      {
+        "name": "operation",
+        "label": "Let go / brought up / aweigh",
+        "kind": "choice",
+        "unit": null,
+        "choices": [
+          "Let go",
+          "Brought up",
+          "Anchor aweigh"
+        ],
+        "required": true,
+        "minimum": null,
+        "maximum": null,
+        "nmea": null
+      },
+      {
+        "name": "anchor",
+        "label": "Anchor",
+        "kind": "choice",
+        "unit": null,
+        "choices": [
+          "Port",
+          "Starboard",
+          "Both"
+        ],
+        "required": true,
+        "minimum": null,
+        "maximum": null,
+        "nmea": null
+      },
+      {
+        "name": "shackles",
+        "label": "Cable",
+        "kind": "quantity",
+        "unit": "shackles",
+        "choices": [],
+        "required": false,
+        "minimum": null,
+        "maximum": null,
+        "nmea": null
+      },
+      {
+        "name": "depth_m",
+        "label": "Depth (echo sounder)",
+        "kind": "quantity",
+        "unit": "m",
+        "choices": [],
+        "required": false,
+        "minimum": null,
+        "maximum": null,
+        "nmea": "depth_m"
+      },
+      {
+        "name": "latitude",
+        "label": "Latitude",
+        "kind": "number",
+        "unit": "deg",
+        "choices": [],
+        "required": true,
+        "minimum": -90.0,
+        "maximum": 90.0,
+        "nmea": "latitude"
+      },
+      {
+        "name": "longitude",
+        "label": "Longitude",
+        "kind": "number",
+        "unit": "deg",
+        "choices": [],
+        "required": true,
+        "minimum": -180.0,
+        "maximum": 180.0,
+        "nmea": "longitude"
+      },
+      {
+        "name": "anchorage",
+        "label": "Anchorage",
+        "kind": "text",
+        "unit": null,
+        "choices": [],
+        "required": false,
+        "minimum": null,
+        "maximum": null,
+        "nmea": null
+      }
+    ]
+  },
+  {
     "book": "engine",
     "entry_code": "ER_WATCH_HANDOVER",
     "title": "Engine room watch handed over",
@@ -413,63 +507,6 @@ export const DEMO_LOG_CODES: LogCode[] = [
         "unit": "°C",
         "choices": [],
         "required": false,
-        "minimum": null,
-        "maximum": null,
-        "nmea": null
-      }
-    ]
-  },
-  {
-    "book": "engine",
-    "entry_code": "AE_OPS",
-    "title": "Auxiliary engine",
-    "source": "Pelorus engine log code (not an IMO code)",
-    "remarks_required": false,
-    "fields": [
-      {
-        "name": "generator",
-        "label": "Auxiliary engine (e.g. A/E No.2)",
-        "kind": "text",
-        "unit": null,
-        "choices": [],
-        "required": true,
-        "minimum": null,
-        "maximum": null,
-        "nmea": null
-      },
-      {
-        "name": "operation",
-        "label": "Start / stop / running",
-        "kind": "choice",
-        "unit": null,
-        "choices": [
-          "Start",
-          "Stop",
-          "Running"
-        ],
-        "required": true,
-        "minimum": null,
-        "maximum": null,
-        "nmea": null
-      },
-      {
-        "name": "ae_load_kw",
-        "label": "Load",
-        "kind": "quantity",
-        "unit": "kW",
-        "choices": [],
-        "required": false,
-        "minimum": null,
-        "maximum": null,
-        "nmea": null
-      },
-      {
-        "name": "ae_running_h",
-        "label": "Running hours (counter)",
-        "kind": "quantity",
-        "unit": "h",
-        "choices": [],
-        "required": true,
         "minimum": null,
         "maximum": null,
         "nmea": null
@@ -635,66 +672,6 @@ export const DEMO_LOG_CODES: LogCode[] = [
       {
         "name": "record_ref",
         "label": "Code / item in that book (e.g. C 12.3)",
-        "kind": "text",
-        "unit": null,
-        "choices": [],
-        "required": false,
-        "minimum": null,
-        "maximum": null,
-        "nmea": null
-      }
-    ]
-  },
-  {
-    "book": "engine",
-    "entry_code": "ER_TESTS_DRILLS",
-    "title": "Engine room test, drill or training",
-    "source": "Pelorus engine log code (not an IMO code)",
-    "remarks_required": false,
-    "fields": [
-      {
-        "name": "kind",
-        "label": "Test / drill",
-        "kind": "choice",
-        "unit": null,
-        "choices": [
-          "Emergency generator test",
-          "Steering gear test (pre-departure)",
-          "Fire alarm test",
-          "Drill",
-          "Training",
-          "Watch composition"
-        ],
-        "required": true,
-        "minimum": null,
-        "maximum": null,
-        "nmea": null
-      },
-      {
-        "name": "result",
-        "label": "Result",
-        "kind": "text",
-        "unit": null,
-        "choices": [],
-        "required": false,
-        "minimum": null,
-        "maximum": null,
-        "nmea": null
-      },
-      {
-        "name": "drill_type",
-        "label": "Drill / training subject",
-        "kind": "text",
-        "unit": null,
-        "choices": [],
-        "required": false,
-        "minimum": null,
-        "maximum": null,
-        "nmea": null
-      },
-      {
-        "name": "participants",
-        "label": "Participants / watch members",
         "kind": "text",
         "unit": null,
         "choices": [],

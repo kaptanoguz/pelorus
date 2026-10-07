@@ -261,7 +261,16 @@ class LogBookValidator:
 
 
 class DeckLogValidator(LogBookValidator):
+    """Deck log codes: the template, and on ``ANCHORING`` the cable and depth
+    once the anchor is down."""
+
     book = Book.DECK
+    rules = {
+        "ANCHORING": (
+            required_if("operation", "Let go", "shackles", "depth_m"),
+            required_if("operation", "Brought up", "shackles", "depth_m"),
+        ),
+    }
 
 
 # MARPOL Annex VI reg. 14.4: sulphur limit inside an emission control area.
@@ -297,21 +306,6 @@ def _marpol_record_book(entry: LogEntry) -> list[str]:
     return []
 
 
-_TESTS_WITH_RESULT = frozenset({"Emergency generator test", "Steering gear test (pre-departure)", "Fire alarm test"})
-
-
-def _tests_need(entry: LogEntry) -> list[str]:
-    kind = value(entry, "kind")
-    out = []
-    if kind in ("Drill", "Training") and value(entry, "drill_type") is None:
-        out.append(f"Drill / training subject: required for {kind}")
-    if kind in ("Drill", "Training", "Watch composition") and value(entry, "participants") is None:
-        out.append(f"Participants / watch members: required for {kind}")
-    if kind in _TESTS_WITH_RESULT and value(entry, "result") is None:
-        out.append(f"Result: required for {kind}")
-    return out
-
-
 class EngineLogValidator(LogBookValidator):
     """Engine log codes: the template (fuel type and sulphur content are
     mandatory for ``FO_CHANGEOVER``, an E/R mode for ``ER_WATCH_HANDOVER``)
@@ -320,10 +314,8 @@ class EngineLogValidator(LogBookValidator):
     book = Book.ENGINE
     rules = {
         "ME_OPS": (required_if("operation", "Running", "me_rpm", "me_load_pct", "me_lo_press_bar", "me_lo_temp_c"),),
-        "AE_OPS": (required_if("operation", "Running", "ae_load_kw"),),
         "FO_CHANGEOVER": (_changeover_changes_fuel, _eca_sulphur),
         "MARPOL_REF": (_marpol_record_book,),
-        "ER_TESTS_DRILLS": (_tests_need,),
     }
 
 

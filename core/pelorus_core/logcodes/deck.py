@@ -1,8 +1,8 @@
 """Deck log codes for the manual entry form.
 
 IMO prescribes no code table for the deck log; these are Pelorus's own codes,
-like the quick events (SBE, POB, EOSP). Two to start with, the backbone of the
-watch: the hourly position and weather line, and the watch handover. Deck
+like the quick events (SBE, POB, EOSP). Three to start with: the hourly
+position and weather line, the watch handover, and anchoring. Deck
 codes outside this table (quick events, checklists, the engine noon line)
 stay free.
 
@@ -19,6 +19,8 @@ from ..models import Book
 SOURCE = "Pelorus deck log code (not an IMO code)"
 
 BEAUFORT = tuple(str(n) for n in range(13))
+ANCHOR_OPERATIONS = ("Let go", "Brought up", "Anchor aweigh")
+ANCHORS = ("Port", "Starboard", "Both")
 
 
 def _lat() -> FieldSpec:
@@ -40,7 +42,7 @@ def _speed() -> FieldSpec:
 DECK_LOG: tuple[EntryTemplate, ...] = (
     EntryTemplate(
         book=Book.DECK,
-        entry_code="HOURLY_POSITION",
+        entry_code="HOURLY_POS",
         title="Hourly position and weather",
         source=SOURCE,
         fields={
@@ -95,6 +97,25 @@ DECK_LOG: tuple[EntryTemplate, ...] = (
             "speed_kn": _speed(),
             "navigation_equipment": FieldSpec(label="AIS / radar / ARPA status", kind=FieldKind.TEXT, required=False),
             "nav_warnings_checked": FieldSpec(label="NAVTEX / EGC warnings read", kind=FieldKind.FLAG, required=False),
+        },
+    ),
+    EntryTemplate(
+        book=Book.DECK,
+        entry_code="ANCHORING",
+        title="Anchoring",
+        source=SOURCE,
+        fields={
+            "operation": FieldSpec(
+                label="Let go / brought up / aweigh", kind=FieldKind.CHOICE, choices=ANCHOR_OPERATIONS
+            ),
+            "anchor": FieldSpec(label="Anchor", kind=FieldKind.CHOICE, choices=ANCHORS),
+            "shackles": FieldSpec(label="Cable", kind=FieldKind.QUANTITY, unit="shackles", required=False),
+            "depth_m": FieldSpec(
+                label="Depth (echo sounder)", kind=FieldKind.QUANTITY, unit="m", nmea="depth_m", required=False
+            ),
+            "latitude": _lat(),
+            "longitude": _lon(),
+            "anchorage": FieldSpec(label="Anchorage", kind=FieldKind.TEXT, required=False),
         },
     ),
 )
