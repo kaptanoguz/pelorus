@@ -369,4 +369,4 @@ def test_without_bypass_the_same_setup_is_read_only(services, draft, tmp_path): 
 def test_production_image_pins_the_environment():
     root = Path(__file__).resolve().parents[2] / "deploy"
     assert "PELORUS_ENV=production" in (root / "backend.Dockerfile").read_text()
-    assert "PELORUS_ENV: production" in (root / "docker-compose.yml").read_text()
+    assert "${PELORUS_ENV:-production}" in (root / "docker-compose.yml").read_text()

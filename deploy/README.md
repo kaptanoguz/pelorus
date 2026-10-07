@@ -48,6 +48,6 @@ The board serial is usually root-only; the container (non-root) then leaves it o
 check alike. Replacing the mainboard or the NIC, or reinstalling the OS (new machine-id), needs a new licence.
 
 **No bypass on a ship.** `PELORUS_BYPASS_LICENSE=true` only works together with `PELORUS_ENV=development`. The
-image and `docker-compose.yml` pin `PELORUS_ENV=production` (it overrides `.env`), so the variable is ignored and a
-warning is logged. For development run `uvicorn` directly with both variables set; the bridge then shows a "LICENCE
+image and `docker-compose.yml` default to `PELORUS_ENV=production`, so the variable is ignored and a warning is
+logged. A test installation turns it on deliberately in `.env` (see `.env.example`); never in a ship's `.env`. For development you can also run `uvicorn` directly with both variables set; the bridge then shows a "LICENCE
 BYPASS (dev)" banner and PDFs carry a "DEV - LICENCE BYPASSED" stamp.

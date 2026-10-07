@@ -11,7 +11,10 @@ services:
     environment:
       PELORUS_DB: /data/pelorus-ship.sqlite
       PELORUS_HOST_ROOT: /host
-      PELORUS_ENV: production # pinned: the licence bypass is ignored here
+      # Default production: the licence bypass is ignored. A test installation sets PELORUS_ENV=development
+      # (and PELORUS_BYPASS_LICENSE=true) in .env on purpose.
+      PELORUS_ENV: ${PELORUS_ENV:-production}
+      PELORUS_BYPASS_LICENSE: ${PELORUS_BYPASS_LICENSE:-false}
     volumes:
       - ship-data:/data
       # Host identity for the licence's hardware id (read-only; see README "Licence").
