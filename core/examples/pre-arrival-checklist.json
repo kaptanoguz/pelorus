@@ -1,0 +1,46 @@
+{
+  "template_id": "deck.pre_arrival",
+  "version": 1,
+  "title": "Pre-arrival navigation checklist",
+  "items": [
+    {
+      "item_id": "steering_gear_test",
+      "text": "Steering gear tested: both pumps, emergency steering communication checked",
+      "is_log_trigger": true,
+      "log_template": {
+        "book": "deck",
+        "entry_code": "STEERING_GEAR_TEST",
+        "title": "Steering gear tested before arrival",
+        "fields": {
+          "latitude": {"source": "nmea", "key": "latitude", "unit": "deg"},
+          "longitude": {"source": "nmea", "key": "longitude", "unit": "deg"},
+          "result": {"source": "item_note"}
+        }
+      }
+    },
+    {
+      "item_id": "whistle_test",
+      "text": "Whistle tested",
+      "is_log_trigger": true,
+      "log_template": {
+        "book": "deck",
+        "entry_code": "WHISTLE_TEST",
+        "title": "Whistle tested",
+        "fields": {"result": {"source": "item_note"}}
+      }
+    },
+    {"item_id": "pilot_card", "text": "Pilot card prepared"},
+    {"item_id": "anchors_ready", "text": "Anchors cleared and ready", "required": false}
+  ],
+  "completion_log": {
+    "book": "deck",
+    "entry_code": "PRE_ARRIVAL_CHECKLIST",
+    "title": "Pre-arrival checklist completed",
+    "fields": {
+      "latitude": {"source": "nmea", "key": "latitude", "unit": "deg"},
+      "longitude": {"source": "nmea", "key": "longitude", "unit": "deg"},
+      "sog": {"source": "nmea", "key": "sog_kn", "unit": "kn"},
+      "checklist": {"source": "constant", "value": "deck.pre_arrival v1"}
+    }
+  }
+}

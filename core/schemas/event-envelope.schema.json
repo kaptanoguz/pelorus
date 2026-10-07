@@ -1,0 +1,1093 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://esoramaritime.com/pelorus/schemas/event-envelope.schema.json",
+  "$defs": {
+    "Book": {
+      "enum": [
+        "deck",
+        "engine",
+        "orb_part_i",
+        "orb_part_ii",
+        "garbage",
+        "ballast_water",
+        "annex_vi"
+      ],
+      "title": "Book",
+      "type": "string"
+    },
+    "ChecklistAbandoned": {
+      "additionalProperties": false,
+      "properties": {
+        "event_type": {
+          "const": "ChecklistAbandoned",
+          "default": "ChecklistAbandoned",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "run_id": {
+          "format": "uuid",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "abandoned_by": {
+          "title": "Abandoned By",
+          "type": "string"
+        },
+        "abandoned_at": {
+          "format": "date-time",
+          "title": "Abandoned At",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 3,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "abandoned_by",
+        "abandoned_at",
+        "reason"
+      ],
+      "title": "ChecklistAbandoned",
+      "type": "object"
+    },
+    "ChecklistCompleted": {
+      "additionalProperties": false,
+      "properties": {
+        "event_type": {
+          "const": "ChecklistCompleted",
+          "default": "ChecklistCompleted",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "run_id": {
+          "format": "uuid",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "completed_by": {
+          "title": "Completed By",
+          "type": "string"
+        },
+        "completed_at": {
+          "format": "date-time",
+          "title": "Completed At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "completed_by",
+        "completed_at"
+      ],
+      "title": "ChecklistCompleted",
+      "type": "object"
+    },
+    "ChecklistItemCompleted": {
+      "additionalProperties": false,
+      "properties": {
+        "event_type": {
+          "const": "ChecklistItemCompleted",
+          "default": "ChecklistItemCompleted",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "run_id": {
+          "format": "uuid",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "item_id": {
+          "title": "Item Id",
+          "type": "string"
+        },
+        "completed_by": {
+          "title": "Completed By",
+          "type": "string"
+        },
+        "completed_at": {
+          "format": "date-time",
+          "title": "Completed At",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "item_id",
+        "completed_by",
+        "completed_at"
+      ],
+      "title": "ChecklistItemCompleted",
+      "type": "object"
+    },
+    "ChecklistItemNotApplicable": {
+      "additionalProperties": false,
+      "properties": {
+        "event_type": {
+          "const": "ChecklistItemNotApplicable",
+          "default": "ChecklistItemNotApplicable",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "run_id": {
+          "format": "uuid",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "item_id": {
+          "title": "Item Id",
+          "type": "string"
+        },
+        "marked_by": {
+          "title": "Marked By",
+          "type": "string"
+        },
+        "marked_at": {
+          "format": "date-time",
+          "title": "Marked At",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 3,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "item_id",
+        "marked_by",
+        "marked_at",
+        "reason"
+      ],
+      "title": "ChecklistItemNotApplicable",
+      "type": "object"
+    },
+    "ChecklistStarted": {
+      "additionalProperties": false,
+      "properties": {
+        "event_type": {
+          "const": "ChecklistStarted",
+          "default": "ChecklistStarted",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "run_id": {
+          "format": "uuid",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "template_id": {
+          "title": "Template Id",
+          "type": "string"
+        },
+        "template_version": {
+          "title": "Template Version",
+          "type": "integer"
+        },
+        "started_by": {
+          "title": "Started By",
+          "type": "string"
+        },
+        "started_at": {
+          "format": "date-time",
+          "title": "Started At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "template_id",
+        "template_version",
+        "started_by",
+        "started_at"
+      ],
+      "title": "ChecklistStarted",
+      "type": "object"
+    },
+    "CorrectionEvent": {
+      "additionalProperties": false,
+      "description": "One amended value, with who, when, why and the value it replaces.\n\n``field`` is either a key in ``LogEntry.fields`` (written ``fields.<key>``)\nor one of the top-level names in ``CORRECTABLE_TOP_LEVEL``.",
+      "properties": {
+        "correction_id": {
+          "format": "uuid",
+          "title": "Correction Id",
+          "type": "string"
+        },
+        "entry_id": {
+          "format": "uuid",
+          "title": "Entry Id",
+          "type": "string"
+        },
+        "base_revision": {
+          "description": "Revision the author was looking at.",
+          "minimum": 1,
+          "title": "Base Revision",
+          "type": "integer"
+        },
+        "field": {
+          "minLength": 1,
+          "title": "Field",
+          "type": "string"
+        },
+        "original_value": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Original Value"
+        },
+        "amended_value": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Amended Value"
+        },
+        "amended_unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Amended Unit"
+        },
+        "amendment_reason": {
+          "minLength": 3,
+          "title": "Amendment Reason",
+          "type": "string"
+        },
+        "author_id": {
+          "minLength": 1,
+          "title": "Author Id",
+          "type": "string"
+        },
+        "corrected_at": {
+          "format": "date-time",
+          "title": "Corrected At",
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/$defs/Origin"
+        }
+      },
+      "required": [
+        "correction_id",
+        "entry_id",
+        "base_revision",
+        "field",
+        "original_value",
+        "amended_value",
+        "amendment_reason",
+        "author_id",
+        "corrected_at",
+        "origin"
+      ],
+      "title": "CorrectionEvent",
+      "type": "object"
+    },
+    "FieldValue": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceKind"
+        },
+        "source_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Device, sentence or checklist item the value came from, e.g. 'GPGGA @ bridge-gps-1'.",
+          "title": "Source Ref"
+        }
+      },
+      "required": [
+        "value",
+        "source"
+      ],
+      "title": "FieldValue",
+      "type": "object"
+    },
+    "LogApproved": {
+      "additionalProperties": false,
+      "description": "The officer has read the pending line and accepted it into the book.",
+      "properties": {
+        "event_type": {
+          "const": "LogApproved",
+          "default": "LogApproved",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "entry_id": {
+          "format": "uuid",
+          "title": "Entry Id",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "approved_by": {
+          "minLength": 1,
+          "title": "Approved By",
+          "type": "string"
+        },
+        "approved_at": {
+          "format": "date-time",
+          "title": "Approved At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entry_id",
+        "revision",
+        "approved_by",
+        "approved_at"
+      ],
+      "title": "LogApproved",
+      "type": "object"
+    },
+    "LogCorrectionRequested": {
+      "additionalProperties": false,
+      "description": "A correction. From the ship it becomes the next revision of the entry;\nfrom the office it is kept as a separate office revision.",
+      "properties": {
+        "event_type": {
+          "const": "LogCorrectionRequested",
+          "default": "LogCorrectionRequested",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "correction": {
+          "$ref": "#/$defs/CorrectionEvent"
+        }
+      },
+      "required": [
+        "correction"
+      ],
+      "title": "LogCorrectionRequested",
+      "type": "object"
+    },
+    "LogCreated": {
+      "additionalProperties": false,
+      "description": "A draft line exists. From a checklist, sensor or voice note it is a\nPending Entry until an officer approves it.",
+      "properties": {
+        "event_type": {
+          "const": "LogCreated",
+          "default": "LogCreated",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "entry": {
+          "$ref": "#/$defs/LogEntry"
+        }
+      },
+      "required": [
+        "entry"
+      ],
+      "title": "LogCreated",
+      "type": "object"
+    },
+    "LogDismissed": {
+      "additionalProperties": false,
+      "description": "A pending line the officer did not accept. Kept on record with the reason.",
+      "properties": {
+        "event_type": {
+          "const": "LogDismissed",
+          "default": "LogDismissed",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "entry_id": {
+          "format": "uuid",
+          "title": "Entry Id",
+          "type": "string"
+        },
+        "dismissed_by": {
+          "minLength": 1,
+          "title": "Dismissed By",
+          "type": "string"
+        },
+        "dismissed_at": {
+          "format": "date-time",
+          "title": "Dismissed At",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 3,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entry_id",
+        "dismissed_by",
+        "dismissed_at",
+        "reason"
+      ],
+      "title": "LogDismissed",
+      "type": "object"
+    },
+    "LogEntry": {
+      "additionalProperties": false,
+      "description": "The content of one log line at a given revision.",
+      "properties": {
+        "entry_id": {
+          "format": "uuid",
+          "title": "Entry Id",
+          "type": "string"
+        },
+        "vessel_imo": {
+          "pattern": "^\\d{7}$",
+          "title": "Vessel Imo",
+          "type": "string"
+        },
+        "book": {
+          "$ref": "#/$defs/Book"
+        },
+        "entry_code": {
+          "description": "Book-specific code, e.g. ORB Part I 'C11.1', Garbage 'DISCHARGE_SEA', deck 'STEERING_GEAR_TEST'.",
+          "minLength": 1,
+          "title": "Entry Code",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "occurred_at": {
+          "format": "date-time",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "fields": {
+          "additionalProperties": {
+            "$ref": "#/$defs/FieldValue"
+          },
+          "title": "Fields",
+          "type": "object"
+        },
+        "remarks": {
+          "default": "",
+          "title": "Remarks",
+          "type": "string"
+        },
+        "author_id": {
+          "minLength": 1,
+          "title": "Author Id",
+          "type": "string"
+        },
+        "nmea_snapshot": {
+          "$ref": "#/$defs/NmeaSnapshot"
+        },
+        "origin_ref": {
+          "$ref": "#/$defs/OriginRef",
+          "default": {
+            "kind": "manual",
+            "checklist_run_id": null,
+            "checklist_template_id": null,
+            "checklist_item_id": null
+          }
+        }
+      },
+      "required": [
+        "entry_id",
+        "vessel_imo",
+        "book",
+        "entry_code",
+        "title",
+        "occurred_at",
+        "author_id",
+        "nmea_snapshot"
+      ],
+      "title": "LogEntry",
+      "type": "object"
+    },
+    "LogSigned": {
+      "additionalProperties": false,
+      "description": "The responsible officer signed a revision. A signed revision is locked.",
+      "properties": {
+        "event_type": {
+          "const": "LogSigned",
+          "default": "LogSigned",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "signature": {
+          "$ref": "#/$defs/Signature"
+        }
+      },
+      "required": [
+        "signature"
+      ],
+      "title": "LogSigned",
+      "type": "object"
+    },
+    "NmeaSnapshot": {
+      "additionalProperties": false,
+      "description": "Navigation and machinery data at the moment the draft was opened.\n\nRequired on every LogEntry. When no feed is available the snapshot says so\nwith ``status='unavailable'`` and a reason, so the absence is on record too.\nSensor data only fills the draft; it is not the official record.",
+      "properties": {
+        "status": {
+          "enum": [
+            "captured",
+            "unavailable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "captured_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Captured At"
+        },
+        "feed": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "e.g. 'nmea0183://bridge-gps-1', 'signalk://bridge-pc:3000'",
+          "title": "Feed"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "latitude": {
+          "anyOf": [
+            {
+              "maximum": 90,
+              "minimum": -90,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Latitude"
+        },
+        "longitude": {
+          "anyOf": [
+            {
+              "maximum": 180,
+              "minimum": -180,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Longitude"
+        },
+        "cog_deg": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 360,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cog Deg"
+        },
+        "sog_kn": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sog Kn"
+        },
+        "heading_deg": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 360,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Heading Deg"
+        },
+        "wind_dir_true_deg": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 360,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wind Dir True Deg"
+        },
+        "wind_speed_kn": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wind Speed Kn"
+        },
+        "depth_m": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Depth M"
+        },
+        "engine_hours": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Engine Hours"
+        },
+        "raw_sentences": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Raw Sentences",
+          "type": "array"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "NmeaSnapshot",
+      "type": "object"
+    },
+    "Origin": {
+      "description": "Where an event was written. On conflict the ship record wins; an\noffice correction is kept as a separate revision and never overwrites.",
+      "enum": [
+        "ship",
+        "office"
+      ],
+      "title": "Origin",
+      "type": "string"
+    },
+    "OriginRef": {
+      "additionalProperties": false,
+      "description": "Why the entry exists, when it was not typed by hand.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "checklist_item",
+            "checklist_completion",
+            "quick_event",
+            "voice_note",
+            "manual"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "checklist_run_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Checklist Run Id"
+        },
+        "checklist_template_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Checklist Template Id"
+        },
+        "checklist_item_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Checklist Item Id"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "OriginRef",
+      "type": "object"
+    },
+    "Rank": {
+      "enum": [
+        "master",
+        "chief_officer",
+        "second_officer",
+        "third_officer",
+        "chief_engineer",
+        "second_engineer",
+        "third_engineer",
+        "fourth_engineer",
+        "electro_technical_officer",
+        "cadet",
+        "rating",
+        "office_staff"
+      ],
+      "title": "Rank",
+      "type": "string"
+    },
+    "Signature": {
+      "additionalProperties": false,
+      "description": "An officer's signature on one revision of an entry.\n\n``sign_hash`` is SHA-256 over the canonical JSON of the signed revision,\nthe signer, the time and the previous signature hash on the same entry\n(see ``hashing.signature_hash``). Phase 1 seals with the hash chain;\na per-officer key signature is added in a later phase without changing\nthis shape (``method`` and ``key_id``).",
+      "properties": {
+        "entry_id": {
+          "format": "uuid",
+          "title": "Entry Id",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "signer_id": {
+          "minLength": 1,
+          "title": "Signer Id",
+          "type": "string"
+        },
+        "signer_name": {
+          "minLength": 1,
+          "title": "Signer Name",
+          "type": "string"
+        },
+        "signer_rank": {
+          "$ref": "#/$defs/Rank"
+        },
+        "signed_at": {
+          "format": "date-time",
+          "title": "Signed At",
+          "type": "string"
+        },
+        "prev_sign_hash": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prev Sign Hash"
+        },
+        "sign_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sign Hash",
+          "type": "string"
+        },
+        "method": {
+          "const": "sha256-chain",
+          "default": "sha256-chain",
+          "title": "Method",
+          "type": "string"
+        },
+        "key_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key Id"
+        }
+      },
+      "required": [
+        "entry_id",
+        "revision",
+        "signer_id",
+        "signer_name",
+        "signer_rank",
+        "signed_at",
+        "sign_hash"
+      ],
+      "title": "Signature",
+      "type": "object"
+    },
+    "SourceKind": {
+      "description": "Who or what filled a field. Shown next to the value on every line.",
+      "enum": [
+        "officer",
+        "checklist",
+        "quick_event",
+        "nmea0183",
+        "nmea2000",
+        "signalk",
+        "voice_note",
+        "constant"
+      ],
+      "title": "SourceKind",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A sealed, chained event as stored and synced.",
+  "properties": {
+    "sequence": {
+      "description": "Position in this store's chain.",
+      "minimum": 1,
+      "title": "Sequence",
+      "type": "integer"
+    },
+    "event_id": {
+      "format": "uuid",
+      "title": "Event Id",
+      "type": "string"
+    },
+    "stream_id": {
+      "format": "uuid",
+      "title": "Stream Id",
+      "type": "string"
+    },
+    "stream_version": {
+      "minimum": 1,
+      "title": "Stream Version",
+      "type": "integer"
+    },
+    "vessel_imo": {
+      "pattern": "^\\d{7}$",
+      "title": "Vessel Imo",
+      "type": "string"
+    },
+    "actor_id": {
+      "title": "Actor Id",
+      "type": "string"
+    },
+    "device_id": {
+      "title": "Device Id",
+      "type": "string"
+    },
+    "origin": {
+      "$ref": "#/$defs/Origin"
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "title": "Recorded At",
+      "type": "string"
+    },
+    "payload": {
+      "discriminator": {
+        "mapping": {
+          "ChecklistAbandoned": "#/$defs/ChecklistAbandoned",
+          "ChecklistCompleted": "#/$defs/ChecklistCompleted",
+          "ChecklistItemCompleted": "#/$defs/ChecklistItemCompleted",
+          "ChecklistItemNotApplicable": "#/$defs/ChecklistItemNotApplicable",
+          "ChecklistStarted": "#/$defs/ChecklistStarted",
+          "LogApproved": "#/$defs/LogApproved",
+          "LogCorrectionRequested": "#/$defs/LogCorrectionRequested",
+          "LogCreated": "#/$defs/LogCreated",
+          "LogDismissed": "#/$defs/LogDismissed",
+          "LogSigned": "#/$defs/LogSigned"
+        },
+        "propertyName": "event_type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/LogCreated"
+        },
+        {
+          "$ref": "#/$defs/LogApproved"
+        },
+        {
+          "$ref": "#/$defs/LogDismissed"
+        },
+        {
+          "$ref": "#/$defs/LogCorrectionRequested"
+        },
+        {
+          "$ref": "#/$defs/LogSigned"
+        },
+        {
+          "$ref": "#/$defs/ChecklistStarted"
+        },
+        {
+          "$ref": "#/$defs/ChecklistItemCompleted"
+        },
+        {
+          "$ref": "#/$defs/ChecklistItemNotApplicable"
+        },
+        {
+          "$ref": "#/$defs/ChecklistCompleted"
+        },
+        {
+          "$ref": "#/$defs/ChecklistAbandoned"
+        }
+      ],
+      "title": "Payload"
+    },
+    "prev_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Prev Hash",
+      "type": "string"
+    },
+    "hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Hash",
+      "type": "string"
+    }
+  },
+  "required": [
+    "sequence",
+    "event_id",
+    "stream_id",
+    "stream_version",
+    "vessel_imo",
+    "actor_id",
+    "device_id",
+    "origin",
+    "recorded_at",
+    "payload",
+    "prev_hash",
+    "hash"
+  ],
+  "title": "EventEnvelope",
+  "type": "object"
+}
