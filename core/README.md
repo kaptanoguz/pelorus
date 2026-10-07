@@ -191,7 +191,26 @@ PELORUS_OFFICE_DATA=/srv/pelorus PELORUS_OFFICE_TOKEN=... PELORUS_FLEET=fleet.js
   watches not over yet are left out. `after_last_sync` marks a watch that
   ended after the last event the ship synced: the entry may only be unsynced.
 
-Both need the office token. The fleet routes open the mirror and the office
+- `GET /v1/fleet/vessels/{vessel_id}/countersign-overdue?from=&to=&tz=&grace_hours=24`:
+  Engine Log pages with entries and no valid countersignature (chief engineer
+  or master) once `grace_hours` have passed after the ship's day ended.
+  `reason`: `unsigned_entries` (officers' signatures still missing),
+  `not_countersigned`, `stale`, `invalid`.
+- `GET /v1/fleet/vessels/{vessel_id}/unread-orders?tz=&unread_after_min=120`:
+  orders in force (standing orders not replaced; night orders of the ship's
+  today and yesterday) with no `OrderAcknowledged` in the mirror
+  `unread_after_min` after issue. The crew roster is not synced, so the
+  office cannot say who is still pending: an order read by some officers
+  raises no alert here (the ship's Orders screen lists them).
+- `GET /v1/fleet/overview?vessel_tz=IMO:minutes&days=7&grace_hours=24&unread_after_min=120&sync_stale_hours=24`:
+  per ship, last sync, `sync_stale`, and the counts of missing watches,
+  overdue countersignatures and unread orders over the last `days` ship's days
+  (the ship's clock from `vessel_tz`, default UTC), most urgent first.
+  `urgent` counts only alerts whose deadline passed before the ship's last
+  sync; the rest are `not_synced_yet`, because the ship may already have fixed
+  them on board.
+
+All need the office token. The fleet routes open the mirror and the office
 chain with SQLite `mode=ro`, so they cannot change a record. A page's
 countersignature is checked the same way as on board: `valid` only if it
 covers the page as it is now, `stale` after a later correction, `invalid` if
