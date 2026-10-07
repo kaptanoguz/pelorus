@@ -1,0 +1,62 @@
+{
+  "template_id": "safety.ffa_monthly",
+  "version": 1,
+  "title": "Monthly FFA inspection",
+  "category": "Safety",
+  "priority": "medium",
+  "description": "Fire-fighting appliances, monthly. Items are Pelorus's own; not checked against SOLAS or the ship's fire safety operational booklet. Defects found go in a manual SAFETY_TEST entry with the defects field.",
+  "items": [
+    {
+      "item_id": "extinguishers",
+      "text": "Portable and wheeled extinguishers: position, seals, pressure, service dates"
+    },
+    {
+      "item_id": "hoses_nozzles",
+      "text": "Fire hoses, nozzles and international shore connection"
+    },
+    {
+      "item_id": "fire_pumps",
+      "text": "Fire pumps and emergency fire pump started, pressure at hydrants"
+    },
+    {
+      "item_id": "detection_panel",
+      "text": "Fire detection panel and detectors tested by zone"
+    },
+    {
+      "item_id": "fixed_co2",
+      "text": "Fixed CO2 system: cylinders, valve positions, alarm and release cabinet"
+    },
+    {
+      "item_id": "dampers_closures",
+      "text": "Fire dampers, quick-closing valves and fire doors operated"
+    },
+    {
+      "item_id": "breathing_apparatus",
+      "text": "Breathing apparatus and EEBDs: cylinder pressure, face masks, spare charges"
+    },
+    {
+      "item_id": "firemans_outfits",
+      "text": "Fireman's outfits complete"
+    },
+    {
+      "item_id": "fire_plans",
+      "text": "Fire control plans in their boxes and up to date",
+      "required": false
+    }
+  ],
+  "completion_log": {
+    "book": "deck",
+    "entry_code": "SAFETY_TEST",
+    "title": "Monthly FFA inspection completed",
+    "fields": {
+      "kind": {
+        "source": "constant",
+        "value": "FFA inspection (monthly)"
+      },
+      "result": {
+        "source": "constant",
+        "value": "Checklist safety.ffa_monthly v1 completed, all items checked or marked not applicable"
+      }
+    }
+  }
+}

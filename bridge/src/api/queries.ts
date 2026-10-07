@@ -3,7 +3,16 @@ import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/re
 import type { BridgeApi } from "./client";
 import { httpEntriesApi } from "./http";
 import { mockBridgeApi } from "./mock";
-import type { Book, CountersignRequest, FormBook, ManualEntryRequest, QueuedEntry, QuickEntryRequest, SignRequest } from "./types";
+import type {
+  Book,
+  ChecklistRun,
+  CountersignRequest,
+  FormBook,
+  ManualEntryRequest,
+  QueuedEntry,
+  QuickEntryRequest,
+  SignRequest,
+} from "./types";
 
 /**
  * With VITE_SHIP_API_URL set, the entry queue, approve, dismiss, sign, the
@@ -59,15 +68,66 @@ export const CACHE_BUSTER = "bridge-v1";
 export const useBridgeStatus = () =>
   useQuery({ queryKey: ["status"], queryFn: () => bridgeApi.getStatus(), refetchInterval: 2_000, retry: false });
 
+export const checklistsKey = ["checklists", "assigned"] as const;
+
 export const useAssignedChecklists = () =>
-  useQuery({ queryKey: ["checklists", "assigned"], queryFn: () => bridgeApi.getAssignedChecklists(), refetchInterval: 15_000 });
+  useQuery({ queryKey: checklistsKey, queryFn: () => bridgeApi.getAssignedChecklists(), refetchInterval: 15_000 });
+
+export const useChecklistRun = (runId: string | null) =>
+  useQuery({
+    queryKey: ["checklists", "run", runId],
+    queryFn: () => bridgeApi.getChecklistRun(runId!),
+    enabled: runId !== null,
+    refetchInterval: 10_000,
+  });
+
+type RunStep =
+  | { kind: "start"; templateId: string; officerId: string }
+  | { kind: "complete_item"; runId: string; itemId: string; officerId: string; note: string }
+  | { kind: "not_applicable"; runId: string; itemId: string; officerId: string; reason: string }
+  | { kind: "complete"; runId: string; officerId: string }
+  | { kind: "abandon"; runId: string; officerId: string; reason: string };
+
+function runStep(s: RunStep): Promise<ChecklistRun> {
+  switch (s.kind) {
+    case "start":
+      return bridgeApi.startChecklist(s.templateId, s.officerId);
+    case "complete_item":
+      return bridgeApi.completeChecklistItem(s.runId, s.itemId, s.officerId, s.note);
+    case "not_applicable":
+      return bridgeApi.markChecklistItemNotApplicable(s.runId, s.itemId, s.officerId, s.reason);
+    case "complete":
+      return bridgeApi.completeChecklist(s.runId, s.officerId);
+    case "abandon":
+      return bridgeApi.abandonChecklist(s.runId, s.officerId, s.reason);
+  }
+}
+
+/**
+ * One step of a checklist run. Like signing, never queued offline: with no answer from the ship server the
+ * step fails and says so. A step that opens a draft puts the pending list up to date.
+ */
+export function useChecklistStep() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: runStep,
+    retry: false,
+    networkMode: "always",
+    onSuccess: (run) => {
+      client.setQueryData(["checklists", "run", run.run_id], run);
+      return Promise.all([
+        client.invalidateQueries({ queryKey: checklistsKey }),
+        run.pending_entry_id ? client.invalidateQueries({ queryKey: pendingKey }) : undefined,
+      ]);
+    },
+  });
+}
 
 export const usePendingEntries = () =>
   useQuery({ queryKey: pendingKey, queryFn: () => bridgeApi.getPendingEntries(), refetchInterval: 5_000 });
 
 export const useSuggestedEvents = () =>
   useQuery({ queryKey: ["events", "suggested"], queryFn: () => bridgeApi.getSuggestedEvents(), refetchInterval: 15_000 });
-
 
 export const validationKey = ["validation"] as const;
 
@@ -101,8 +161,7 @@ export function useSignEntry() {
     mutationFn: (req: SignRequest) => bridgeApi.signEntry(req),
     retry: false,
     networkMode: "always",
-    onSuccess: () =>
-      Promise.all([client.invalidateQueries({ queryKey: pendingKey }), client.invalidateQueries({ queryKey: pagesKey })]),
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: pendingKey }), client.invalidateQueries({ queryKey: pagesKey })]),
   });
 }
 

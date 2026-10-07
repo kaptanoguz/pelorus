@@ -2,6 +2,7 @@ import type {
   ActivityItem,
   AssignedChecklist,
   BridgeStatus,
+  ChecklistRun,
   Book,
   CountersignRequest,
   CrewMember,
@@ -25,7 +26,7 @@ import type {
  * The entry queue, approve, dismiss, sign and the crew list come from the
  * ship server (core/pelorus_core/main.py) through ./http.ts when
  * VITE_SHIP_API_URL is set, and so do the quick event buttons. Status,
- * checklists, activity and notes have no ship route yet and stay on the demo layer (./mock.ts).
+ * activity and notes have no ship route yet and stay on the demo layer (./mock.ts).
  * Components only ever see this interface through the hooks in ./queries.ts.
  */
 export interface BridgeApi {
@@ -33,6 +34,15 @@ export interface BridgeApi {
   readonly isDemo: boolean;
   getStatus(): Promise<BridgeStatus>;
   getAssignedChecklists(): Promise<AssignedChecklist[]>;
+  /** Start the checklist, or get the run already open for it. */
+  startChecklist(templateId: string, officerId: string): Promise<ChecklistRun>;
+  getChecklistRun(runId: string): Promise<ChecklistRun>;
+  /** Tick an item. A trigger item opens a PENDING log entry (`pending_entry_id`); `note` is its text. */
+  completeChecklistItem(runId: string, itemId: string, officerId: string, note: string): Promise<ChecklistRun>;
+  markChecklistItemNotApplicable(runId: string, itemId: string, officerId: string, reason: string): Promise<ChecklistRun>;
+  /** Needs every required item done. May open the completion log draft. */
+  completeChecklist(runId: string, officerId: string): Promise<ChecklistRun>;
+  abandonChecklist(runId: string, officerId: string, reason: string): Promise<ChecklistRun>;
   getPendingEntries(): Promise<QueuedEntry[]>;
   getSuggestedEvents(): Promise<SuggestedEvent[]>;
   /** Quick event -> a PENDING draft with the navigation snapshot of this moment. Never queued offline. */

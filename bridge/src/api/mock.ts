@@ -21,6 +21,7 @@ import { DEMO_LOG_CODES } from "./demoLogCodes";
 import type {
   ActivityItem,
   AssignedChecklist,
+  ChecklistRun,
   BridgeStatus,
   CrewMember,
   FieldValue,
@@ -216,19 +217,160 @@ function queue(): QueuedEntry[] {
   return entries;
 }
 
+// --- Demo checklists (same shape as core checklist_api; not the real templates) -------------------------------
+
+interface DemoChecklist {
+  template_id: string;
+  title: string;
+  category: string;
+  priority: AssignedChecklist["priority"];
+  description: string;
+  due_min: number | null;
+  items: { item_id: string; text: string; is_log_trigger?: boolean }[];
+}
+
+const DEMO_CHECKLISTS: DemoChecklist[] = [
+  {
+    template_id: "deck.pre_arrival",
+    title: "Pre-arrival navigation checklist",
+    category: "Navigation",
+    priority: "high",
+    description: "Steering gear, whistle, pilot card and anchors before arrival.",
+    due_min: 95,
+    items: [
+      { item_id: "steering_gear_test", text: "Steering gear tested", is_log_trigger: true },
+      { item_id: "whistle_test", text: "Whistle tested", is_log_trigger: true },
+      { item_id: "pilot_card", text: "Pilot card ready" },
+      { item_id: "anchors_ready", text: "Anchors ready for letting go" },
+    ],
+  },
+  {
+    template_id: "safety.lsa_monthly",
+    title: "Monthly LSA inspection",
+    category: "Safety",
+    priority: "medium",
+    description: "Lifeboats, rescue boat, liferafts, lifejackets and immersion suits.",
+    due_min: null,
+    items: [
+      { item_id: "lifeboats", text: "Lifeboats and davits inspected" },
+      { item_id: "liferafts", text: "Liferafts and hydrostatic releases inspected" },
+      { item_id: "lifejackets", text: "Lifejackets and immersion suits counted and inspected" },
+    ],
+  },
+];
+
+const runs = new Map<string, ChecklistRun>();
+
+function newRun(t: DemoChecklist, officerId: string, now: Date): ChecklistRun {
+  const run: ChecklistRun = {
+    run_id: newRequestId(),
+    template_id: t.template_id,
+    version: 1,
+    title: t.title,
+    status: "in_progress",
+    started_by: officerId,
+    started_at: now.toISOString(),
+    items: t.items.map((i) => ({
+      item_id: i.item_id,
+      text: i.text,
+      required: true,
+      is_log_trigger: !!i.is_log_trigger,
+      status: "open",
+      note: "",
+    })),
+    pending_entry_id: null,
+  };
+  runs.set(run.run_id, run);
+  return run;
+}
+
+function openRun(templateId: string): ChecklistRun | undefined {
+  const t = DEMO_CHECKLISTS.find((c) => c.template_id === templateId)!;
+  const existing = [...runs.values()].find((r) => r.template_id === templateId && r.status === "in_progress");
+  if (existing || templateId !== "deck.pre_arrival" || demoRunTouched) return existing;
+  // The pre-arrival run is under way from the start, with the steering gear done.
+  demoRunTouched = true;
+  const run = newRun(t, DEMO_OFFICER.officer_id, new Date(START - 20 * 60_000));
+  run.items[0]!.status = "done";
+  return run;
+}
+let demoRunTouched = false;
+
+function findRun(runId: string): ChecklistRun {
+  const run = runs.get(runId);
+  if (!run) throw new SignRefused(`no checklist run ${runId}`);
+  return run;
+}
+
+function editable(runId: string, itemId?: string): ChecklistRun {
+  const run = findRun(runId);
+  if (run.status !== "in_progress") throw new SignRefused(`run is ${run.status}`);
+  if (itemId !== undefined) {
+    const item = run.items.find((i) => i.item_id === itemId);
+    if (!item) throw new SignRefused(`unknown item ${itemId}`);
+    if (item.status !== "open") throw new SignRefused(`item ${itemId} is already ${item.status}`);
+  }
+  return run;
+}
+
 /** For tests: back to the initial demo queue. */
 export function resetMockQueue(): void {
   entries = null;
   quickRequests.clear();
+  runs.clear();
+  demoRunTouched = false;
 }
 
 // Same buttons and Pelorus deck log codes as core quick_events.DEFAULT_QUICK_EVENTS.
 const DEMO_EVENTS: (SuggestedEvent & { title?: string })[] = [
-  { event_code: "STANDBY_ENGINE", label: "Standby engine", book: "deck", reason: "Records time, position and speed", entry_code: "SBE", title: "Stand by engine", enabled: true, disabled_reason: null },
-  { event_code: "PILOT_ON_BOARD", label: "Pilot on board", book: "deck", reason: "Records time, position and speed", entry_code: "POB", title: "Pilot on board", enabled: true, disabled_reason: null },
-  { event_code: "END_OF_SEA_PASSAGE", label: "End of sea passage", book: "deck", reason: "Records time, position and speed", entry_code: "EOSP", title: "End of sea passage", enabled: true, disabled_reason: null },
-  { event_code: "BUNKER_OPERATION", label: "Bunker operation", book: "orb_part_i", reason: "Oil Record Book Part I", entry_code: null, enabled: false, disabled_reason: "Bunkering is entered by the engine department in ORB Part I; not opened from the bridge." },
-  { event_code: "SAFETY_DRILL", label: "Safety drill", book: "deck", reason: "Fire / abandon ship / MOB", entry_code: null, enabled: false, disabled_reason: "The drill type has to be chosen first; this button does not open a draft yet." },
+  {
+    event_code: "STANDBY_ENGINE",
+    label: "Standby engine",
+    book: "deck",
+    reason: "Records time, position and speed",
+    entry_code: "SBE",
+    title: "Stand by engine",
+    enabled: true,
+    disabled_reason: null,
+  },
+  {
+    event_code: "PILOT_ON_BOARD",
+    label: "Pilot on board",
+    book: "deck",
+    reason: "Records time, position and speed",
+    entry_code: "POB",
+    title: "Pilot on board",
+    enabled: true,
+    disabled_reason: null,
+  },
+  {
+    event_code: "END_OF_SEA_PASSAGE",
+    label: "End of sea passage",
+    book: "deck",
+    reason: "Records time, position and speed",
+    entry_code: "EOSP",
+    title: "End of sea passage",
+    enabled: true,
+    disabled_reason: null,
+  },
+  {
+    event_code: "BUNKER_OPERATION",
+    label: "Bunker operation",
+    book: "orb_part_i",
+    reason: "Oil Record Book Part I",
+    entry_code: null,
+    enabled: false,
+    disabled_reason: "Bunkering is entered by the engine department in ORB Part I; not opened from the bridge.",
+  },
+  {
+    event_code: "SAFETY_DRILL",
+    label: "Safety drill",
+    book: "deck",
+    reason: "Fire / abandon ship / MOB",
+    entry_code: null,
+    enabled: false,
+    disabled_reason: "The drill type has to be chosen first; this button does not open a draft yet.",
+  },
 ];
 
 // request_id -> entry_id, so a repeated request returns the same draft.
@@ -246,7 +388,15 @@ function navFields(snap: NmeaSnapshot): Record<string, FieldValue> {
   return Object.fromEntries(
     NAV_FIELDS.map(([name, key, unit]): [string, FieldValue] =>
       snap.status === "captured"
-        ? [name, { value: (snap[key] as number | null | undefined) ?? null, unit, source: "nmea0183", source_ref: `${key} @ ${snap.feed} ${snap.captured_at}` }]
+        ? [
+            name,
+            {
+              value: (snap[key] as number | null | undefined) ?? null,
+              unit,
+              source: "nmea0183",
+              source_ref: `${key} @ ${snap.feed} ${snap.captured_at}`,
+            },
+          ]
         : [name, { value: null, unit, source: "nmea0183", source_ref: `unavailable: ${snap.reason}` }],
     ),
   );
@@ -272,7 +422,7 @@ export const mockBridgeApi: BridgeApi = {
         if (e.status !== "pending") throw new SignRefused(`Entry is ${e.status}; only a pending draft can be dismissed`);
         if (reason.trim().length < 3) throw new SignRefused("Give a reason for dismissing");
         // Kept in the queue state as dismissed; nothing is deleted.
-        return { ...e, status: "dismissed", approved_by: null, dismissed_by: officerId, dismissed_reason: reason.trim() }
+        return { ...e, status: "dismissed", approved_by: null, dismissed_by: officerId, dismissed_reason: reason.trim() };
       }),
     ),
 
@@ -350,34 +500,71 @@ export const mockBridgeApi: BridgeApi = {
     }),
 
   getAssignedChecklists: () =>
-    respond((): AssignedChecklist[] => [
-      {
-        template_id: "deck.pre_arrival",
-        version: 1,
-        title: "Pre-arrival navigation checklist",
-        due_at: new Date(START + 95 * 60_000).toISOString(),
-        run: {
-          run_id: "5b0c6f0e-2c1e-4f55-9a43-0d1d7c9e1a01",
-          status: "in_progress",
-          items: { steering_gear_test: "done", whistle_test: "open", pilot_card: "open", anchors_ready: "open" },
-        },
-        item_count: 4,
-        category: "Navigation",
-        priority: "high",
-        description: "Steering gear, whistle, pilot card and anchors before arrival.",
-      },
-      {
-        template_id: "engine.round_check",
-        version: 1,
-        title: "Engine room round check",
-        due_at: new Date(START + 140 * 60_000).toISOString(),
-        run: null,
-        item_count: 12,
-        category: "Engine",
-        priority: "medium",
-        description: "Routine inspection and parameter check as per checklist.",
-      },
-    ]),
+    respond((): AssignedChecklist[] =>
+      DEMO_CHECKLISTS.map((t) => {
+        const run = openRun(t.template_id);
+        return {
+          template_id: t.template_id,
+          version: 1,
+          title: t.title,
+          due_at: t.due_min === null ? null : new Date(START + t.due_min * 60_000).toISOString(),
+          run: run
+            ? { run_id: run.run_id, status: run.status, items: Object.fromEntries(run.items.map((i) => [i.item_id, i.status])) }
+            : null,
+          item_count: t.items.length,
+          category: t.category,
+          priority: t.priority,
+          description: t.description,
+        };
+      }),
+    ),
+
+  startChecklist: (templateId, officerId) =>
+    respond(() => {
+      const t = DEMO_CHECKLISTS.find((c) => c.template_id === templateId);
+      if (!t) throw new SignRefused(`no checklist ${templateId}`);
+      const run = openRun(templateId) ?? newRun(t, officerId, new Date());
+      return { ...run };
+    }),
+
+  getChecklistRun: (runId) => respond(() => ({ ...findRun(runId) })),
+
+  completeChecklistItem: (runId, itemId, _officerId, note) =>
+    respond(() => {
+      const run = editable(runId, itemId);
+      const item = run.items.find((i) => i.item_id === itemId)!;
+      item.status = "done";
+      item.note = note;
+      return { ...run, pending_entry_id: item.is_log_trigger ? newRequestId() : null };
+    }),
+
+  markChecklistItemNotApplicable: (runId, itemId, _officerId, reason) =>
+    respond(() => {
+      const run = editable(runId, itemId);
+      const item = run.items.find((i) => i.item_id === itemId)!;
+      if (item.is_log_trigger) throw new SignRefused(`item ${itemId} writes a log entry and cannot be marked N/A`);
+      if (reason.trim().length < 3) throw new SignRefused("a reason is needed");
+      item.status = "not_applicable";
+      item.note = reason;
+      return { ...run, pending_entry_id: null };
+    }),
+
+  completeChecklist: (runId) =>
+    respond(() => {
+      const run = editable(runId);
+      const open = run.items.filter((i) => i.required && i.status === "open");
+      if (open.length) throw new SignRefused(`required items still open: ${open.map((i) => i.item_id).join(", ")}`);
+      run.status = "completed";
+      return { ...run, pending_entry_id: null };
+    }),
+
+  abandonChecklist: (runId, _officerId, reason) =>
+    respond(() => {
+      const run = editable(runId);
+      if (reason.trim().length < 3) throw new SignRefused("a reason is needed");
+      run.status = "abandoned";
+      return { ...run, pending_entry_id: null };
+    }),
 
   getRecentActivity: () =>
     respond((): ActivityItem[] => {

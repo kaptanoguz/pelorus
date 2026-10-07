@@ -53,7 +53,7 @@ Settings (environment):
 import hmac
 import os
 import socket
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -64,6 +64,9 @@ from .auth.crew import CrewDirectory
 from .auth.service import AuthService
 from .auth.signing import SigningService
 from .bridge.listener import EngineDeckBridge
+from .checklist import ChecklistEngine, ChecklistTemplate
+from .checklist_api import create_router as checklist_router
+from .checklist_api import load_templates, template_problems
 from .countersign import CountersignService
 from .countersign import create_router as countersign_router
 from .entries_api import create_router as entries_router
@@ -115,6 +118,7 @@ class ShipServices:
     bridge: EngineDeckBridge | None = None
     quick_events: Sequence[QuickEvent] = DEFAULT_QUICK_EVENTS
     log_codes: CodeTable = LOG_CODES
+    checklists: Mapping[str, ChecklistTemplate] = field(default_factory=load_templates)
     snapshot_provider: Callable[[], NmeaSnapshot] = no_nmea_feed
     particulars: Any = None  # reports.VesselParticulars; with verify_base_url, mounts /v1/reports
     verify_base_url: str | None = None
@@ -169,6 +173,11 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
     app.include_router(
         manual_entry_router(services.logbook, services.directory, services.snapshot_provider, services.log_codes)
     )
+    app.include_router(
+        checklist_router(
+            ChecklistEngine(services.logbook, services.checklists, services.snapshot_provider), services.directory
+        )
+    )
     if services.bridge is not None:
         app.include_router(engine_deck_router(services.bridge), dependencies=[Depends(require_station)])
     if services.particulars is not None and services.verify_base_url:
@@ -210,6 +219,11 @@ def services_from_env(env: dict[str, str] | None = None) -> ShipServices:
         services.quick_events = load_quick_events(env["PELORUS_QUICK_EVENTS"])
     if env.get("PELORUS_LOG_CODES"):
         services.log_codes = load_log_codes(env["PELORUS_LOG_CODES"])
+    if env.get("PELORUS_CHECKLISTS"):
+        services.checklists = load_templates(env["PELORUS_CHECKLISTS"])
+    problems = template_problems(dict(services.checklists), services.log_codes)
+    if problems:
+        raise RuntimeError("checklist templates do not fit the log codes: " + "; ".join(problems))
     if env.get("PELORUS_NMEA"):
         services.snapshot_provider = _start_nmea(env["PELORUS_NMEA"], services.closers)
     if env.get("PELORUS_VESSEL_NAME") and env.get("PELORUS_VERIFY_URL"):

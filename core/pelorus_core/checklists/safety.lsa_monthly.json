@@ -1,0 +1,62 @@
+{
+  "template_id": "safety.lsa_monthly",
+  "version": 1,
+  "title": "Monthly LSA inspection",
+  "category": "Safety",
+  "priority": "medium",
+  "description": "Lifesaving appliances, monthly. Items are Pelorus's own; not checked against SOLAS or the ship's training manual. Defects found go in a manual SAFETY_TEST entry with the defects field.",
+  "items": [
+    {
+      "item_id": "lifeboats",
+      "text": "Lifeboats: condition, engine started, equipment against the list"
+    },
+    {
+      "item_id": "rescue_boat",
+      "text": "Rescue boat: condition, engine started, equipment against the list"
+    },
+    {
+      "item_id": "davits_falls",
+      "text": "Davits, falls, hooks and release gear inspected and greased"
+    },
+    {
+      "item_id": "liferafts",
+      "text": "Liferafts: containers, painters, hydrostatic release units and service dates"
+    },
+    {
+      "item_id": "lifebuoys",
+      "text": "Lifebuoys, lights and smoke signals"
+    },
+    {
+      "item_id": "lifejackets_suits",
+      "text": "Lifejackets and immersion suits: count, condition, lights"
+    },
+    {
+      "item_id": "pyrotechnics",
+      "text": "Rocket parachute flares, hand flares and buoyant smoke: expiry dates"
+    },
+    {
+      "item_id": "line_throwing",
+      "text": "Line-throwing appliance",
+      "required": false
+    },
+    {
+      "item_id": "muster_signs",
+      "text": "Muster list and escape route signs posted and legible"
+    }
+  ],
+  "completion_log": {
+    "book": "deck",
+    "entry_code": "SAFETY_TEST",
+    "title": "Monthly LSA inspection completed",
+    "fields": {
+      "kind": {
+        "source": "constant",
+        "value": "LSA inspection (monthly)"
+      },
+      "result": {
+        "source": "constant",
+        "value": "Checklist safety.lsa_monthly v1 completed, all items checked or marked not applicable"
+      }
+    }
+  }
+}

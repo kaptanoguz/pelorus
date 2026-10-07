@@ -22,9 +22,10 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from datetime import datetime
 from enum import StrEnum
+from typing import Literal
 from uuid import UUID, uuid4
 
-from pydantic import Field, model_validator
+from pydantic import AwareDatetime, Field, model_validator
 
 from .events import (
     ChecklistAbandoned,
@@ -96,6 +97,10 @@ class ChecklistTemplate(Model):
     title: str = Field(min_length=1)
     items: tuple[ChecklistItem, ...] = Field(min_length=1)
     completion_log: LogTemplate | None = None
+    # Display only, for the bridge screen.
+    category: str = ""
+    description: str = ""
+    priority: Literal["high", "medium", "low"] = "medium"
 
     @model_validator(mode="after")
     def _unique_items(self) -> ChecklistTemplate:
@@ -137,6 +142,8 @@ class RunState(Model):
     status: RunStatus
     items: dict[str, ItemStatus]
     notes: dict[str, str] = Field(default_factory=dict)
+    started_by: str
+    started_at: AwareDatetime
 
 
 def apply_run(template: ChecklistTemplate, state: RunState | None, event: ChecklistEvent) -> RunState:
@@ -151,6 +158,8 @@ def apply_run(template: ChecklistTemplate, state: RunState | None, event: Checkl
             template_version=event.template_version,
             status=RunStatus.IN_PROGRESS,
             items={i.item_id: ItemStatus.OPEN for i in template.items},
+            started_by=event.started_by,
+            started_at=event.started_at,
         )
     if isinstance(event, ChecklistStarted):
         raise InvalidChecklistTransition("run already started")
@@ -210,6 +219,18 @@ class ChecklistEngine:
         _, state, _ = self._load(run_id)
         assert state is not None
         return state
+
+    def runs(self, template_id: str | None = None, status: RunStatus | None = None) -> list[RunState]:
+        """Runs in start order, optionally of one template and in one status."""
+        out = []
+        for run_id in self.store.stream_ids("ChecklistStarted"):
+            try:
+                state = self.run_state(run_id)
+            except (KeyError, InvalidChecklistTransition):
+                continue  # a run of a template this ship no longer has, or of another version
+            if (template_id is None or state.template_id == template_id) and (status is None or state.status is status):
+                out.append(state)
+        return out
 
     def start(self, template_id: str, actor_id: str) -> RunState:
         template = self.templates[template_id]
