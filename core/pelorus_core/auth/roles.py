@@ -56,6 +56,9 @@ ROLE_SIGNING_POLICY: Mapping[Book, frozenset[Role]] = {
     Book.BALLAST_WATER: _DECK | _ENGINE,
     Book.ANNEX_VI: _ENGINE | {Role.MASTER},
     Book.CARGO_RECORD: _DECK,
+    Book.COMPASS: _DECK,
+    Book.RADAR: _DECK,
+    Book.GMDSS: _DECK,
 }
 
 # Order used when a crew member holds several roles that may sign the same

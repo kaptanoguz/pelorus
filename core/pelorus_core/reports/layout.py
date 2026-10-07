@@ -261,6 +261,11 @@ class BookLayout:
     def column_header(self) -> Flowable:
         raise NotImplementedError
 
+    def column_header_for(self, key: object) -> Flowable:
+        """The column header of a page whose lines have this ``break_key``. A book in parts
+        with different columns (radar Part I and II) overrides it."""
+        return self.column_header()
+
     def line_flowable(self, line: ReportLine, data: ReportData) -> Flowable:
         raise NotImplementedError
 
@@ -280,6 +285,8 @@ class BookLayout:
     form_particulars: bool = False
     # The header's second particulars line ("Distinctive number or letters"); the BWRB prints the IMO number only.
     distinctive_letters: bool = True
+    # The GMDSS radio log names the ship's MMSI.
+    show_mmsi: bool = False
     # Kinds of tank listed on a "Plan view of tanks" front page, when a tank register is given.
     tank_plan_kinds: tuple[str, ...] = ()
     tank_plan_title: str = "Plan view of cargo and slop tanks"
@@ -333,6 +340,7 @@ def _header(
             f"IMO {p.imo}",
             p.flag and f"Flag {esc(p.flag)}",
             p.call_sign and f"Call sign {esc(p.call_sign)}",
+            layout.show_mmsi and f"MMSI {esc(p.mmsi or '—')}",
             p.port_of_registry and f"Port of registry {esc(p.port_of_registry)}",
         )
         if x
@@ -413,7 +421,7 @@ def _draw_qr(c: Canvas, url: str, x: float, y: float) -> None:
 # them (and their seals) from the chain alone. The header reserves room for
 # long particulars; a header that still does not fit is refused at drawing.
 _HEADER_RESERVE_PARTICULARS = VesselParticulars(
-    name="M" * 40, imo="0000000", flag="F" * 30, call_sign="C" * 8, port_of_registry="P" * 30
+    name="M" * 40, imo="0000000", flag="F" * 30, call_sign="C" * 8, port_of_registry="P" * 30, mmsi="0" * 9
 )
 
 
@@ -428,8 +436,15 @@ def _frame_heights(layout: BookLayout, data: ReportData) -> tuple[float, float]:
 def paginate(layout: BookLayout, data: ReportData) -> list[list[ReportLine]]:
     """Split lines into pages. A line never splits across pages; a day change can force a page."""
     header_h, footer_h = _frame_heights(layout, data)
-    body_h = layout.pagesize[1] - 2 * layout.margin - header_h - footer_h - 3 * GAP
-    body_h -= _height(layout.column_header(), layout.width)
+    frame_h = layout.pagesize[1] - 2 * layout.margin - header_h - footer_h - 3 * GAP
+    heads: dict = {}
+
+    def body_height(k: object) -> float:
+        if k not in heads:
+            heads[k] = frame_h - _height(layout.column_header_for(k), layout.width)
+        return heads[k]
+
+    body_h = 0.0
 
     pages: list[list[ReportLine]] = []
     current: list[ReportLine] = []
@@ -443,6 +458,8 @@ def paginate(layout: BookLayout, data: ReportData) -> list[list[ReportLine]]:
             pages.append(current)
             current, used = [], 0.0
             sig = _height(layout.signature_block([line], data, None), layout.width)
+        if not current:
+            body_h = body_height(k)
         if used + h + sig > body_h:
             raise LayoutError(f"entry {line.entry_id} is too long for one page")
         current.append(line)
@@ -491,7 +508,8 @@ def draw_pdf(
         y = page_h - m - header_reserve - GAP
 
         # body
-        body = [layout.column_header()] + [layout.line_flowable(ln, data) for ln in lines]
+        head = layout.column_header_for(layout.break_key(lines[0], data)) if lines else layout.column_header()
+        body = [head] + [layout.line_flowable(ln, data) for ln in lines]
         if not lines:
             body.append(para("No signed entries in this period.", NOTE))
         for f in body:

@@ -358,7 +358,11 @@ def test_engine_signature_block_duty_engineer_chief_engineer_and_master(store, b
 @pytest.mark.parametrize("book", list(LAYOUTS))
 def test_layout_columns_fill_the_page_width(book):
     layout = LAYOUTS[book]
-    assert sum(layout.col_widths) == pytest.approx(layout.width)
+    if hasattr(layout, "columns_for"):
+        for key in (None, 1, 2):
+            assert sum(layout._col_widths(key)) == pytest.approx(layout.width)
+    else:
+        assert sum(layout.col_widths) == pytest.approx(layout.width)
 
 
 @pytest.mark.skipif(not os.environ.get("PELORUS_SAMPLE_DIR"), reason="set PELORUS_SAMPLE_DIR to write sample PDFs")
@@ -657,3 +661,188 @@ def render_pages(store, book: Book):
     from pelorus_core.reports.service import seal_pages
 
     return seal_pages(store.read_all(), request(book)).pages
+
+
+# --- compass observation book --------------------------------------------------
+
+
+def test_compass_observation_book(store, logbook, snapshot, second_officer):
+    def observe(at: datetime, remarks: str = "", **fields: FieldValue) -> None:
+        e = LogEntry(
+            entry_id=uuid4(),
+            vessel_imo=IMO,
+            book=Book.COMPASS,
+            entry_code="COMPASS_OBSERVATION",
+            title="Compass observation",
+            occurred_at=at,
+            fields=fields,
+            remarks=remarks,
+            author_id=second_officer.officer_id,
+            nmea_snapshot=snapshot,
+        )
+        logbook.create(e, e.author_id)
+        logbook.approve(e.entry_id, second_officer)
+        logbook.sign(e.entry_id, second_officer)
+
+    observe(
+        DAY + timedelta(hours=16, minutes=52),
+        "Stbd repeater used",
+        latitude=fv(50.15, "deg"),
+        longitude=fv(-2.4217, "deg"),
+        head_gyro=fv(255, "deg"),
+        head_standard=fv(255, "deg"),
+        head_steering=fv(255, "deg"),
+        bearing_true=fv(256.2, "deg"),
+        bearing_gyro=fv(256, "deg"),
+        bearing_standard=fv(256, "deg"),
+        object=fv("Sun"),
+        error_gyro=fv(0.2, "deg"),
+        error_standard=fv(0.4, "deg"),
+        error_steering=fv(0, "deg"),
+        variation=fv(-1, "deg"),
+        deviation_standard=fv(1, "deg"),
+        deviation_steering=fv(0, "deg"),
+        heel=fv(0, "deg"),
+    )
+    observe(DAY + timedelta(hours=18), "Overcast sky", head_gyro=fv(239, "deg"), object=fv("No observation"))
+
+    report = render(store, Book.COMPASS)
+    reader = pypdf.PdfReader(io.BytesIO(report.pdf))
+    assert float(reader.pages[0].mediabox.width) > float(reader.pages[0].mediabox.height)
+    page = flat(text_of(report.pdf)[0])
+    for head in ("COMPASS OBSERVATION BOOK", "G.M.T.", "Ship's position", "Ship's head", "Bearing", "Error"):
+        assert head in page, head
+    for head in ("Variation", "Deviation", "Heel", "Remarks", "Observer", "Object"):
+        assert head in page, head
+    assert "07-OCT-2026 1652 50°09.0'N 002°25.3'W 255° 255° 255° 256.2° 256° 256° Sun" in page
+    assert "+0.2° +0.4° 0 −1° +1° 0 0 Stbd repeater used" in page
+    assert "No observation" in page and "Overcast sky" in page
+    assert "E. Altun (Second Officer)" in page and "designed in line with" in page
+    countersign_page(logbook, Book.COMPASS, date(2026, 10, 7))
+    signed = render(store, Book.COMPASS).pdf
+    assert "countersigned electronically (PIN) by Oğuz Şahin" in flat(text_of(signed)[0])
+    if out := os.environ.get("PELORUS_SAMPLE_DIR"):
+        with open(os.path.join(out, "compass-sample.pdf"), "wb") as f:
+            f.write(signed)
+
+
+# --- radar log and GMDSS radio log ------------------------------------------------
+
+
+def _bridge_entry(logbook, snapshot, officer, book, code, title, at, remarks="", **fields):
+    e = LogEntry(
+        entry_id=uuid4(),
+        vessel_imo=IMO,
+        book=book,
+        entry_code=code,
+        title=title,
+        occurred_at=at,
+        fields=fields,
+        remarks=remarks,
+        author_id=officer.officer_id,
+        nmea_snapshot=snapshot,
+    )
+    logbook.create(e, e.author_id)
+    logbook.approve(e.entry_id, officer)
+    logbook.sign(e.entry_id, officer)
+
+
+def test_radar_log_parts_i_and_ii(store, logbook, snapshot, second_officer):
+    for n, h in enumerate((12, 16)):
+        _bridge_entry(
+            logbook,
+            snapshot,
+            second_officer,
+            Book.RADAR,
+            "RADAR_OPERATION",
+            "Radar in use",
+            DAY + timedelta(hours=h),
+            voyage_no=fv("18/26"),
+            watch=fv(f"{h:02d}00–{h + 4:02d}00"),
+            hours_in_use=fv(4, "h"),
+            area=fv("Cartagena anchorage"),
+            weather_visibility=fv("N/3/2/c/6"),
+            reasons=fv("T, P, WS, CN"),
+            state_of_equipment=fv("Good condition"),
+            equipment=fv("X band"),
+            total_hours_run=fv(41200 + 4 * n, "h"),
+        )
+    _bridge_entry(
+        logbook,
+        snapshot,
+        second_officer,
+        Book.RADAR,
+        "RADAR_TARGET",
+        "Target",
+        DAY + timedelta(hours=10, minutes=30),
+        "Lost 14 m/r",
+        target_nature=fv("ship"),
+        description=fv("10,000 grt / beam-on / light"),
+        range_good=fv("11 m"),
+        sea_state=fv("moderate"),
+        weather=fv("O'cast, wind 4, dry"),
+        pm_reading=fv("1800 yds"),
+    )
+    report = render(store, Book.RADAR)
+    pages = [flat(p) for p in text_of(report.pdf)]
+    assert len(pages) == 2  # the parts never share a page
+    one, two = pages
+    assert "Part I. Operational log · Type of equipment: X band" in one
+    for head in ("Voyage no.", "Watch", "Hours in use", "Area of use", "Weather and visibility", "State of equipment"):
+        assert head in one, head
+    assert "Reason for use, benefits obtained and limitations observed" in one and "WS collision warning" in one
+    assert "18/26 07-OCT-2026 1200–1600 4 Cartagena anchorage N/3/2/c/6 T, P, WS, CN Good condition" in one
+    assert "Total hours run: 41204 h" in one
+    assert "Part II. Log of targets" in two and "Total hours run" not in two
+    for head in ("Nature of target", "Land", "Buoy", "Measured range of echo", "Ident.*", "Sea state", "Rough"):
+        assert head in two, head
+    assert "Performance monitor reading" in two
+    assert "07-OCT-2026 10:30 X 10,000 grt / beam-on / light 11 m X O'cast, wind 4, dry 1800 yds Lost 14 m/r" in two
+    req = request(Book.RADAR).model_copy(update={"through_sequence": report.data.through.sequence})
+    assert all(verify_page(store.read_all(), req, n, s) for n, s in enumerate(report.seals, start=1))
+    if out := os.environ.get("PELORUS_SAMPLE_DIR"):
+        countersign_page(logbook, Book.RADAR, date(2026, 10, 7))
+        with open(os.path.join(out, "radar-sample.pdf"), "wb") as f:
+            f.write(render(store, Book.RADAR).pdf)
+
+
+def test_gmdss_radio_log(store, logbook, snapshot, second_officer):
+    _bridge_entry(
+        logbook,
+        snapshot,
+        second_officer,
+        Book.GMDSS,
+        "DSC_TEST",
+        "Daily DSC test without radiation; batteries checked, printer paper adequate",
+        DAY + timedelta(hours=8),
+        frequency=fv("VHF DSC ch 70"),
+    )
+    _bridge_entry(
+        logbook,
+        snapshot,
+        second_officer,
+        Book.GMDSS,
+        "TRAFFIC",
+        "Navigational warning received",
+        DAY + timedelta(hours=9, minutes=15),
+        "Noon position 37°35'N 000°59'W",
+        station_called=fv("All ships"),
+        calling_station=fv("Cartagena Radio"),
+        frequency=fv("VHF ch 16 / 10"),
+    )
+    ship = SHIP.model_copy(update={"mmsi": "123456789"})
+    report = render_report(store.read_all(), request(Book.GMDSS), ship, VERIFY, master=MASTER, exported_at=EXPORTED)
+    page = flat(text_of(report.pdf)[0])
+    assert "GMDSS RADIO LOG BOOK · TELSİZ JURNALİ" in page and "MMSI 123456789" in page and "Call sign 9HXY7" in page
+    for head in ("Tarih ve saat", "Date and time", "Aranan istasyon", "Station called", "Arayan istasyon"):
+        assert head in page, head
+    assert "Calling station" in page and "Events, notes" in page and "Frequency, channel" in page
+    assert (
+        "All ships Cartagena Radio Navigational warning received; Noon position 37°35'N 000°59'W VHF ch 16 / 10" in page
+    )
+    assert "Operators who signed on this page: E. Altun (Second Officer)" in page
+    if out := os.environ.get("PELORUS_SAMPLE_DIR"):
+        countersign_page(logbook, Book.GMDSS, date(2026, 10, 7))
+        report = render_report(store.read_all(), request(Book.GMDSS), ship, VERIFY, master=MASTER, exported_at=EXPORTED)
+        with open(os.path.join(out, "gmdss-sample.pdf"), "wb") as f:
+            f.write(report.pdf)
