@@ -141,3 +141,17 @@ describe("makeBridgeApi", () => {
     await expect(unsigned.getLogbookPage("deck", "2026-10-07", 0)).rejects.toEqual(new SignRefused("2 entries on this page are not signed yet"));
   });
 });
+
+describe("tank soundings", () => {
+  it("reads the overview and posts a reading", async () => {
+    const fetcher = reply(200, { tanks: [], products: [], alerts: [] });
+    const api = httpEntriesApi("http://ship:8080/", fetcher);
+    await api.getTankRob();
+    expect(fetcher.mock.calls[0]![0]).toBe("http://ship:8080/v1/tank-soundings");
+    await api.recordTankSounding({ officer_id: "ce", tank_id: "MDO1", rob_m3: 20, reason: "daily" });
+    const [url, init] = fetcher.mock.calls[1]!;
+    expect(url).toBe("http://ship:8080/v1/tank-soundings");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body)).toEqual({ officer_id: "ce", tank_id: "MDO1", rob_m3: 20, reason: "daily" });
+  });
+});

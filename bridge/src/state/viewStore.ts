@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type View = "home" | "orders";
+export type View = "home" | "orders" | "tanks";
 
 /** Which screen the bridge station shows. Not persisted: a reload opens Home. */
 interface ViewState {

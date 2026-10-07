@@ -13,6 +13,14 @@ const base: SVGProps<SVGSVGElement> = {
   "aria-hidden": true,
 };
 
+/** Tank: a vertical vessel with a level line. */
+export const TankIcon = () => (
+  <svg {...base}>
+    <rect x="6" y="3" width="12" height="18" rx="3" />
+    <path d="M6 12h12M10 16h4" />
+  </svg>
+);
+
 /** Ship server link up: two linked nodes. */
 export const LinkIcon = () => (
   <svg {...base}>

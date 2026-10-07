@@ -23,6 +23,8 @@ import type {
   FormBook,
   LicenseStatus,
   LogCode,
+  RobOverview,
+  TankStatus,
   LogbookPage,
   ManualEntryRequest,
   QuickEntryRequest,
@@ -45,6 +47,8 @@ export type ShipEntriesApi = Pick<
   | "getCrew"
   | "getSigningPolicy"
   | "getLicenseStatus"
+  | "getTankRob"
+  | "recordTankSounding"
   | "getSuggestedEvents"
   | "createQuickEntry"
   | "getLogCodes"
@@ -122,6 +126,8 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
     getCrew: () => call<CrewMember[]>("GET", "/v1/auth/crew"),
     getSigningPolicy: () => call<SigningPolicy>("GET", "/v1/auth/policy"),
     getLicenseStatus: () => call<LicenseStatus>("GET", "/v1/license"),
+    getTankRob: () => call<RobOverview>("GET", "/v1/tank-soundings"),
+    recordTankSounding: (req) => call<TankStatus>("POST", "/v1/tank-soundings", req),
     getSuggestedEvents: () => call<SuggestedEvent[]>("GET", "/v1/quick-events"),
     createQuickEntry: (req: QuickEntryRequest) => call<QueuedEntry>("POST", "/v1/entries", req),
     getLogCodes: (book: FormBook) => call<LogCode[]>("GET", `/v1/log-codes?book=${encodeURIComponent(book)}`),

@@ -541,6 +541,19 @@ Read-only mode (`license_api.py`): `POST`/`PUT`/`PATCH`/`DELETE` answer `403 {"d
 inspector PDF download stay open; PDFs get an "UNLICENSED COPY" watermark (never part of a page seal). Nothing is
 deleted. `GET /v1/license` feeds the bridge banner. Office sync and the office server are not affected.
 
+## Tank ROB / soundings
+
+`tank_soundings.py`: the ROB of the HFO, MDO, diesel oil, fresh water and ballast tanks. The tanks (name, product,
+capacity, optional sounding table and density, optional low/critical thresholds in m3, optional product reserves) are
+described in a JSON file, `PELORUS_ROB_TANKS` (see `examples/rob-tanks.example.json`; the figures there are made up).
+An officer records a sounding (the volume comes from the tank's table by linear interpolation) or types the volume.
+A reading is a `TankSounded` event on the chain: never edited, a wrong one is superseded by a new reading. The
+overview (`GET /v1/tank-soundings`) gives each tank's latest reading, the change against the reading before it (used
+or gained, over how many hours), product totals and alerts: `low` / `critical_low` (tank or product total at or under
+its threshold), `unexplained_gain` (a rise on a daily reading), `stale_reading` (not sounded for `stale_after_hours`).
+`POST /v1/tank-soundings` takes an `officer_id` like approve (no PIN); a volume above capacity, a sounding outside the
+table, a future time or giving both sounding and volume answer 422. Thresholds are an aid, not a bunker plan.
+
 ## Not yet built
 
 - Per-officer key signatures (`Signature.method`/`key_id` reserved).

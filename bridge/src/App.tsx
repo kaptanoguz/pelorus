@@ -6,6 +6,7 @@ import { LicenseBanner } from "./components/LicenseBanner";
 import { DynamicLogEntryForm } from "./components/DynamicLogEntryForm";
 import { OperationalNotesPanel, PendingQueuePanel, RecentActivityPanel, TasksPanel } from "./components/panels";
 import { OrdersView } from "./components/OrdersView";
+import { TankRobView } from "./components/TankRobView";
 import { QuickEventsPanel } from "./components/QuickEventsPanel";
 import { TopStatusBar } from "./components/TopStatusBar";
 import { useNow } from "./lib/useNow";
@@ -45,6 +46,8 @@ export function App() {
     >
       {view === "orders" ? (
         <OrdersView />
+      ) : view === "tanks" ? (
+        <TankRobView />
       ) : (
         <DashboardLayout
           statusBar={<StatusRow />}

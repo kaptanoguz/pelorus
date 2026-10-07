@@ -465,3 +465,73 @@ export interface LicenseStatus {
   days_left: number | null;
   clock_rollback: boolean;
 }
+
+/** core: tank_soundings (GET /v1/tank-soundings). Volumes in m3; the thresholds are the ship's own. */
+export type TankProduct = "hfo" | "mdo" | "diesel_oil" | "fresh_water" | "ballast";
+export type SoundingReason = "daily" | "bunker" | "transfer" | "other";
+export type RobLevel = "ok" | "low" | "critical" | "unknown";
+
+export interface TankReading {
+  reading_id: string;
+  measured_at: string;
+  sounding_cm: number | null;
+  rob_m3: number;
+  rob_t: number | null;
+  source: "table" | "entered";
+  reason: SoundingReason;
+  note: string | null;
+  recorded_by_name: string;
+  recorded_by_rank: string;
+  supersedes: string | null;
+  superseded_by: string | null;
+}
+
+export interface TankStatus {
+  tank_id: string;
+  name: string;
+  product: TankProduct;
+  capacity_m3: number;
+  has_sounding_table: boolean;
+  density_t_m3: number | null;
+  latest: TankReading | null;
+  previous: TankReading | null;
+  /** Latest against the previous reading; `change_m3` is negative when the tank went down. */
+  change: { since_hours: number; change_m3: number; consumed_m3: number; gained_m3: number } | null;
+  fill_percent: number | null;
+  level: RobLevel;
+  age_hours: number | null;
+}
+
+export interface ProductTotal {
+  product: TankProduct;
+  rob_m3: number;
+  rob_t: number | null;
+  capacity_m3: number;
+  tanks_without_reading: number;
+  level: RobLevel;
+}
+
+export interface RobAlert {
+  code: "critical_low" | "low" | "unexplained_gain" | "stale_reading";
+  severity: "warning" | "critical";
+  tank_id: string | null;
+  product: TankProduct | null;
+  message: string;
+}
+
+export interface RobOverview {
+  tanks: TankStatus[];
+  products: ProductTotal[];
+  alerts: RobAlert[];
+}
+
+/** POST /v1/tank-soundings: the sounding (when the tank has a table) or the volume, not both. */
+export interface TankSoundingRequest {
+  officer_id: string;
+  tank_id: string;
+  sounding_cm?: number;
+  rob_m3?: number;
+  reason: SoundingReason;
+  note?: string;
+  supersedes?: string;
+}

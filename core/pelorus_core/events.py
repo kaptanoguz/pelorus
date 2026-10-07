@@ -225,13 +225,60 @@ class OrderAcknowledged(Model):
     method: Literal["pin+sha256-chain"] = "pin+sha256-chain"
 
 
+# --- Tank sounding stream (stream_id = reading_id) -----------------------------
+
+
+class TankProduct(StrEnum):
+    HFO = "hfo"
+    MDO = "mdo"
+    DIESEL_OIL = "diesel_oil"
+    FRESH_WATER = "fresh_water"
+    BALLAST = "ballast"
+
+
+class SoundingReason(StrEnum):
+    DAILY = "daily"  # the routine daily sounding
+    BUNKER = "bunker"  # after bunkering
+    TRANSFER = "transfer"  # after an internal transfer
+    OTHER = "other"
+
+
+class TankSounded(Model):
+    """An officer recorded the content of one tank. Not a signed log entry: it is
+    the ship's ROB figure at ``measured_at``. A wrong reading is never edited; a
+    new reading ``supersedes`` it and both stay on the chain.
+
+    ``source`` says where ``rob_m3`` came from: ``table`` (computed from the
+    sounding through the tank's calibration table) or ``entered`` (typed in).
+    """
+
+    event_type: Literal["TankSounded"] = "TankSounded"
+    reading_id: UUID
+    tank_id: str = Field(min_length=1)
+    tank_name: str = Field(min_length=1)
+    product: TankProduct
+    measured_at: AwareDatetime
+    sounding_cm: float | None = Field(default=None, ge=0)
+    rob_m3: float = Field(ge=0)
+    density_t_m3: float | None = Field(default=None, gt=0)
+    rob_t: float | None = Field(default=None, ge=0)
+    source: Literal["table", "entered"]
+    reason: SoundingReason
+    note: str | None = Field(default=None, max_length=500)
+    supersedes: UUID | None = None
+    recorded_by: str = Field(min_length=1)
+    recorded_by_name: str = Field(min_length=1)
+    recorded_by_rank: Rank
+
+
 LogEvent = LogCreated | LogApproved | LogDismissed | LogCorrectionRequested | LogSigned
 ChecklistEvent = (
     ChecklistStarted | ChecklistItemCompleted | ChecklistItemNotApplicable | ChecklistCompleted | ChecklistAbandoned
 )
 PageEvent = PageCountersigned
 OrderEvent = OrderIssued | OrderAcknowledged
-Payload = Annotated[LogEvent | ChecklistEvent | PageEvent | OrderEvent, Field(discriminator="event_type")]
+TankEvent = TankSounded
+Payload = Annotated[LogEvent | ChecklistEvent | PageEvent | OrderEvent | TankEvent, Field(discriminator="event_type")]
 
 
 class NewEvent(Model):

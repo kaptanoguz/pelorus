@@ -1368,6 +1368,16 @@
       "title": "SignerRole",
       "type": "string"
     },
+    "SoundingReason": {
+      "enum": [
+        "daily",
+        "bunker",
+        "transfer",
+        "other"
+      ],
+      "title": "SoundingReason",
+      "type": "string"
+    },
     "SourceKind": {
       "description": "Who or what filled a field. Shown next to the value on every line.",
       "enum": [
@@ -1383,6 +1393,161 @@
       ],
       "title": "SourceKind",
       "type": "string"
+    },
+    "TankProduct": {
+      "enum": [
+        "hfo",
+        "mdo",
+        "diesel_oil",
+        "fresh_water",
+        "ballast"
+      ],
+      "title": "TankProduct",
+      "type": "string"
+    },
+    "TankSounded": {
+      "additionalProperties": false,
+      "description": "An officer recorded the content of one tank. Not a signed log entry: it is\nthe ship's ROB figure at ``measured_at``. A wrong reading is never edited; a\nnew reading ``supersedes`` it and both stay on the chain.\n\n``source`` says where ``rob_m3`` came from: ``table`` (computed from the\nsounding through the tank's calibration table) or ``entered`` (typed in).",
+      "properties": {
+        "event_type": {
+          "const": "TankSounded",
+          "default": "TankSounded",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "reading_id": {
+          "format": "uuid",
+          "title": "Reading Id",
+          "type": "string"
+        },
+        "tank_id": {
+          "minLength": 1,
+          "title": "Tank Id",
+          "type": "string"
+        },
+        "tank_name": {
+          "minLength": 1,
+          "title": "Tank Name",
+          "type": "string"
+        },
+        "product": {
+          "$ref": "#/$defs/TankProduct"
+        },
+        "measured_at": {
+          "format": "date-time",
+          "title": "Measured At",
+          "type": "string"
+        },
+        "sounding_cm": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sounding Cm"
+        },
+        "rob_m3": {
+          "minimum": 0,
+          "title": "Rob M3",
+          "type": "number"
+        },
+        "density_t_m3": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Density T M3"
+        },
+        "rob_t": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rob T"
+        },
+        "source": {
+          "enum": [
+            "table",
+            "entered"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "reason": {
+          "$ref": "#/$defs/SoundingReason"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "supersedes": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Supersedes"
+        },
+        "recorded_by": {
+          "minLength": 1,
+          "title": "Recorded By",
+          "type": "string"
+        },
+        "recorded_by_name": {
+          "minLength": 1,
+          "title": "Recorded By Name",
+          "type": "string"
+        },
+        "recorded_by_rank": {
+          "$ref": "#/$defs/Rank"
+        }
+      },
+      "required": [
+        "reading_id",
+        "tank_id",
+        "tank_name",
+        "product",
+        "measured_at",
+        "rob_m3",
+        "source",
+        "reason",
+        "recorded_by",
+        "recorded_by_name",
+        "recorded_by_rank"
+      ],
+      "title": "TankSounded",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -1445,7 +1610,8 @@
           "LogSigned": "#/$defs/LogSigned",
           "OrderAcknowledged": "#/$defs/OrderAcknowledged",
           "OrderIssued": "#/$defs/OrderIssued",
-          "PageCountersigned": "#/$defs/PageCountersigned"
+          "PageCountersigned": "#/$defs/PageCountersigned",
+          "TankSounded": "#/$defs/TankSounded"
         },
         "propertyName": "event_type"
       },
@@ -1488,6 +1654,9 @@
         },
         {
           "$ref": "#/$defs/OrderAcknowledged"
+        },
+        {
+          "$ref": "#/$defs/TankSounded"
         }
       ],
       "title": "Payload"

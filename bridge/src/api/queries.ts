@@ -226,6 +226,22 @@ export const useCrew = () => useQuery({ queryKey: ["crew"], queryFn: () => bridg
 export const useLicenseStatus = () =>
   useQuery({ queryKey: ["license"], queryFn: () => bridgeApi.getLicenseStatus(), refetchInterval: 60_000, retry: false });
 
+export const tankRobKey = ["tank-rob"] as const;
+
+export const useTankRob = () =>
+  useQuery({ queryKey: tankRobKey, queryFn: () => bridgeApi.getTankRob(), refetchInterval: 30_000 });
+
+/** Like signing, never queued offline: the ship server checks the reading against the tank. */
+export function useRecordTankSounding() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (req: import("./types").TankSoundingRequest) => bridgeApi.recordTankSounding(req),
+    retry: false,
+    networkMode: "always",
+    onSuccess: () => client.invalidateQueries({ queryKey: tankRobKey }),
+  });
+}
+
 export const useSigningPolicy = () =>
   useQuery({ queryKey: ["signing-policy"], queryFn: () => bridgeApi.getSigningPolicy(), staleTime: 10 * 60_000 });
 
