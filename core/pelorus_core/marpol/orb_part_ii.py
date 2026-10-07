@@ -142,8 +142,10 @@ ORB_PART_II = (
     _t(
         OrbPartIICode.B,
         fields={
-            "from_tanks": text("Transferred from tank(s)", "4"),
-            "to_tanks": text("Transferred to tank(s)", "4"),
+            "from_tanks": text("Transferred from tank(s)", "4.1"),
+            "to_tanks": text("Transferred to tank(s)", "4.2"),
+            "quantity_m3": qty("Quantity transferred", "4.2", required=False),
+            "total_m3": qty("Total quantity of tank(s)", "4.2", required=False),
             "emptied": flag("Tank(s) in 4 emptied", "5"),
             "retained_m3": qty("Quantity retained, if not emptied", "5", required=False),
         },

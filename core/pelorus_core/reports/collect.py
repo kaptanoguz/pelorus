@@ -5,20 +5,27 @@ never exported. Only signed entries print, at their last signed revision.
 Pending, approved-but-unsigned and dismissed drafts are counted, not shown,
 and a correction still waiting for its signature leaves the line at its last
 signed revision with a note.
+
+The master's latest countersignature of each day in the period comes along,
+checked against the page as it stands at the export's chain point the same
+way ``countersign.CountersignService.page`` checks it.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable
+from datetime import date
 from uuid import UUID
 
-from ..events import GENESIS_HASH, EventEnvelope, LogCreated, LogEvent
+from ..countersign import fold_page
+from ..events import GENESIS_HASH, EventEnvelope, LogCreated, LogEvent, PageCountersigned
 from ..hashing import verify_chain
 from ..models import CorrectionEvent, LogEntry, SourceKind
-from ..projection import EntryState, EntryStatus, fold
+from ..projection import EntryState, EntryStatus, InvalidTransition, fold
 from .model import (
     Amendment,
     ChainPoint,
+    Countersignature,
     Excluded,
     LineValue,
     OfficeNote,
@@ -45,18 +52,32 @@ def collect(events: Iterable[EventEnvelope], request: ReportRequest) -> ReportDa
     through = ChainPoint(sequence=len(envs), hash=envs[-1].hash if envs else GENESIS_HASH)
 
     streams: dict[UUID, list[LogEvent]] = {}
+    countersigns: dict[date, list[PageCountersigned]] = {}
     for env in envs:
-        if isinstance(env.payload, LogEvent) and env.vessel_imo == request.vessel_imo:
-            streams.setdefault(env.stream_id, []).append(env.payload)  # type: ignore[arg-type]
+        if env.vessel_imo != request.vessel_imo:
+            continue
+        p = env.payload
+        if isinstance(p, LogEvent):
+            streams.setdefault(env.stream_id, []).append(p)  # type: ignore[arg-type]
+        elif (
+            isinstance(p, PageCountersigned)
+            and p.book_type is request.book
+            and p.utc_offset_min == request.utc_offset_min
+            and request.start <= p.date <= request.end
+        ):
+            countersigns.setdefault(p.date, []).append(p)
 
     tz = request.tz
     lines: list[ReportLine] = []
     unsigned = dismissed = awaiting = 0
+    on_page: dict[date, set[tuple[UUID, int, str | None]]] = {}
     for stream in streams.values():
         if not isinstance(stream[0], LogCreated) or stream[0].entry.book is not request.book:
             continue
         state = fold(stream)
         assert state is not None
+        if state.status is not EntryStatus.DISMISSED:
+            on_page.setdefault(state.current.occurred_at.astimezone(tz).date(), set()).add(_page_ref(state))
         signed_rev = state.signatures[-1].revision if state.signatures else None
         shown = state.revisions[(signed_rev or state.revision) - 1]
         if not request.start <= shown.occurred_at.astimezone(tz).date() <= request.end:
@@ -78,6 +99,34 @@ def collect(events: Iterable[EventEnvelope], request: ReportRequest) -> ReportDa
         excluded=Excluded(
             unsigned_drafts=unsigned, dismissed_drafts=dismissed, corrections_awaiting_signature=awaiting
         ),
+        countersignatures=tuple(
+            _countersignature(day, history, on_page.get(day, set())) for day, history in sorted(countersigns.items())
+        ),
+    )
+
+
+def _page_ref(state: EntryState) -> tuple[UUID, int, str | None]:
+    """An entry as a countersignature covers it (``countersign.CountersignService._entries``)."""
+    last = state.signatures[-1] if state.signatures else None
+    signed = state.status is EntryStatus.SIGNED and last is not None and last.revision == state.revision
+    return (state.current.entry_id, state.revision, last.sign_hash if signed else None)
+
+
+def _countersignature(
+    day: date, history: list[PageCountersigned], page: set[tuple[UUID, int, str | None]]
+) -> Countersignature:
+    try:
+        latest = fold_page(history)[-1]
+    except InvalidTransition as e:
+        raise ExportError(f"countersignature of {day.isoformat()}: {e}") from e
+    return Countersignature(
+        day=day,
+        master_id=latest.master_id,
+        master_name=latest.master_name,
+        master_rank=latest.master_rank,
+        signed_at=latest.signed_at,
+        sign_hash=latest.sign_hash,
+        valid={(x.entry_id, x.revision, x.sign_hash) for x in latest.entries} == page,
     )
 
 

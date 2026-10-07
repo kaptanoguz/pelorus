@@ -151,6 +151,7 @@ CARGO_RECORD = (
     _t(
         CargoRecordCode.D,
         fields={
+            "place_of_loading": text("Place of loading", "12", required=False),
             "tanks": text("Identity of tank(s)", "12"),
             **_cargo("12"),
             "machines_per_tank": qty("Number of washing machines per tank", "13.1", unit="count"),

@@ -201,6 +201,7 @@ GARBAGE = (
         fields={
             "category": _CATEGORY,
             "position": loc("Port or position of the ship"),
+            "water_depth_m": qty("Depth of water, if known", unit="m", required=False),
             "amount_m3": qty("Estimated amount lost"),
             "circumstances": text("Reason for the discharge or loss and general remarks"),
         },

@@ -7,6 +7,7 @@ the same data and the same page seals (see ``seal.py``). Values are kept raw
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta, timezone
 from uuid import UUID
 
@@ -144,8 +145,32 @@ class ChainPoint(Model):
     hash: str = Field(pattern=SHA256_HEX)
 
 
+class Countersignature(Model):
+    """The master's latest countersignature of one day's page (``PageCountersigned``).
+
+    ``valid`` is False when the page changed after it was countersigned (a
+    correction, a later entry or a draft still waiting): it prints as no
+    longer valid, never as a signature.
+    """
+
+    day: date
+    master_id: str
+    master_name: str
+    master_rank: Rank
+    signed_at: AwareDatetime
+    sign_hash: str = Field(pattern=SHA256_HEX)
+    valid: bool
+
+
 class ReportData(Model):
     request: ReportRequest
     through: ChainPoint
     lines: tuple[ReportLine, ...]
     excluded: Excluded
+    countersignatures: tuple[Countersignature, ...] = ()
+
+    def countersignatures_for(self, lines: Sequence[ReportLine]) -> tuple[Countersignature, ...]:
+        """The countersignatures of the days the given lines fall on, oldest day first."""
+        tz = self.request.tz
+        days = {ln.when.astimezone(tz).date() for ln in lines}
+        return tuple(c for c in self.countersignatures if c.day in days)

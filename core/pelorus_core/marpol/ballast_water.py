@@ -12,8 +12,9 @@ nearest land in water at least 200 m deep; where that is not possible, at
 least 50 nm and 200 m with the reason in the remarks; or a designated
 exchange area.
 
-Item labels are short forms of the resolution text; check them against the
-printed book before the inspector PDF reproduces the page layout.
+Code titles follow a printed book ("Ballast Water Management Convention,
+Appendix II (as per BWM.2/Circ.80)"); item labels are short forms of its
+item text.
 """
 
 from __future__ import annotations
@@ -28,13 +29,13 @@ SOURCE = "BWM Convention App. II, Ballast Water Record Book (MEPC.369(80))"
 
 
 class BallastWaterCode(StrEnum):
-    A = "Uptake of ballast water"
-    B = "Discharge of ballast water"
+    A = "When ballast water is taken on board (ballasting operation)"
+    B = "When ballast water is discharged into the aquatic environment (deballasting operation)"
     C = "Ballast water exchange, internal circulation or in-tank treatment"
-    D = "Uptake or discharge of ballast water to or from a port-based or reception facility"
-    E = "Accidental or other exceptional uptake, discharge or ingress of ballast water"
-    F = "Failures and inoperability of the ballast water management system"
-    G = "Ballast tank cleaning, flushing and sediment removal and disposal"
+    D = "Uptake or discharge of ballast water from/to a port-based or reception facility"
+    E = "Accidental discharge/ingress or other exceptional uptake or discharge of ballast water"
+    F = "Failures and inoperabilities of the ballast water management system"
+    G = "Ballast tank cleaning/flushing, removal and disposal of sediments"
     H = "Additional operational procedures and general remarks"
 
 

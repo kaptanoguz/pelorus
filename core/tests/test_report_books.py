@@ -15,9 +15,12 @@ pytest.importorskip("reportlab")
 pypdf = pytest.importorskip("pypdf")
 
 from pelorus_core.bridge import Tank, TankKind, TankRegister  # noqa: E402
+from pelorus_core.countersign import CountersignService, page_stream_id  # noqa: E402
+from pelorus_core.events import CountersignedEntry, NewEvent, PageCountersigned  # noqa: E402
+from pelorus_core.hashing import countersign_hash  # noqa: E402
 from pelorus_core.logbook import Logbook  # noqa: E402
 from pelorus_core.marpol import MARPOL_CODES, EntryTemplate, FieldKind  # noqa: E402
-from pelorus_core.models import Book, FieldValue, LogEntry, Officer, Rank  # noqa: E402
+from pelorus_core.models import Book, FieldValue, LogEntry, Officer, Origin, Rank  # noqa: E402
 from pelorus_core.reports import LAYOUTS, ReportRequest, render_report, verify_page  # noqa: E402
 
 from .conftest import IMO  # noqa: E402
@@ -226,14 +229,29 @@ def test_no_approval_claims(store, books, book):
         assert claim not in text
 
 
+# Master's ink line and officers line at the foot of each page, as each printed book words them.
+FOOT = {
+    Book.ORB_PART_I: ("Signature of master", "Name Oğuz Şahin", "Officers in charge who signed on this page:"),
+    Book.ORB_PART_II: ("Signature of Master ____", None, "Officers in charge who signed on this page:"),
+    Book.CARGO_RECORD: ("Signature of master", "Name Oğuz Şahin", "Officers in charge who signed on this page:"),
+    Book.BALLAST_WATER: (
+        "Name / Signature of Master: Oğuz Şahin",
+        None,
+        "Name / signature of responsible officer(s), signed electronically:",
+    ),
+    Book.GARBAGE: ("Signature of master", "Name Oğuz Şahin", "Officers in charge who signed on this page:"),
+}
+
+
 @pytest.mark.parametrize("book", MARPOL_BOOKS)
-def test_marpol_books_are_portrait_with_master_page_signature(store, books, book):
+def test_marpol_books_print_master_page_signature(store, books, book):
     report = render(store, book)
     reader = pypdf.PdfReader(io.BytesIO(report.pdf))
-    assert all(float(p.mediabox.height) > float(p.mediabox.width) for p in reader.pages)
+    portrait = [float(p.mediabox.height) > float(p.mediabox.width) for p in reader.pages]
+    assert all(portrait) if book is not Book.GARBAGE else not any(portrait)
+    ink, name, officers = FOOT[book]
     for page in pages_of(store, book):
-        assert "Signature of master" in page and "Name Oğuz Şahin" in page
-        assert "Officers in charge who signed on this page:" in page
+        assert ink in page and (name is None or name in page) and officers in page
         assert "designed in line with" in page and "MEPC.312(74)" in page
 
 
@@ -273,17 +291,32 @@ def test_garbage_category_matrix_heads_every_page(store, books):
 
 def test_garbage_part_ii_cargo_residues_on_its_own_pages_after_part_i(store, books):
     pages = pages_of(store, Book.GARBAGE)
-    parts = ["Part II" in p for p in pages]
+    parts = ["Part 2: categories J and K" in p for p in pages]
     assert parts == sorted(parts) and parts[-1] and not parts[0]
-    assert all("Part I: all garbage" in p for p, part2 in zip(pages, parts, strict=True) if not part2)
+    assert all("Part 1: categories A to I" in p for p, part2 in zip(pages, parts, strict=True) if not part2)
 
 
 def test_garbage_amount_goes_in_its_operation_column(store, books):
     report = render(store, Book.GARBAGE)
     text = " ".join(flat(p) for p in text_of(report.pdf))
-    assert "To reception facility m³" in text and "Into sea m³" in text and "Incinerated m³" in text
-    assert "Accidental or other exceptional discharge or loss" in text
-    assert "Estimated amount lost: 12.5 m³" in text
+    for head in (
+        "Discharge volume (m³)",
+        "To sea",
+        "To reception facility / ship",
+        "Estimated amount incinerated",
+        "Exceptions",
+        "Water depth, if known (m)",
+        "Estimated loss / discharge (m³)",
+        "Special / Polar area?",
+        "Distance from land (nm)",
+        "Record no.",
+    ):
+        assert head in text, head
+    assert "Comments: Accidental or other exceptional discharge or loss" in text
+    assert "Arctic area (Polar Code)" in text
+    # Record numbers run through each part.
+    first = flat(text_of(report.pdf)[0])
+    assert " 1 07-OCT-2026 " in first and " 2 07-OCT-2026 " in first
 
 
 # --- engine log --------------------------------------------------------------------------
@@ -329,11 +362,16 @@ def test_layout_columns_fill_the_page_width(book):
 
 
 @pytest.mark.skipif(not os.environ.get("PELORUS_SAMPLE_DIR"), reason="set PELORUS_SAMPLE_DIR to write sample PDFs")
-def test_write_sample_pdfs(store, books):
+def test_write_sample_pdfs(store, logbook, books):
+    """07-OCT countersigned by the master in every book; 08-OCT (engine log) left for ink."""
     out = os.environ["PELORUS_SAMPLE_DIR"]
+    tanks = TankRegister(
+        tanks=(*TANKS.tanks, Tank(tank_id="FPT", name="Fore peak tank", kind=TankKind.BALLAST, capacity_m3=310.5))
+    )
     for book in (Book.ENGINE, *MARPOL_BOOKS):
+        countersign_page(logbook, book, date(2026, 10, 7))
         with open(os.path.join(out, f"{book.value.replace('_', '-')}-sample.pdf"), "wb") as f:
-            f.write(render(store, book, tanks=TANKS).pdf)
+            f.write(render(store, book, tanks=tanks).pdf)
 
 
 # --- MEPC.1/Circ.736/Rev.2 general guidance on ORB entries --------------------------
@@ -441,8 +479,10 @@ def test_cargo_record_unloading_emptied_needs_the_stripping_confirmation(logbook
 @pytest.mark.parametrize("book", CODED)
 def test_coded_pages_name_the_vessel_as_the_form_does(store, books, book):
     for page in pages_of(store, book):
-        assert "Name of ship MV Kaptan Oğuz" in page and "Distinctive number or letters 9HXY7" in page
-        assert "Signature of master" in page
+        assert "Name of ship MV Kaptan Oğuz" in page and "IMO 9876543" in page
+        # The printed BWRB names the ship and IMO number only.
+        assert ("Distinctive number or letters 9HXY7" in page) is (book is not Book.BALLAST_WATER)
+        assert "Signature of" in page and "Master" in page.title()
 
 
 def test_orb_part_ii_pages_carry_the_cargo_ballast_heading(store, books):
@@ -469,3 +509,151 @@ def test_no_tank_plan_without_a_register_or_for_other_books(store, books):
     assert "Plan view" not in pages_of(store, Book.CARGO_RECORD)[0]
     report = render(store, Book.BALLAST_WATER, tanks=TANKS)
     assert len(text_of(report.pdf)) == len(report.seals)
+
+
+def test_bwrb_front_page_lists_ballast_tanks_and_total_capacity(store, books):
+    ballast = TankRegister(
+        tanks=(
+            *TANKS.tanks,
+            Tank(tank_id="FPT", name="Fore peak tank", kind=TankKind.BALLAST, capacity_m3=310.5),
+            Tank(tank_id="WB1P", name="No. 1 WBT (P)", kind=TankKind.BALLAST, capacity_m3=520.25),
+        )
+    )
+    report = render(store, Book.BALLAST_WATER, tanks=ballast)
+    pages = [flat(p) for p in text_of(report.pdf)]
+    assert len(pages) == len(report.seals) + 1
+    plan = pages[0]
+    assert "Ballast tanks and capacities" in plan and "Fore peak tank 310.500" in plan
+    assert "Total ballast water capacity (m³) 830.750" in plan
+    assert "cargo tank" not in plan and "Depth of slop" not in plan
+    assert "Record of Ballast Water Operations" in pages[1] and "Date (dd-month- yyyy)" in pages[1]
+
+
+def test_printed_book_titles_and_items(store, books):
+    bw = MARPOL_CODES.get(Book.BALLAST_WATER, "A")
+    assert bw.title == "When ballast water is taken on board (ballasting operation)"
+    b = MARPOL_CODES.get(Book.ORB_PART_II, "B").fields
+    assert (b["from_tanks"].item, b["to_tanks"].item, b["quantity_m3"].item) == ("4.1", "4.2", "4.2")
+    assert not b["quantity_m3"].required and not b["total_m3"].required
+    place = MARPOL_CODES.get(Book.CARGO_RECORD, "D").fields["place_of_loading"]
+    assert (place.item, place.kind, place.required) == ("12", FieldKind.TEXT, False)
+    depth = MARPOL_CODES.get(Book.GARBAGE, "ACCIDENTAL_LOSS").fields["water_depth_m"]
+    assert (depth.unit, depth.required) == ("m", False)
+    text = " ".join(pages_of(store, Book.CARGO_RECORD))
+    assert "12 Place of loading: Place of loading text" in text
+
+
+# --- master's page countersignature ------------------------------------------
+
+
+def countersign_page(logbook: Logbook, book: Book, day: date, master: Officer = MASTER) -> str:
+    """Write a PageCountersigned the way ``CountersignService.countersign`` does, without the PIN step."""
+    status = CountersignService(logbook, None).page(book, day, 0)  # type: ignore[arg-type]
+    prev = status.countersignatures[-1].sign_hash if status.countersignatures else None
+    refs = [(e.entry_id, e.revision, e.sign_hash or "") for e in status.entries]
+    at = logbook.clock()
+    event = PageCountersigned(
+        book_type=book,
+        date=day,
+        master_id=master.officer_id,
+        master_name=master.name,
+        master_rank=master.rank,
+        signed_at=at,
+        entries=tuple(CountersignedEntry(entry_id=i, revision=r, sign_hash=h) for i, r, h in refs),
+        prev_sign_hash=prev,
+        sign_hash=countersign_hash(book.value, day, 0, master.officer_id, at, refs, prev),
+    )
+    stream = page_stream_id(IMO, book, day, 0)
+    logbook.store.append(
+        NewEvent(
+            event_id=uuid4(),
+            stream_id=stream,
+            vessel_imo=IMO,
+            actor_id=master.officer_id,
+            device_id="bridge-pc-1",
+            origin=Origin.SHIP,
+            recorded_at=at,
+            payload=event,
+        ),
+        logbook.store.stream_version(stream),
+    )
+    return event.sign_hash
+
+
+def nospace(s: str) -> str:
+    return "".join(s.split())
+
+
+@pytest.mark.parametrize("book", [*MARPOL_BOOKS, Book.ENGINE])
+def test_countersigned_day_prints_the_masters_electronic_signature(store, logbook, books, book):
+    before = render(store, book)
+    h = countersign_page(logbook, book, date(2026, 10, 7))
+    report = render(store, book)
+    data = report.data
+    assert [(c.day, c.valid) for c in data.countersignatures] == [(date(2026, 10, 7), True)]
+    pages = [flat(p) for p in text_of(report.pdf)]
+    seen_days = []
+    for n, text in enumerate(pages):
+        days = {ln.when.date() for ln in render_pages(store, book)[n]}
+        seen_days.append(days)
+        if date(2026, 10, 7) in days:
+            assert "countersigned electronically (PIN) by Oğuz Şahin, Master" in text
+            assert h in nospace(text)
+            assert "NOT VALID" not in text
+        else:
+            assert "countersigned electronically" not in text
+        if days - {date(2026, 10, 7)}:
+            assert "Signature ____" in text or "Signature of master ____" in text  # 08-OCT is not countersigned
+    if book is Book.ENGINE:
+        assert any(date(2026, 10, 8) in d for d in seen_days)
+    # The countersignature is in the seal of the pages it prints on, and the office rebuilds it.
+    assert report.seals[0] != before.seals[0]
+    req = request(book).model_copy(update={"through_sequence": data.through.sequence})
+    assert all(verify_page(store.read_all(), req, n, s) for n, s in enumerate(report.seals, start=1))
+
+
+def test_correction_after_countersign_prints_as_not_valid(store, logbook, books, chief_engineer):
+    book = Book.ORB_PART_I
+    h = countersign_page(logbook, book, date(2026, 10, 7))
+    line = render(store, book).data.lines[0]
+    key = next(v.key for v in line.fields if isinstance(v.value, float))
+    logbook.correct(line.entry_id, f"fields.{key}", 1.5, "Sounding re-taken", chief_engineer.officer_id)
+    logbook.sign(line.entry_id, chief_engineer)
+    report = render(store, book)
+    assert [c.valid for c in report.data.countersignatures] == [False]
+    first = flat(text_of(report.pdf)[0])
+    assert "NOT VALID: master's countersignature of the 07-OCT-2026 page by Oğuz Şahin, Master" in first
+    assert "countersigned electronically" not in first
+    assert h in nospace(first)
+    assert "Signature of master ____" in first  # the page waits for a valid signature
+    # Countersigned again: valid, chained to the first.
+    countersign_page(logbook, book, date(2026, 10, 7))
+    assert [c.valid for c in render(store, book).data.countersignatures] == [True]
+
+
+def test_unsigned_draft_after_countersign_makes_it_stale(store, logbook, books, snapshot, chief_engineer):
+    countersign_page(logbook, Book.ORB_PART_I, date(2026, 10, 7))
+    tpl = MARPOL_CODES.for_book(Book.ORB_PART_I)[0]
+    e = tpl.draft(
+        entry_id=uuid4(),
+        vessel_imo=IMO,
+        occurred_at=DAY + timedelta(hours=23),
+        author_id=chief_engineer.officer_id,
+        nmea_snapshot=snapshot,
+        fields=filled(tpl, 0),
+    )
+    logbook.create(e, e.author_id)
+    assert [c.valid for c in render(store, Book.ORB_PART_I).data.countersignatures] == [False]
+
+
+def test_countersignature_in_another_zone_is_not_this_export(store, logbook, books):
+    countersign_page(logbook, Book.ENGINE, date(2026, 10, 7))
+    req = request(Book.ENGINE).model_copy(update={"utc_offset_min": 180})
+    report = render_report(store.read_all(), req, SHIP, VERIFY, master=MASTER, exported_at=EXPORTED)
+    assert report.data.countersignatures == ()
+
+
+def render_pages(store, book: Book):
+    from pelorus_core.reports.service import seal_pages
+
+    return seal_pages(store.read_all(), request(book)).pages

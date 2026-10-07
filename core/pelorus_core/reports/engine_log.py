@@ -21,7 +21,19 @@ from reportlab.platypus import Flowable, Table
 from ..bridge.rules import NOON_FIELDS
 from ..models import Officer
 from .deck_log import DeckLogLayout, label, sign_line, tz_fmt
-from .layout import BOLD, MONO, NOTE, SMALL, esc, fmt_scalar, fmt_time, footnotes, para, value_html
+from .layout import (
+    BOLD,
+    MONO,
+    NOTE,
+    SMALL,
+    esc,
+    fmt_scalar,
+    fmt_time,
+    footnotes,
+    master_signature,
+    para,
+    value_html,
+)
 from .model import ReportData, ReportLine
 
 _NOON = tuple(f.source for f in NOON_FIELDS)
@@ -99,4 +111,11 @@ class EngineLogLayout(DeckLogLayout):
         return t
 
     def signature_block(self, lines: Sequence[ReportLine], data: ReportData, master: Officer | None) -> Flowable:
-        return self.watch_block(lines, data, [sign_line("Chief Engineer", None), sign_line("Master", master)])
+        return self.watch_block(
+            lines,
+            data,
+            [
+                sign_line("Chief Engineer", None),
+                *master_signature(lines, data, lambda days: sign_line("Master", master, days)),
+            ],
+        )
