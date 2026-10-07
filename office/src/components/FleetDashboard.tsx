@@ -9,6 +9,7 @@ import {
   type FleetLogbook,
   type FleetPage,
   type FleetVessel,
+  type VesselOverview,
 } from "../api/fleet";
 import {
   age,
@@ -22,7 +23,9 @@ import {
   shortHash,
   zoneLabel,
 } from "../lib/format";
+import { OverdueCountersigns, UnreadOrders } from "./AlertSections";
 import { MissingWatchAlerts } from "./MissingWatchAlerts";
+import { OfficeDashboardView, useFleetOverview } from "./OfficeDashboardView";
 import { Empty, Stat } from "./ui";
 
 // Fleet log: the office's read-only view of what each ship has synced.
@@ -37,19 +40,24 @@ interface Props {
   /** Injected for tests; the default range is the last seven days up to today. */
   now?: Date;
   onSignOut?: () => void;
+  initialView?: "overview" | "logbook" | "alerts";
 }
 
-export function FleetDashboard({ api, now = new Date(), onSignOut }: Props) {
+export function FleetDashboard({ api, now = new Date(), onSignOut, initialView = "overview" }: Props) {
   const vessels = useQuery({ queryKey: ["fleet", "vessels"], queryFn: () => api.getVessels(), refetchInterval: 60_000 });
   const [selected, setSelected] = useState<string | null>(null);
   const vesselId = selected ?? vessels.data?.[0]?.vessel_id ?? null;
   const vessel = vessels.data?.find((v) => v.vessel_id === vesselId) ?? null;
 
-  const [view, setView] = useState<"logbook" | "alerts">("logbook");
+  const [view, setView] = useState<"overview" | "logbook" | "alerts">(initialView);
   const [book, setBook] = useState<Book>("deck");
   const [from, setFrom] = useState(() => isoDate(new Date(now.getTime() - 6 * 86_400_000)));
   const [to, setTo] = useState(() => isoDate(now));
-  const [utcOffsetMin, setUtcOffsetMin] = useState(0);
+  // Each ship keeps its own clock: the overview and the alerts cut the day by it.
+  const [zones, setZones] = useState<Record<string, number>>({});
+  const utcOffsetMin = (vesselId && zones[vesselId]) || 0;
+  const setUtcOffsetMin = (z: number) => vesselId && setZones((all) => ({ ...all, [vesselId]: z }));
+  const overview = useFleetOverview(api, zones);
   const [signedOnly, setSignedOnly] = useState(true);
   const [search, setSearch] = useState("");
 
@@ -72,6 +80,7 @@ export function FleetDashboard({ api, now = new Date(), onSignOut }: Props) {
         onSelect={setSelected}
         now={now}
         onSignOut={onSignOut}
+        overview={overview.data?.vessels}
       />
 
       <main className="flex min-w-0 flex-1 flex-col">
@@ -81,8 +90,9 @@ export function FleetDashboard({ api, now = new Date(), onSignOut }: Props) {
               <div role="tablist" aria-label="View" className="flex gap-4 text-xs font-medium uppercase tracking-[0.14em]">
                 {(
                   [
+                    ["overview", "Fleet overview"],
                     ["logbook", "Fleet log"],
-                    ["alerts", "Missing watch alerts"],
+                    ["alerts", "Alerts"],
                   ] as const
                 ).map(([id, label]) => (
                   <button
@@ -98,14 +108,16 @@ export function FleetDashboard({ api, now = new Date(), onSignOut }: Props) {
                 ))}
               </div>
               <h1 className="mt-1 text-xl font-semibold">
-                {vessel ? vessel.name : "No vessel selected"}
-                {vessel && <span className="ml-3 font-mono text-sm font-normal text-muted">IMO {vessel.vessel_id}</span>}
+                {view === "overview" ? "Fleet" : vessel ? vessel.name : "No vessel selected"}
+                {view !== "overview" && vessel && (
+                  <span className="ml-3 font-mono text-sm font-normal text-muted">IMO {vessel.vessel_id}</span>
+                )}
               </h1>
             </div>
             {view === "logbook" && logbook.data && <MirrorLine log={logbook.data} now={now} />}
           </div>
 
-          <div className="mt-4 flex flex-wrap items-end gap-3">
+          <div className={`mt-4 flex flex-wrap items-end gap-3 ${view === "overview" ? "hidden" : ""}`}>
             {view === "logbook" && (
             <Control label="Book">
               <select className={inputCls + " w-60"} value={book} onChange={(e) => setBook(e.target.value as Book)}>
@@ -152,10 +164,24 @@ export function FleetDashboard({ api, now = new Date(), onSignOut }: Props) {
         </header>
 
         <section className="flex min-h-0 flex-1 flex-col px-8 py-5">
-          {vesselId === null ? (
+          {view === "overview" ? (
+            <OfficeDashboardView
+              api={api}
+              zones={zones}
+              now={now}
+              onOpenVessel={(id) => {
+                setSelected(id);
+                setView("alerts");
+              }}
+            />
+          ) : vesselId === null ? (
             <Empty>{vessels.isPending ? "Loading the fleet…" : "No vessels are configured on the office server."}</Empty>
           ) : rangeError ? null : view === "alerts" ? (
-            <MissingWatchAlerts api={api} vesselId={vesselId} from={from} to={to} utcOffsetMin={utcOffsetMin} now={now} />
+            <div className="min-h-0 flex-1 overflow-auto">
+              <MissingWatchAlerts api={api} vesselId={vesselId} from={from} to={to} utcOffsetMin={utcOffsetMin} now={now} />
+              <OverdueCountersigns api={api} vesselId={vesselId} from={from} to={to} utcOffsetMin={utcOffsetMin} now={now} />
+              <UnreadOrders api={api} vesselId={vesselId} utcOffsetMin={utcOffsetMin} />
+            </div>
           ) : logbook.isPending ? (
             <Empty>Loading {BOOKS.find((b) => b.id === book)?.label}…</Empty>
           ) : logbook.error ? (
@@ -191,6 +217,7 @@ function VesselSidebar(props: {
   onSelect: (id: string) => void;
   now: Date;
   onSignOut?: () => void;
+  overview?: VesselOverview[];
 }) {
   const [filter, setFilter] = useState("");
   const shown = (props.vessels ?? []).filter(
@@ -222,6 +249,7 @@ function VesselSidebar(props: {
         {props.error && <p className="px-3 py-2 text-sm text-alarm-soft">{props.error.message}</p>}
         {shown.map((v) => {
           const active = v.vessel_id === props.selected;
+          const o = props.overview?.find((x) => x.vessel_id === v.vessel_id);
           return (
             <button
               key={v.vessel_id}
@@ -232,10 +260,26 @@ function VesselSidebar(props: {
                 active ? "border-accent bg-sidebar-raised" : "border-transparent hover:bg-sidebar-raised/60"
               }`}
             >
-              <span className="truncate text-sm font-medium">{v.name}</span>
+              <span className="flex items-center justify-between gap-2">
+                <span className="truncate text-sm font-medium">{v.name}</span>
+                {o && o.urgent > 0 && (
+                  <span
+                    className="rounded-full bg-alarm px-1.5 font-mono text-[10px] font-semibold text-white"
+                    title="Urgent alerts"
+                  >
+                    {o.urgent}
+                  </span>
+                )}
+              </span>
               <span className="mt-0.5 flex justify-between font-mono text-[11px] text-sidebar-muted">
                 <span>IMO {v.vessel_id}</span>
-                <span title={v.last_received_at ?? "Never synced"}>{age(v.last_received_at, props.now)}</span>
+                <span
+                  className={o?.sync_stale ? "text-caution-soft" : undefined}
+                  title={v.last_received_at ?? "Never synced"}
+                >
+                  {o?.sync_stale && "stale · "}
+                  {age(v.last_received_at, props.now)}
+                </span>
               </span>
             </button>
           );

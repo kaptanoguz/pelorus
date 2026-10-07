@@ -28,7 +28,7 @@ from uuid import UUID
 from pydantic import AwareDatetime, Field
 
 from .countersign import _tz, current_sign_hash, fold_page, page_entries, page_status, page_stream_id
-from .events import EventEnvelope, LogEvent, PageCountersigned
+from .events import EventEnvelope, LogEvent, OrderAcknowledged, OrderIssued, PageCountersigned
 from .models import Book, FieldValue, Model, Rank
 from .projection import EntryState, EntryStatus, InvalidTransition, fold
 from .sync.protocol import ChainHead
@@ -157,6 +157,26 @@ class FleetReader:
         if r is None:
             return ChainHead.genesis(), None
         return ChainHead(sequence=r[0], hash=r[1]), datetime.fromisoformat(r[2])
+
+    def orders(self) -> list[tuple[OrderIssued, list[OrderAcknowledged]]]:
+        """Every order in the mirror with the acknowledgements that name its exact
+        text (``order_sign_hash``), oldest first."""
+        with self._open() as (mirror, _):
+            if mirror is None:
+                return []
+            rows = mirror.execute(
+                "SELECT body FROM ship_events WHERE json_extract(body, '$.payload.event_type')"
+                " IN ('OrderIssued', 'OrderAcknowledged') ORDER BY sequence"
+            ).fetchall()
+        issued: dict[UUID, OrderIssued] = {}
+        acks: dict[UUID, list[OrderAcknowledged]] = defaultdict(list)
+        for (body,) in rows:
+            payload = EventEnvelope.model_validate_json(body).payload
+            if isinstance(payload, OrderIssued):
+                issued.setdefault(payload.order_id, payload)
+            elif isinstance(payload, OrderAcknowledged):
+                acks[payload.order_id].append(payload)
+        return [(o, [a for a in acks[oid] if a.order_sign_hash == o.sign_hash]) for oid, o in issued.items()]
 
     def logbook(self, book: Book, start: date, end: date, utc_offset_min: int, signed_only: bool) -> FleetLogbook:
         if end < start:
@@ -414,4 +434,7 @@ def create_router(
         except ValueError as e:
             raise HTTPException(422, {"error": "invalid_period", "message": str(e)}) from e
 
+    from .fleet_alerts import add_routes
+
+    add_routes(router, reader, vessel_names, data_dir, clock)
     return router

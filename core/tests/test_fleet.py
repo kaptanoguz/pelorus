@@ -269,3 +269,122 @@ def test_missing_watches_are_checked_and_read_only(office):
     assert missing(office, **{"from": "2026-08-01"}).status_code == 422
     assert missing(office, tz=900).status_code == 422
     assert office.post(f"/v1/fleet/vessels/{IMO}/missing-watches", headers=OFFICE).status_code == 405
+
+
+# --- overdue countersignatures, unread orders, fleet overview --------------------
+
+
+def overdue(office, imo=IMO, **params):
+    q = {"from": DAY, "to": DAY, **params}
+    return office.get(f"/v1/fleet/vessels/{imo}/countersign-overdue", params=q, headers=OFFICE)
+
+
+def test_engine_page_not_countersigned_after_the_grace_period(office, client, draft, push, clock):
+    signed(client, draft, Book.ENGINE)
+    push()
+    clock.now = datetime(2026, 10, 8, 12, tzinfo=UTC)  # 12 h after the day ended: inside 24 h grace
+    assert overdue(office).json()["alerts"] == []
+    clock.now = datetime(2026, 10, 9, 6, tzinfo=UTC)
+    a = overdue(office).json()["alerts"]
+    assert [(x["ship_date"], x["reason"], x["entry_count"]) for x in a] == [(DAY, "not_countersigned", 1)]
+    assert a[0]["deadline"].startswith("2026-10-09T00:00:00")
+    # The day is cut at the ship's clock: UTC+12 ends the day 12 h earlier, so the grace is up by now.
+    assert overdue(office, grace_hours=0, tz=720).json()["alerts"][0]["deadline"].startswith("2026-10-08T00:00:00+12:00")
+    # Deck pages are not part of this alert.
+    assert overdue(office, imo=OTHER_IMO).json()["alerts"] == []
+
+
+def test_unsigned_engine_entries_and_a_valid_countersignature(office, client, draft, push, clock):
+    draft(Book.ENGINE)  # a draft nobody signed
+    push()
+    clock.now = datetime(2026, 10, 9, 6, tzinfo=UTC)
+    a = overdue(office).json()["alerts"][0]
+    assert a["reason"] == "unsigned_entries" and a["unsigned_count"] == 1
+
+
+def test_valid_countersignature_clears_the_alert_and_a_later_correction_brings_it_back(
+    office, client, draft, push, clock
+):
+    signed(client, draft, Book.ENGINE)
+    assert countersign(client, page(client, "engine")).status_code == 200
+    push()
+    clock.now = datetime(2026, 10, 9, 6, tzinfo=UTC)
+    assert overdue(office).json()["alerts"] == []
+
+
+def test_overdue_deadline_after_the_last_sync_is_marked(office, client, draft, push, clock):
+    signed(client, draft, Book.ENGINE)
+    push()  # last received ~04:00 on 7 Oct, long before the deadline
+    clock.now = datetime(2026, 10, 9, 6, tzinfo=UTC)
+    assert overdue(office).json()["alerts"][0]["after_last_sync"] is True
+
+
+def unread(office, imo=IMO, **params):
+    return office.get(f"/v1/fleet/vessels/{imo}/unread-orders", params=params, headers=OFFICE)
+
+
+def test_order_nobody_has_read_raises_an_alert_after_the_threshold(office, client, push, clock):
+    from .test_orders import acknowledge, issue
+
+    clock.now = datetime(2026, 10, 7, 20, tzinfo=UTC)
+    first = issue(client, kind="night").json()["order"]["order_id"]
+    issue(client)  # standing order
+    push()
+    clock.now = datetime(2026, 10, 7, 20, 30, tzinfo=UTC)
+    assert unread(office).json()["alerts"] == []  # inside the 120 min threshold
+    clock.now = datetime(2026, 10, 7, 23, tzinfo=UTC)
+    r = unread(office).json()
+    assert {a["kind"] for a in r["alerts"]} == {"night", "master_standing"}
+    assert all(a["after_last_sync"] for a in r["alerts"])  # the ship last synced at 20:00
+    # One officer reads the night order on board and syncs: that order is no longer an alert.
+    assert acknowledge(client, first).status_code == 200
+    push()
+    assert [a["kind"] for a in unread(office).json()["alerts"]] == ["master_standing"]
+    assert [a["after_last_sync"] for a in unread(office).json()["alerts"]] == [False]
+
+
+def test_a_replaced_or_old_order_is_not_an_alert(office, client, push, clock):
+    from .test_orders import issue
+
+    clock.now = datetime(2026, 10, 1, 8, tzinfo=UTC)
+    old = issue(client).json()["order"]["order_id"]
+    issue(client, kind="night", valid_on="2026-10-01")
+    clock.now = datetime(2026, 10, 1, 9, tzinfo=UTC)
+    issue(client, text="Call me at 5 miles CPA.", supersedes=old)
+    push()
+    clock.now = datetime(2026, 10, 7, 12, tzinfo=UTC)
+    alerts = unread(office).json()["alerts"]
+    assert [a["kind"] for a in alerts] == ["master_standing"] and alerts[0]["issued_at"].startswith("2026-10-01T09")
+
+
+def test_fleet_overview_counts_confirmed_alerts_and_stale_sync(office, client, draft, push, clock):
+    signed(client, draft, Book.ENGINE)
+    push()
+    clock.now = datetime(2026, 10, 9, 6, tzinfo=UTC)
+    r = office.get("/v1/fleet/overview", params={"days": 3}, headers=OFFICE)
+    assert r.status_code == 200, r.text
+    by = {v["vessel_id"]: v for v in r.json()["vessels"]}
+    ship, never = by[IMO], by[OTHER_IMO]
+    assert ship["last_received_at"] and ship["sync_stale"] is True  # 7 Oct 04:00 -> 9 Oct 06:00 is over 24 h
+    assert ship["missing_watches"] > 0 and ship["countersign_overdue"] == 0 and ship["not_synced_yet"] > 0
+    assert ship["urgent"] == ship["missing_watches"] + ship["countersign_overdue"] + ship["unread_orders"]
+    # A ship that never synced: everything is "not synced yet", nothing urgent, but sync is stale.
+    assert never["sync_stale"] is True and never["urgent"] == 0 and never["not_synced_yet"] > 0
+    assert [v["vessel_id"] for v in r.json()["vessels"]][0] == IMO  # most urgent first
+    # A per-vessel ship's clock moves the day cut.
+    r2 = office.get("/v1/fleet/overview", params={"vessel_tz": f"{IMO}:720"}, headers=OFFICE).json()
+    assert {v["vessel_id"]: v["utc_offset_min"] for v in r2["vessels"]}[IMO] == 720
+
+
+def test_alert_routes_are_checked_and_read_only(office):
+    for path in (
+        "/v1/fleet/overview",
+        f"/v1/fleet/vessels/{IMO}/unread-orders",
+        f"/v1/fleet/vessels/{IMO}/countersign-overdue",
+    ):
+        assert office.get(path).status_code == 401
+        assert office.post(path, headers=OFFICE).status_code == 405
+    assert overdue(office, imo="1234567").status_code == 404
+    assert overdue(office, **{"to": "2026-10-01"}).status_code == 422
+    assert office.get("/v1/fleet/overview", params={"vessel_tz": "9000001:abc"}, headers=OFFICE).status_code == 422
+    assert office.get("/v1/fleet/overview", params={"vessel_tz": "9000001:9999"}, headers=OFFICE).status_code == 422

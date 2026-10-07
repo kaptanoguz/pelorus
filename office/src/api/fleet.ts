@@ -129,8 +129,71 @@ export interface MissingWatchQuery {
   utcOffsetMin: number;
 }
 
+export interface CountersignOverdue {
+  book: Book;
+  ship_date: string; // YYYY-MM-DD, ship's date
+  deadline: string;
+  reason: "unsigned_entries" | "not_countersigned" | "stale" | "invalid";
+  unsigned_count: number;
+  entry_count: number;
+  /** The deadline passed after the last event the ship synced: it may already be fixed on board. */
+  after_last_sync: boolean;
+}
+
+export interface FleetCountersignOverdue {
+  vessel_id: string;
+  start: string;
+  end: string;
+  utc_offset_min: number;
+  grace_hours: number;
+  last_received_at: string | null;
+  alerts: CountersignOverdue[];
+}
+
+export interface UnreadOrder {
+  order_id: string;
+  kind: "master_standing" | "night";
+  title: string;
+  valid_on: string | null;
+  issued_by_name: string;
+  issued_at: string;
+  due_at: string;
+  after_last_sync: boolean;
+}
+
+export interface FleetUnreadOrders {
+  vessel_id: string;
+  utc_offset_min: number;
+  unread_after_min: number;
+  last_received_at: string | null;
+  alerts: UnreadOrder[];
+}
+
+export interface VesselOverview extends FleetVessel {
+  utc_offset_min: number;
+  sync_stale: boolean;
+  missing_watches: number;
+  countersign_overdue: number;
+  unread_orders: number;
+  not_synced_yet: number;
+  urgent: number;
+}
+
+export interface FleetOverview {
+  generated_at: string;
+  days: number;
+  grace_hours: number;
+  unread_after_min: number;
+  sync_stale_hours: number;
+  vessels: VesselOverview[];
+}
+
 export interface FleetApi {
   getVessels(): Promise<FleetVessel[]>;
+  /** Fleet-wide alert counts; `zones` maps IMO to the ship's UTC offset in minutes (default 0). */
+  getOverview(zones: Record<string, number>): Promise<FleetOverview>;
+  getCountersignOverdue(q: MissingWatchQuery): Promise<FleetCountersignOverdue>;
+  getUnreadOrders(q: { vesselId: string; utcOffsetMin: number }): Promise<FleetUnreadOrders>;
   getLogbook(q: LogbookQuery): Promise<FleetLogbook>;
   getMissingWatches(q: MissingWatchQuery): Promise<FleetMissingWatches>;
 }
@@ -169,6 +232,21 @@ export function httpFleetApi(baseUrl: string, token: string, fetcher: typeof fet
 
   return {
     getVessels: () => get<FleetVessel[]>("/v1/fleet/vessels"),
+    getOverview: (zones) => {
+      const params = new URLSearchParams();
+      for (const [imo, min] of Object.entries(zones)) params.append("vessel_tz", `${imo}:${min}`);
+      return get<FleetOverview>(`/v1/fleet/overview?${params}`);
+    },
+    getCountersignOverdue: (q) => {
+      const params = new URLSearchParams({ from: q.from, to: q.to, tz: String(q.utcOffsetMin) });
+      return get<FleetCountersignOverdue>(
+        `/v1/fleet/vessels/${encodeURIComponent(q.vesselId)}/countersign-overdue?${params}`,
+      );
+    },
+    getUnreadOrders: (q) =>
+      get<FleetUnreadOrders>(
+        `/v1/fleet/vessels/${encodeURIComponent(q.vesselId)}/unread-orders?tz=${q.utcOffsetMin}`,
+      ),
     getLogbook: (q) => {
       const params = new URLSearchParams({
         book_type: q.book,
