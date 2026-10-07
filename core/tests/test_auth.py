@@ -192,7 +192,7 @@ def test_role_policy_within_rank_policy():
 
 def test_deck_and_engine_split():
     assert ROLE_SIGNING_POLICY[Book.DECK] == {Role.OOW, Role.MASTER}
-    assert ROLE_SIGNING_POLICY[Book.ENGINE] == {Role.DUTY_ENGINEER, Role.CHIEF_ENGINEER}
+    assert ROLE_SIGNING_POLICY[Book.ENGINE] == {Role.DUTY_ENGINEER, Role.CHIEF_ENGINEER, Role.MASTER}
 
 
 # --- signing ---------------------------------------------------------------------
@@ -251,10 +251,10 @@ def test_engineers_sign_engine_log(signing, approved):
         signing.sign(approved(Book.DECK), CHIEF.user_id, PINS[CHIEF.user_id])
 
 
-def test_master_signs_deck_not_engine(signing, approved):
+def test_master_signs_deck_and_engine(signing, approved):
     assert signing.sign(approved(), MASTER.user_id, PINS[MASTER.user_id]).signatures[-1].signer_role is Role.MASTER
-    with pytest.raises(NotAuthorized):
-        signing.sign(approved(Book.ENGINE), MASTER.user_id, PINS[MASTER.user_id])
+    s = signing.sign(approved(Book.ENGINE), MASTER.user_id, PINS[MASTER.user_id])
+    assert (s.signatures[-1].signer_role, s.signatures[-1].signer_rank) == (Role.MASTER, Rank.MASTER)
 
 
 def test_role_not_held(signing, approved):
@@ -320,7 +320,7 @@ def test_http_crew_and_policy(client):
     assert {m["user_id"] for m in r.json()} == set(PINS)
     assert "pin_hash" not in r.text
     policy = client.get("/v1/auth/policy").json()
-    assert set(policy["book_roles"]["engine"]) == {"duty_engineer", "chief_engineer"}
+    assert set(policy["book_roles"]["engine"]) == {"duty_engineer", "chief_engineer", "master"}
 
     master = {"user_id": MASTER.user_id, "pin": PINS[MASTER.user_id]}
     new = {"user_id": "3O-CAN", "name": "D. Can", "rank": "third_officer", "roles": ["oow"]}

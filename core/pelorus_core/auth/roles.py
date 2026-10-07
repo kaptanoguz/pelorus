@@ -9,7 +9,7 @@ would refuse.
 ``ROLE_SIGNING_POLICY`` follows who the regulations say signs each entry:
 
 - Deck log: the officer of the watch; the master.
-- Engine log: the engineer of the watch; the chief engineer.
+- Engine log: the engineer of the watch; the chief engineer; the master.
 - Oil Record Book Part I (MARPOL Annex I reg. 17.4): the officer in charge
   of the machinery space operation. The master signs each completed page
   and may sign an entry.
@@ -49,7 +49,7 @@ _ENGINE = frozenset({Role.DUTY_ENGINEER, Role.CHIEF_ENGINEER})
 
 ROLE_SIGNING_POLICY: Mapping[Book, frozenset[Role]] = {
     Book.DECK: _DECK,
-    Book.ENGINE: _ENGINE,
+    Book.ENGINE: _ENGINE | {Role.MASTER},
     Book.ORB_PART_I: _ENGINE | {Role.MASTER},
     Book.ORB_PART_II: _DECK,
     Book.GARBAGE: _DECK | _ENGINE,

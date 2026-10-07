@@ -26,7 +26,7 @@ _ENGINEERS = frozenset({Rank.CHIEF_ENGINEER, Rank.SECOND_ENGINEER, Rank.THIRD_EN
 # is a page-level act and belongs to the audit/PDF phase.
 DEFAULT_SIGNING_POLICY: Mapping[Book, frozenset[Rank]] = {
     Book.DECK: _DECK_OFFICERS,
-    Book.ENGINE: _ENGINEERS,
+    Book.ENGINE: _ENGINEERS | {Rank.MASTER},
     Book.ORB_PART_I: _ENGINEERS | {Rank.MASTER},
     Book.ORB_PART_II: _DECK_OFFICERS,
     Book.GARBAGE: _DECK_OFFICERS | _ENGINEERS,
