@@ -4,6 +4,8 @@ It mounts the ship-side routers and nothing else:
 
 - ``auth.api``: crew accounts and ``POST /v1/entries/{id}/sign`` (PIN, role)
 - ``entries_api``: the approval queue, approve and dismiss
+- ``countersign``: the master's page countersignature (PIN, master only)
+  under ``/v1/logbooks``
 - ``quick_events``: the bridge quick-event buttons and ``POST /v1/entries``,
   which opens a pending draft with the navigation snapshot
 - ``bridge.api``: the engine-deck bridge under ``/engine-deck``, behind the
@@ -55,6 +57,8 @@ from .auth.crew import CrewDirectory
 from .auth.service import AuthService
 from .auth.signing import SigningService
 from .bridge.listener import EngineDeckBridge
+from .countersign import CountersignService
+from .countersign import create_router as countersign_router
 from .entries_api import create_router as entries_router
 from .logbook import Logbook
 from .models import NmeaSnapshot
@@ -143,6 +147,7 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
 
     app.include_router(auth_router(services.auth, services.signing))
     app.include_router(entries_router(services.logbook, services.directory))
+    app.include_router(countersign_router(CountersignService(services.logbook, services.auth)))
     app.include_router(
         quick_events_router(services.logbook, services.directory, services.quick_events, services.snapshot_provider)
     )

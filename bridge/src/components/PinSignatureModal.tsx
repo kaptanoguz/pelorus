@@ -1,9 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccountLocked, PinRejected, ShipServerUnreachable, SignRefused, StaleRevision } from "../api/client";
-import { bridgeApi, pendingKey, useCrew, useSignEntry, useSigningPolicy } from "../api/queries";
-import type { CrewMember, LogEntry, QueuedEntry, Rank, SignerRole } from "../api/types";
-import { formatClock } from "../lib/format";
+import { bridgeApi, pagesKey, pendingKey, useCountersignPage, useCrew, useSignEntry, useSigningPolicy } from "../api/queries";
+import type { Book, CrewMember, LogEntry, LogbookPage, QueuedEntry, Rank, SignerRole } from "../api/types";
+import { formatClock, formatLogDate, formatZoneDescription } from "../lib/format";
 import { XIcon } from "./icons";
 import { ModalFrame, buttonPrimary, buttonSecondary } from "./ui";
 
@@ -32,25 +32,47 @@ const ROLE_LABEL: Record<SignerRole, string> = {
   duty_engineer: "Duty Engineer",
 };
 
-interface Props {
+export const BOOK_LABEL: Record<Book, string> = {
+  deck: "Deck log",
+  engine: "Engine log",
+  orb_part_i: "Oil Record Book Part I",
+  orb_part_ii: "Oil Record Book Part II",
+  garbage: "Garbage Record Book",
+  ballast_water: "Ballast Water Record Book",
+  annex_vi: "Annex VI records",
+  cargo_record: "Cargo Record Book",
+};
+
+interface EntryTarget {
   entryId: string;
   /** The revision the officer is reading. If the entry has moved on, the ship server signs nothing (409). */
   currentRevision: number;
   /** For the dialog header: title, book, code, time. */
   entry: LogEntry;
-  /** Preselected signer, normally the officer on watch. */
-  defaultSignerId?: string | null;
-  onClose: () => void;
   onSigned?: (signed: QueuedEntry) => void;
 }
 
+interface PageTarget {
+  /** Countersign mode: the page as the master read it. Only the master role is offered. */
+  page: LogbookPage;
+  onCountersigned?: (page: LogbookPage) => void;
+}
+
+type Props = (EntryTarget | PageTarget) & {
+  /** Preselected signer, normally the officer on watch. */
+  defaultSignerId?: string | null;
+  onClose: () => void;
+};
+
 type Problem = { tone: "caution" | "alarm"; text: string; reload?: boolean };
 
-function problem(e: unknown, signer: CrewMember | undefined, now: Date): Problem {
+function problem(e: unknown, signer: CrewMember | undefined, now: Date, isPage: boolean): Problem {
+  const what = isPage ? "page" : "entry";
+  const done = isPage ? "countersigned" : "signed";
   if (e instanceof StaleRevision) {
     return {
       tone: "caution",
-      text: "This entry changed after you opened it. Nothing was signed. Reload it and read it again.",
+      text: `This ${what} changed after you opened it. Nothing was ${done}. Reload it and read it again.`,
       reload: true,
     };
   }
@@ -70,9 +92,9 @@ function problem(e: unknown, signer: CrewMember | undefined, now: Date): Problem
   }
   if (e instanceof SignRefused) return { tone: "alarm", text: e.message };
   if (e instanceof ShipServerUnreachable) {
-    return { tone: "alarm", text: "Ship server unreachable. The entry is not signed; try again when the link is back." };
+    return { tone: "alarm", text: `Ship server unreachable. The ${what} is not ${done}; try again when the link is back.` };
   }
-  return { tone: "alarm", text: "Signing failed. The entry is not signed." };
+  return { tone: "alarm", text: `${isPage ? "Countersigning" : "Signing"} failed. The ${what} is not ${done}.` };
 }
 
 /**
@@ -81,26 +103,40 @@ function problem(e: unknown, signer: CrewMember | undefined, now: Date): Problem
  * server checks the PIN and the role and writes the signature; nothing is
  * checked in the browser and nothing is queued offline. A signed revision is
  * locked; a later change is a correction with a new signature.
+ *
+ * With `page` it is the master's countersignature of a book page: only crew
+ * holding the master role are offered, and the ship server writes a
+ * PageCountersigned event over the signatures on the page.
  */
-export function PinSignatureModal({ entryId, currentRevision, entry, defaultSignerId, onClose, onSigned }: Props) {
+export function PinSignatureModal(props: Props) {
+  const { defaultSignerId, onClose } = props;
+  const page = "page" in props ? props.page : null;
+  const book = page ? page.book_type : (props as EntryTarget).entry.book;
   const crew = useCrew();
   const policy = useSigningPolicy();
   const sign = useSignEntry();
+  const countersign = useCountersignPage();
   const client = useQueryClient();
   const [signerId, setSignerId] = useState<string | null>(defaultSignerId ?? null);
   const [pin, setPin] = useState("");
   const [error, setError] = useState<Problem | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const busy = sign.isPending;
+  const busy = sign.isPending || countersign.isPending;
 
   const signers = useMemo(() => {
-    const allowed = new Set(policy.data?.book_roles[entry.book] ?? []);
+    const allowed = new Set<SignerRole>(page ? ["master"] : (policy.data?.book_roles[book] ?? []));
     return (crew.data ?? []).filter((m) => m.active && m.roles.some((r) => allowed.has(r)));
-  }, [crew.data, policy.data, entry.book]);
+  }, [crew.data, policy.data, book, page]);
   const signer = signers.find((m) => m.user_id === signerId);
   const valid = !!signer && pin.length >= PIN_MIN && pin.length <= PIN_MAX;
 
   useEffect(() => input.current?.focus(), []);
+
+  // Normally one master on board: preselect them.
+  useEffect(() => {
+    const only = signers.length === 1 ? signers[0] : undefined;
+    if (page && !signerId && only) setSignerId(only.user_id);
+  }, [page, signerId, signers]);
 
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => ev.key === "Escape" && !busy && onClose();
@@ -118,18 +154,31 @@ export function PinSignatureModal({ entryId, currentRevision, entry, defaultSign
     if (!valid || busy || !signer) return;
     setError(null);
     try {
-      const signed = await sign.mutateAsync({ entry_id: entryId, revision: currentRevision, signer_id: signer.user_id, pin });
-      onSigned?.(signed);
+      if (page) {
+        const after = await countersign.mutateAsync({
+          book_type: page.book_type,
+          date: page.date,
+          utc_offset_min: page.utc_offset_min,
+          master_id: signer.user_id,
+          pin,
+          entries: page.entries.map((e) => ({ entry_id: e.entry_id, revision: e.revision })),
+        });
+        (props as PageTarget).onCountersigned?.(after);
+      } else {
+        const { entryId, currentRevision, onSigned } = props as EntryTarget;
+        const signed = await sign.mutateAsync({ entry_id: entryId, revision: currentRevision, signer_id: signer.user_id, pin });
+        onSigned?.(signed);
+      }
       onClose();
     } catch (err) {
-      setError(problem(err, signer, new Date()));
+      setError(problem(err, signer, new Date(), !!page));
       setPin("");
       input.current?.focus();
     }
   };
 
   const reload = () => {
-    void client.invalidateQueries({ queryKey: pendingKey });
+    void client.invalidateQueries({ queryKey: page ? pagesKey : pendingKey });
     onClose();
   };
 
@@ -141,12 +190,19 @@ export function PinSignatureModal({ entryId, currentRevision, entry, defaultSign
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h2 id="sign-title" className="text-sm font-semibold uppercase tracking-[0.06em] text-accent">
-            Sign entry
+            {page ? "Countersign page" : "Sign entry"}
           </h2>
-          <p className="text-lg font-semibold text-ink">{entry.title}</p>
-          <p className="font-mono text-sm text-muted">
-            {formatClock(new Date(entry.occurred_at))}Z · {entry.book} · {entry.entry_code} · rev {currentRevision}
-          </p>
+          {page ? (
+            <>
+              <p className="text-lg font-semibold text-ink">{BOOK_LABEL[page.book_type]}</p>
+              <p className="font-mono text-sm text-muted">
+                {formatLogDate(page.date)} · {formatZoneDescription(page.utc_offset_min)} · {page.entries.length}{" "}
+                signed {page.entries.length === 1 ? "entry" : "entries"}
+              </p>
+            </>
+          ) : (
+            <EntryHeading {...(props as EntryTarget)} />
+          )}
         </div>
         <button
           type="button"
@@ -160,15 +216,20 @@ export function PinSignatureModal({ entryId, currentRevision, entry, defaultSign
       </div>
 
       <fieldset className="flex flex-col gap-2" disabled={busy}>
-        <legend className="mb-2 text-xs font-medium uppercase tracking-[0.06em] text-muted">Signing officer</legend>
+        <legend className="mb-2 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+          {page ? "Master" : "Signing officer"}
+        </legend>
         {crew.isPending || policy.isPending ? (
           <p className="text-sm text-muted">Loading crew…</p>
         ) : crew.isError || policy.isError ? (
           <p role="alert" className="text-sm font-medium text-alarm">
-            Crew list unavailable from the ship server. The entry cannot be signed now.
+            Crew list unavailable from the ship server. The {page ? "page cannot be countersigned" : "entry cannot be signed"}{" "}
+            now.
           </p>
         ) : signers.length === 0 ? (
-          <p className="text-sm text-muted">No crew member enrolled on board may sign the {entry.book} book.</p>
+          <p className="text-sm text-muted">
+            {page ? "No master is enrolled on board." : `No crew member enrolled on board may sign the ${book} book.`}
+          </p>
         ) : (
           <div className="flex flex-col gap-2">
             {signers.map((m) => (
@@ -196,15 +257,16 @@ export function PinSignatureModal({ entryId, currentRevision, entry, defaultSign
           </div>
         )}
         <span className="text-xs leading-relaxed text-muted">
-          Signing locks revision {currentRevision}. A later change is a correction with its own signature; the signed values
-          stay readable.
+          {page
+            ? "Countersigning records your review of every signed entry on this page. A later correction is not blocked; the page then shows your countersignature as out of date until you countersign again."
+            : `Signing locks revision ${(props as EntryTarget).currentRevision}. A later change is a correction with its own signature; the signed values stay readable.`}
         </span>
       </fieldset>
 
       {bridgeApi.isDemo && (
         <p className="rounded-xl bg-caution/10 px-4 py-3 text-xs leading-relaxed text-caution">
-          Demo data: this screen is not connected to the ship server, so nothing can be signed. A PIN is only ever checked
-          by the ship server.
+          Demo data: this screen is not connected to the ship server, so nothing can be {page ? "countersigned" : "signed"}. A
+          PIN is only ever checked by the ship server.
         </p>
       )}
 
@@ -245,7 +307,7 @@ export function PinSignatureModal({ entryId, currentRevision, entry, defaultSign
             <span>{error.text}</span>
             {error.reload && (
               <button type="button" onClick={reload} className={`${buttonSecondary} self-start`}>
-                Reload entry
+                Reload {page ? "page" : "entry"}
               </button>
             )}
           </div>
@@ -288,10 +350,21 @@ export function PinSignatureModal({ entryId, currentRevision, entry, defaultSign
             Cancel
           </button>
           <button type="submit" disabled={!valid || busy} className={buttonPrimary}>
-            {busy ? "Signing…" : "Sign"}
+            {page ? (busy ? "Countersigning…" : "Countersign") : busy ? "Signing…" : "Sign"}
           </button>
         </div>
       </form>
     </ModalFrame>
+  );
+}
+
+function EntryHeading({ entry, currentRevision }: EntryTarget) {
+  return (
+    <>
+      <p className="text-lg font-semibold text-ink">{entry.title}</p>
+      <p className="font-mono text-sm text-muted">
+        {formatClock(new Date(entry.occurred_at))}Z · {entry.book} · {entry.entry_code} · rev {currentRevision}
+      </p>
+    </>
   );
 }

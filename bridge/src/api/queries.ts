@@ -3,11 +3,11 @@ import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/re
 import type { BridgeApi } from "./client";
 import { httpEntriesApi } from "./http";
 import { mockBridgeApi } from "./mock";
-import type { QueuedEntry, QuickEntryRequest, SignRequest } from "./types";
+import type { Book, CountersignRequest, QueuedEntry, QuickEntryRequest, SignRequest } from "./types";
 
 /**
  * With VITE_SHIP_API_URL set, the entry queue, approve, dismiss, sign, the
- * crew list and the quick events go to the ship server; the rest stays on the
+ * crew list, the quick events and the page countersignature go to the ship server; the rest stays on the
  * demo layer until the ship server has routes for it.
  */
 export function makeBridgeApi(shipApiUrl: string | undefined): BridgeApi {
@@ -50,6 +50,9 @@ export function makePersister(storage: Storage | undefined = globalThis.localSto
 
 export const pendingKey = ["entries", "pending"] as const;
 
+/** All book pages; signing an entry or countersigning invalidates them. */
+export const pagesKey = ["logbook-page"] as const;
+
 export const CACHE_MAX_AGE_MS = 24 * 60 * 60_000;
 export const CACHE_BUSTER = "bridge-v1";
 
@@ -86,7 +89,26 @@ export function useSignEntry() {
     mutationFn: (req: SignRequest) => bridgeApi.signEntry(req),
     retry: false,
     networkMode: "always",
-    onSuccess: () => client.invalidateQueries({ queryKey: pendingKey }),
+    onSuccess: () =>
+      Promise.all([client.invalidateQueries({ queryKey: pendingKey }), client.invalidateQueries({ queryKey: pagesKey })]),
+  });
+}
+
+export const useLogbookPage = (book: Book, date: string, utcOffsetMin: number) =>
+  useQuery({
+    queryKey: [...pagesKey, book, date, utcOffsetMin],
+    queryFn: () => bridgeApi.getLogbookPage(book, date, utcOffsetMin),
+    refetchInterval: 15_000,
+  });
+
+/** The master's countersignature. Like signing, never queued offline. */
+export function useCountersignPage() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (req: CountersignRequest) => bridgeApi.countersignPage(req),
+    retry: false,
+    networkMode: "always",
+    onSuccess: () => client.invalidateQueries({ queryKey: pagesKey }),
   });
 }
 

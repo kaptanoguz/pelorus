@@ -324,6 +324,34 @@
       "title": "CorrectionEvent",
       "type": "object"
     },
+    "CountersignedEntry": {
+      "additionalProperties": false,
+      "description": "One signed entry on the page, at the revision and signature the master saw.",
+      "properties": {
+        "entry_id": {
+          "format": "uuid",
+          "title": "Entry Id",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "sign_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sign Hash",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entry_id",
+        "revision",
+        "sign_hash"
+      ],
+      "title": "CountersignedEntry",
+      "type": "object"
+    },
     "FieldValue": {
       "additionalProperties": false,
       "properties": {
@@ -928,6 +956,101 @@
       "title": "OriginRef",
       "type": "object"
     },
+    "PageCountersigned": {
+      "additionalProperties": false,
+      "description": "The master's countersignature of one book's page: every entry of that\nbook dated on ``date`` in ship's time (``utc_offset_min``).\n\nThe master's PIN is verified on board before this is written. ``sign_hash``\ncovers the page scope, the master, the time and the ``sign_hash`` of every\nentry signature on the page (``hashing.countersign_hash``), so a later\ncorrection on the page shows as a countersignature that no longer matches.\nA countersignature after such a correction chains to the earlier one\nthrough ``prev_sign_hash``.",
+      "properties": {
+        "event_type": {
+          "const": "PageCountersigned",
+          "default": "PageCountersigned",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "book_type": {
+          "$ref": "#/$defs/Book"
+        },
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "utc_offset_min": {
+          "default": 0,
+          "maximum": 840,
+          "minimum": -840,
+          "title": "Utc Offset Min",
+          "type": "integer"
+        },
+        "master_id": {
+          "minLength": 1,
+          "title": "Master Id",
+          "type": "string"
+        },
+        "master_name": {
+          "minLength": 1,
+          "title": "Master Name",
+          "type": "string"
+        },
+        "master_rank": {
+          "$ref": "#/$defs/Rank"
+        },
+        "signer_role": {
+          "const": "master",
+          "default": "master",
+          "title": "Signer Role",
+          "type": "string"
+        },
+        "signed_at": {
+          "format": "date-time",
+          "title": "Signed At",
+          "type": "string"
+        },
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/CountersignedEntry"
+          },
+          "minItems": 1,
+          "title": "Entries",
+          "type": "array"
+        },
+        "prev_sign_hash": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prev Sign Hash"
+        },
+        "sign_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sign Hash",
+          "type": "string"
+        },
+        "method": {
+          "const": "pin+sha256-chain",
+          "default": "pin+sha256-chain",
+          "title": "Method",
+          "type": "string"
+        }
+      },
+      "required": [
+        "book_type",
+        "date",
+        "master_id",
+        "master_name",
+        "master_rank",
+        "signed_at",
+        "entries",
+        "sign_hash"
+      ],
+      "title": "PageCountersigned",
+      "type": "object"
+    },
     "Rank": {
       "enum": [
         "master",
@@ -1126,7 +1249,8 @@
           "LogCorrectionRequested": "#/$defs/LogCorrectionRequested",
           "LogCreated": "#/$defs/LogCreated",
           "LogDismissed": "#/$defs/LogDismissed",
-          "LogSigned": "#/$defs/LogSigned"
+          "LogSigned": "#/$defs/LogSigned",
+          "PageCountersigned": "#/$defs/PageCountersigned"
         },
         "propertyName": "event_type"
       },
@@ -1160,6 +1284,9 @@
         },
         {
           "$ref": "#/$defs/ChecklistAbandoned"
+        },
+        {
+          "$ref": "#/$defs/PageCountersigned"
         }
       ],
       "title": "Payload"

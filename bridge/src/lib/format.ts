@@ -61,3 +61,16 @@ export const NAV_STATUS_LABEL = {
   invalid_checksum: "BAD CHECKSUM",
   unavailable: "UNAVAILABLE",
 } as const;
+
+const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+
+/** Record book date: "2026-10-07" -> "07-OCT-2026". */
+export function formatLogDate(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-");
+  return `${d}-${MONTHS[Number(m) - 1]}-${y}`;
+}
+
+/** Ship's date (YYYY-MM-DD) at `date`, `offsetMin` east of UTC, shifted by `days`. */
+export function shipDate(date: Date, offsetMin: number, days = 0): string {
+  return new Date(date.getTime() + offsetMin * 60_000 + days * 86_400_000).toISOString().slice(0, 10);
+}

@@ -92,4 +92,33 @@ describe("makeBridgeApi", () => {
     expect(api.getSuggestedEvents).not.toBe(mockBridgeApi.getSuggestedEvents);
     expect(api.getStatus).toBe(mockBridgeApi.getStatus);
   });
+
+  it("reads a page and posts the master's countersignature", async () => {
+    const fetcher = reply(200, { countersigned: true });
+    const api = httpEntriesApi("http://ship", fetcher);
+    await api.getLogbookPage("deck", "2026-10-07", 180);
+    const body = {
+      book_type: "deck" as const,
+      date: "2026-10-07",
+      utc_offset_min: 180,
+      master_id: "MASTER-DEMIR",
+      pin: "4071",
+      entries: [{ entry_id: "e1", revision: 2 }],
+    };
+    await api.countersignPage(body);
+    expect(fetcher.mock.calls.map(([u, i]) => [u, i.method, i.body && JSON.parse(i.body)])).toEqual([
+      ["http://ship/v1/logbooks/deck/pages/2026-10-07?tz=180", "GET", undefined],
+      ["http://ship/v1/logbooks/countersign", "POST", body],
+    ]);
+  });
+
+  it("409 stale_page is StaleRevision; unsigned entries are a refusal with the server's message", async () => {
+    const stale = httpEntriesApi("http://ship", reply(409, { detail: { error: "stale_page", message: "page changed" } }));
+    await expect(stale.getLogbookPage("deck", "2026-10-07", 0)).rejects.toBeInstanceOf(StaleRevision);
+    const unsigned = httpEntriesApi(
+      "http://ship",
+      reply(409, { detail: { error: "unsigned_entries", message: "2 entries on this page are not signed yet", entries: ["a", "b"] } }),
+    );
+    await expect(unsigned.getLogbookPage("deck", "2026-10-07", 0)).rejects.toEqual(new SignRefused("2 entries on this page are not signed yet"));
+  });
 });

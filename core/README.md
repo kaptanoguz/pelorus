@@ -278,6 +278,17 @@ PELORUS_VESSEL_IMO=9000001 PELORUS_STATION_TOKEN=<16+ chars> \
   Pelorus's own deck log codes, not IMO codes; `PELORUS_QUICK_EVENTS` points
   to a JSON file that replaces the table. Bunker operation and safety drill
   are listed but disabled.
+- `GET /v1/logbooks/{book}/pages/{date}?tz=` and `POST /v1/logbooks/countersign`
+  (`{book_type, date, utc_offset_min, master_id, pin, entries: [{entry_id,
+  revision}]}`): the master's page countersignature (`countersign.py`). A page
+  is one book's entries on one day in ship's time. Master role only, PIN
+  checked by `AuthService.verify` (same lockout). Every entry on the page must
+  be signed (409 `unsigned_entries` with the ids); `entries` is what the
+  master saw (409 `stale_page` if the page moved on); a page countersigned as
+  it stands is not countersigned again (409 `already_countersigned`). Written
+  as a `PageCountersigned` event on the page's own stream, so it syncs like
+  any other event. A correction afterwards is not blocked: the page shows
+  `stale` until the master countersigns again, chained by `prev_sign_hash`.
 - `PELORUS_NMEA` (`udp:10110`, `tcp:HOST:PORT`, `signalk:HOST:PORT`,
   `serial:/dev/ttyUSB0:4800`) starts the NMEA listener for those snapshots;
   unset, drafts record the snapshot as `unavailable`.
@@ -364,8 +375,8 @@ open("orb-part-i.pdf", "wb").write(report.pdf)
 ## Not yet built
 
 - Per-officer key signatures (`Signature.method`/`key_id` reserved).
-- The master's page countersignature as an electronic event (the PDF prints
-  the master's signature line for now).
+- The master's page countersignature on the PDF (the event exists; the PDF
+  still prints the master's signature line blank).
 - A PDF layout for Annex VI entries.
 - Printed-book check of the ORB Part II items (only code J checked against
   MEPC.187(59)), the BWRB item labels and order, and the Cargo Record Book

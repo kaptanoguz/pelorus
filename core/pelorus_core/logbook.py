@@ -22,8 +22,8 @@ _DECK_OFFICERS = frozenset({Rank.MASTER, Rank.CHIEF_OFFICER, Rank.SECOND_OFFICER
 _ENGINEERS = frozenset({Rank.CHIEF_ENGINEER, Rank.SECOND_ENGINEER, Rank.THIRD_ENGINEER, Rank.FOURTH_ENGINEER})
 
 # Who may sign an entry in each book. Company SMS can tighten this per vessel.
-# The master's countersignature of each completed page (ORB, Garbage, BWRB)
-# is a page-level act and belongs to the audit/PDF phase.
+# The master's countersignature of a completed page is a page-level event of
+# its own (see ``countersign.py``), not an entry signature.
 DEFAULT_SIGNING_POLICY: Mapping[Book, frozenset[Rank]] = {
     Book.DECK: _DECK_OFFICERS,
     Book.ENGINE: _ENGINEERS | {Rank.MASTER},
