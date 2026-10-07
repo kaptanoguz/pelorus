@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { formatAge, formatClock, formatHeading, formatLat, formatLon, formatZoneDescription } from "./format";
+import {
+  formatAge,
+  formatClock,
+  formatHeading,
+  formatLat,
+  formatLogDate,
+  formatLon,
+  formatZoneDescription,
+  shipDate,
+} from "./format";
 
 describe("bridge notation", () => {
   it("formats positions in degrees and decimal minutes", () => {
@@ -33,5 +42,20 @@ describe("bridge notation", () => {
     expect(formatAge("2026-10-07T11:59:20Z", now)).toBe("40 s");
     expect(formatAge("2026-10-07T11:48:00Z", now)).toBe("12 min");
     expect(formatAge("2026-10-07T09:00:00Z", now)).toBe("3 h");
+  });
+});
+
+describe("record book dates", () => {
+  it("prints DD-MMM-YYYY in capitals", () => {
+    expect(formatLogDate("2026-10-07")).toBe("07-OCT-2026");
+    expect(formatLogDate("2027-01-31")).toBe("31-JAN-2027");
+  });
+
+  it("takes the ship's date, not the PC's", () => {
+    const t = new Date("2026-10-07T22:30:00Z");
+    expect(shipDate(t, 0)).toBe("2026-10-07");
+    expect(shipDate(t, 180)).toBe("2026-10-08");
+    expect(shipDate(t, 180, -1)).toBe("2026-10-07");
+    expect(shipDate(new Date("2026-10-07T02:00:00Z"), -300)).toBe("2026-10-06");
   });
 });

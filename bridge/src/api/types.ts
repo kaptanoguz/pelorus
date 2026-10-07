@@ -150,6 +150,65 @@ export interface SignRequest {
   role?: SignerRole;
 }
 
+/** core: countersign.PageEntry. One entry on a book page, at its current revision. */
+export interface PageEntry {
+  entry_id: string;
+  revision: number;
+  status: EntryStatus;
+  entry_code: string;
+  title: string;
+  occurred_at: string;
+  /** The officer's signature on this revision; null while unsigned. */
+  sign_hash?: string | null;
+}
+
+/** core: events.PageCountersigned. The master's countersignature of one page, PIN checked on board. */
+export interface PageCountersignature {
+  book_type: Book;
+  /** Ship's date, YYYY-MM-DD. */
+  date: string;
+  utc_offset_min: number;
+  master_id: string;
+  master_name: string;
+  master_rank: Rank;
+  signer_role: "master";
+  signed_at: string;
+  entries: { entry_id: string; revision: number; sign_hash: string }[];
+  prev_sign_hash: string | null;
+  sign_hash: string;
+  method: "pin+sha256-chain";
+}
+
+/**
+ * core: countersign.PageStatus, GET /v1/logbooks/{book}/pages/{date}?tz=.
+ * A page is one book's entries on one day in ship's time. `stale`: the
+ * latest countersignature no longer matches the page (a correction came after it).
+ */
+export interface LogbookPage {
+  book_type: Book;
+  date: string;
+  utc_offset_min: number;
+  entries: PageEntry[];
+  unsigned: string[];
+  countersignatures: PageCountersignature[];
+  countersigned: boolean;
+  stale: boolean;
+  can_countersign: boolean;
+}
+
+/**
+ * POST /v1/logbooks/countersign. `entries` are the entries and revisions the
+ * master saw; if the page has changed since, nothing is written (409 stale_page).
+ */
+export interface CountersignRequest {
+  book_type: Book;
+  date: string;
+  utc_offset_min: number;
+  master_id: string;
+  pin: string;
+  entries: { entry_id: string; revision: number }[];
+}
+
 /** core: checklist.RunStatus / ItemStatus */
 export type RunStatus = "in_progress" | "completed" | "abandoned";
 export type ItemStatus = "open" | "done" | "not_applicable";

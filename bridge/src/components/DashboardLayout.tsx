@@ -14,15 +14,17 @@ interface Props {
   activity: ReactNode;
   /** Operational notes. */
   notes: ReactNode;
+  /** The master's page countersignature. */
+  countersign: ReactNode;
 }
 
 /**
  * Dashboard body: status row, then watch tasks | pending approvals | quick
- * actions, then recent activity | operational notes. Columns from 1280 px,
+ * actions, then recent activity | operational notes | master's countersignature. Columns from 1280 px,
  * stacked below. Each region fails on its own, so a broken card never
  * blanks the bridge screen.
  */
-export function DashboardLayout({ statusBar, tasks, queue, quickEvents, activity, notes }: Props) {
+export function DashboardLayout({ statusBar, tasks, queue, quickEvents, activity, notes, countersign }: Props) {
   return (
     <div className="flex flex-col gap-4 lg:gap-5">
       <Region label="Status">{statusBar}</Region>
@@ -31,9 +33,10 @@ export function DashboardLayout({ statusBar, tasks, queue, quickEvents, activity
         <Region label="Pending approvals">{queue}</Region>
         <Region label="Quick actions">{quickEvents}</Region>
       </div>
-      <div className="grid grid-cols-1 gap-4 lg:gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,0.95fr)]">
         <Region label="Recent activity">{activity}</Region>
         <Region label="Operational notes">{notes}</Region>
+        <Region label="Master's countersignature">{countersign}</Region>
       </div>
     </div>
   );

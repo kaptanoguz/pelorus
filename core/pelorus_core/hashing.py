@@ -5,8 +5,9 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Iterable
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
+from uuid import UUID
 
 from .events import GENESIS_HASH, EventEnvelope
 from .models import LogEntry
@@ -48,6 +49,35 @@ def signature_hash(
     if method != "sha256-chain":
         body["method"] = method
     return sha256_hex(body)
+
+
+def countersign_hash(
+    book_type: str,
+    day: date,
+    utc_offset_min: int,
+    master_id: str,
+    signed_at: datetime,
+    entries: Iterable[tuple[UUID, int, str]],
+    prev_sign_hash: str | None,
+    signer_role: str = "master",
+    method: str = "pin+sha256-chain",
+) -> str:
+    """The master's page countersignature: the page scope and the entry
+    signatures on it, in the order given (``(entry_id, revision, sign_hash)``)."""
+    return sha256_hex(
+        {
+            "kind": "page_countersignature",
+            "book_type": book_type,
+            "date": day.isoformat(),
+            "utc_offset_min": utc_offset_min,
+            "master_id": master_id,
+            "signer_role": signer_role,
+            "signed_at": signed_at.isoformat(),
+            "entries": [[str(i), r, h] for i, r, h in entries],
+            "prev_sign_hash": prev_sign_hash,
+            "method": method,
+        }
+    )
 
 
 class ChainError(Exception):

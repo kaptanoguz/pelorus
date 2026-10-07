@@ -11,12 +11,13 @@ no-op, never a duplicate.
 
 from __future__ import annotations
 
+from datetime import date as Date
 from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import AwareDatetime, Field
 
-from .models import SHA256_HEX, CorrectionEvent, LogEntry, Model, Origin, Signature
+from .models import SHA256_HEX, Book, CorrectionEvent, LogEntry, Model, Origin, Rank, Signature, SignerRole
 
 GENESIS_HASH = "0" * 64
 
@@ -112,11 +113,50 @@ class ChecklistAbandoned(Model):
     reason: str = Field(min_length=3)
 
 
+# --- Page countersignature stream (stream_id = countersign.page_stream_id) ---
+
+
+class CountersignedEntry(Model):
+    """One signed entry on the page, at the revision and signature the master saw."""
+
+    entry_id: UUID
+    revision: int = Field(ge=1)
+    sign_hash: str = Field(pattern=SHA256_HEX)
+
+
+class PageCountersigned(Model):
+    """The master's countersignature of one book's page: every entry of that
+    book dated on ``date`` in ship's time (``utc_offset_min``).
+
+    The master's PIN is verified on board before this is written. ``sign_hash``
+    covers the page scope, the master, the time and the ``sign_hash`` of every
+    entry signature on the page (``hashing.countersign_hash``), so a later
+    correction on the page shows as a countersignature that no longer matches.
+    A countersignature after such a correction chains to the earlier one
+    through ``prev_sign_hash``.
+    """
+
+    event_type: Literal["PageCountersigned"] = "PageCountersigned"
+    book_type: Book
+    date: Date
+    utc_offset_min: int = Field(default=0, ge=-14 * 60, le=14 * 60)
+    master_id: str = Field(min_length=1)
+    master_name: str = Field(min_length=1)
+    master_rank: Rank
+    signer_role: Literal[SignerRole.MASTER] = SignerRole.MASTER
+    signed_at: AwareDatetime
+    entries: tuple[CountersignedEntry, ...] = Field(min_length=1)
+    prev_sign_hash: str | None = Field(default=None, pattern=SHA256_HEX)
+    sign_hash: str = Field(pattern=SHA256_HEX)
+    method: Literal["pin+sha256-chain"] = "pin+sha256-chain"
+
+
 LogEvent = LogCreated | LogApproved | LogDismissed | LogCorrectionRequested | LogSigned
 ChecklistEvent = (
     ChecklistStarted | ChecklistItemCompleted | ChecklistItemNotApplicable | ChecklistCompleted | ChecklistAbandoned
 )
-Payload = Annotated[LogEvent | ChecklistEvent, Field(discriminator="event_type")]
+PageEvent = PageCountersigned
+Payload = Annotated[LogEvent | ChecklistEvent | PageEvent, Field(discriminator="event_type")]
 
 
 class NewEvent(Model):

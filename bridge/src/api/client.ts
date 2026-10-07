@@ -2,7 +2,10 @@ import type {
   ActivityItem,
   AssignedChecklist,
   BridgeStatus,
+  Book,
+  CountersignRequest,
   CrewMember,
+  LogbookPage,
   OperationalNote,
   QueuedEntry,
   QuickEntryRequest,
@@ -40,9 +43,13 @@ export interface BridgeApi {
   /** Crew enrolled on board. Names, ranks and roles only. */
   getCrew(): Promise<CrewMember[]>;
   getSigningPolicy(): Promise<SigningPolicy>;
+  /** One book's page for a ship's date (YYYY-MM-DD) in the given zone: its entries and the master's countersignatures. */
+  getLogbookPage(book: Book, date: string, utcOffsetMin: number): Promise<LogbookPage>;
+  /** The master's countersignature of a page (core PageCountersigned). Master's PIN; every entry must be signed. */
+  countersignPage(req: CountersignRequest): Promise<LogbookPage>;
 }
 
-/** 409 stale_revision: the entry changed after the officer opened it. Nothing was written. */
+/** 409 stale_revision / stale_page: the entry or page changed after it was opened. Nothing was written. */
 export class StaleRevision extends Error {
   constructor(message = "The entry changed since it was opened") {
     super(message);

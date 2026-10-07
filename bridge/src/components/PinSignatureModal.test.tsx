@@ -3,9 +3,9 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AccountLocked, PinRejected, ShipServerUnreachable, StaleRevision } from "../api/client";
-import { DEMO_CREW, DEMO_OFFICER, DEMO_SIGN_REFUSED, resetMockQueue, setMockFaults } from "../api/mock";
+import { DEMO_COUNTERSIGN_REFUSED, DEMO_CREW, DEMO_OFFICER, DEMO_SIGN_REFUSED, resetMockQueue, setMockFaults } from "../api/mock";
 import { bridgeApi, makeQueryClient } from "../api/queries";
-import type { LogEntry, QueuedEntry } from "../api/types";
+import type { LogEntry, LogbookPage, QueuedEntry } from "../api/types";
 import { useWatchStore } from "../state/watchStore";
 import { PendingQueuePanel } from "./panels";
 import { PinSignatureModal } from "./PinSignatureModal";
@@ -220,5 +220,74 @@ describe("approve, sign and dismiss in the pending queue", () => {
     fireEvent.click(submit);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(screen.queryByText("Hourly position")).toBeNull());
+  });
+});
+
+describe("PinSignatureModal in countersign mode", () => {
+  const page: LogbookPage = {
+    book_type: "deck",
+    date: "2026-10-07",
+    utc_offset_min: 180,
+    entries: [
+      { entry_id: "e1", revision: 2, status: "signed", entry_code: "HOURLY_POSITION", title: "Hourly position", occurred_at: "2026-10-07T08:00:00Z", sign_hash: "a".repeat(64) },
+    ],
+    unsigned: [],
+    countersignatures: [],
+    countersigned: false,
+    stale: false,
+    can_countersign: true,
+  };
+
+  function renderPage(onCountersigned = vi.fn()) {
+    const onClose = vi.fn();
+    withClient(<PinSignatureModal page={page} onClose={onClose} onCountersigned={onCountersigned} />);
+    return { onClose, onCountersigned };
+  }
+
+  it("offers only the master, preselected, and shows the page date as DD-MMM-YYYY", async () => {
+    renderPage();
+    const radios = await screen.findAllByRole("radio");
+    expect(radios.map((r) => (r as HTMLInputElement).value)).toEqual(["demo-master"]);
+    await waitFor(() => expect(radios[0]).toHaveProperty("checked", true));
+    expect(screen.getByText(/07-OCT-2026 · ZD −3 · 1 signed entry/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Countersign page" })).toBeTruthy();
+  });
+
+  it("sends the page scope, the entries read, the master and the PIN", async () => {
+    const after = { ...page, countersigned: true, can_countersign: false };
+    const spy = vi.spyOn(bridgeApi, "countersignPage").mockResolvedValue(after);
+    const { onClose, onCountersigned } = renderPage();
+    await waitFor(() => expect(screen.getByRole("radio", { name: /Master \(demo\)/ })).toHaveProperty("checked", true));
+    typePin("4071");
+    fireEvent.click(screen.getByRole("button", { name: "Countersign" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(spy).toHaveBeenCalledWith({
+      book_type: "deck",
+      date: "2026-10-07",
+      utc_offset_min: 180,
+      master_id: "demo-master",
+      pin: "4071",
+      entries: [{ entry_id: "e1", revision: 2 }],
+    });
+    expect(onCountersigned).toHaveBeenCalledWith(after);
+  });
+
+  it("409: says the page changed and nothing was countersigned", async () => {
+    vi.spyOn(bridgeApi, "countersignPage").mockRejectedValue(new StaleRevision());
+    renderPage();
+    await waitFor(() => expect(screen.getByRole("radio", { name: /Master \(demo\)/ })).toHaveProperty("checked", true));
+    typePin("4071");
+    fireEvent.click(screen.getByRole("button", { name: "Countersign" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("This page changed after you opened it. Nothing was countersigned.");
+    expect(within(alert).getByRole("button", { name: "Reload page" })).toBeTruthy();
+  });
+
+  it("is refused on demo data", async () => {
+    renderPage();
+    await waitFor(() => expect(screen.getByRole("radio", { name: /Master \(demo\)/ })).toHaveProperty("checked", true));
+    typePin("4071");
+    fireEvent.click(screen.getByRole("button", { name: "Countersign" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(DEMO_COUNTERSIGN_REFUSED);
   });
 });

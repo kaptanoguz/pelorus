@@ -23,6 +23,7 @@ import type {
   BridgeStatus,
   CrewMember,
   FieldValue,
+  LogbookPage,
   NmeaSnapshot,
   Officer,
   OperationalNote,
@@ -81,6 +82,7 @@ const DEMO_POLICY: SigningPolicy = {
 };
 
 export const DEMO_SIGN_REFUSED = "Demo data: signing needs the ship server. Nothing was signed.";
+export const DEMO_COUNTERSIGN_REFUSED = "Demo data: countersigning needs the ship server. Nothing was countersigned.";
 const START = Date.now();
 const START_LAT = 36.512;
 const START_LON = 27.204;
@@ -282,6 +284,42 @@ export const mockBridgeApi: BridgeApi = {
   signEntry: () =>
     respond(() => {
       throw new SignRefused(DEMO_SIGN_REFUSED);
+    }),
+
+  // The demo queue never holds signed entries, so a demo page is never ready.
+  getLogbookPage: (book, date, utcOffsetMin) =>
+    respond((): LogbookPage => {
+      const day = queue().filter(
+        (e) =>
+          e.current.book === book &&
+          e.status !== "dismissed" &&
+          new Date(Date.parse(e.current.occurred_at) + utcOffsetMin * 60_000).toISOString().slice(0, 10) === date,
+      );
+      const unsigned = day.filter((e) => e.status !== "signed").map((e) => e.current.entry_id);
+      return {
+        book_type: book,
+        date,
+        utc_offset_min: utcOffsetMin,
+        entries: day.map((e) => ({
+          entry_id: e.current.entry_id,
+          revision: e.revision,
+          status: e.status,
+          entry_code: e.current.entry_code,
+          title: e.current.title,
+          occurred_at: e.current.occurred_at,
+          sign_hash: null,
+        })),
+        unsigned,
+        countersignatures: [],
+        countersigned: false,
+        stale: false,
+        can_countersign: day.length > 0 && unsigned.length === 0,
+      };
+    }),
+
+  countersignPage: () =>
+    respond(() => {
+      throw new SignRefused(DEMO_COUNTERSIGN_REFUSED);
     }),
 
   getCrew: () => respond(() => DEMO_CREW),

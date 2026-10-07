@@ -1,9 +1,10 @@
 // The ship server routes the bridge UI calls today (core/pelorus_core/main.py):
 // the entry queue, approve, dismiss, sign, the crew list for the signer
-// picker, and the quick event buttons with POST /v1/entries. Errors arrive as {"detail": {"error": kind, "message", ...}}.
+// picker, the quick event buttons with POST /v1/entries, and the master's
+// page countersignature under /v1/logbooks. Errors arrive as {"detail": {"error": kind, "message", ...}}.
 
 import { AccountLocked, PinRejected, ShipServerUnreachable, SignRefused, StaleRevision, type BridgeApi } from "./client";
-import type { CrewMember, QuickEntryRequest, QueuedEntry, SignRequest, SigningPolicy, SuggestedEvent } from "./types";
+import type { Book, CountersignRequest, CrewMember, LogbookPage, QuickEntryRequest, QueuedEntry, SignRequest, SigningPolicy, SuggestedEvent } from "./types";
 
 export type ShipEntriesApi = Pick<
   BridgeApi,
@@ -15,6 +16,8 @@ export type ShipEntriesApi = Pick<
   | "getSigningPolicy"
   | "getSuggestedEvents"
   | "createQuickEntry"
+  | "getLogbookPage"
+  | "countersignPage"
 >;
 
 const TIMEOUT_MS = 10_000;
@@ -32,7 +35,7 @@ function toError(status: number, body: unknown): Error {
   const message = d.message ?? `Ship server answered ${status}`;
   if (status === 401 && d.error === "invalid_pin") return new PinRejected("PIN not accepted", d.attempts_left ?? null);
   if (status === 423) return new AccountLocked(d.locked_until ? new Date(d.locked_until) : null);
-  if (status === 409 && d.error === "stale_revision") return new StaleRevision(message);
+  if (status === 409 && (d.error === "stale_revision" || d.error === "stale_page")) return new StaleRevision(message);
   if (status >= 500) return new ShipServerUnreachable(`Ship server error (${status})`);
   return new SignRefused(message);
 }
@@ -69,5 +72,8 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
     getSigningPolicy: () => call<SigningPolicy>("GET", "/v1/auth/policy"),
     getSuggestedEvents: () => call<SuggestedEvent[]>("GET", "/v1/quick-events"),
     createQuickEntry: (req: QuickEntryRequest) => call<QueuedEntry>("POST", "/v1/entries", req),
+    getLogbookPage: (book: Book, date: string, utcOffsetMin: number) =>
+      call<LogbookPage>("GET", `/v1/logbooks/${encodeURIComponent(book)}/pages/${encodeURIComponent(date)}?tz=${utcOffsetMin}`),
+    countersignPage: (req: CountersignRequest) => call<LogbookPage>("POST", "/v1/logbooks/countersign", req),
   };
 }

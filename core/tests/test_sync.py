@@ -317,3 +317,35 @@ def test_sync_until_done_gives_up(ship_sync, link):
     link.drop_before = set(range(1, 10))
     with pytest.raises(LinkDown):
         sync_until_done(ship_sync, attempts=3, sleep=lambda _: None)
+
+
+def test_master_countersignature_reaches_the_office_mirror(
+    store, logbook, ship_sync, office_client, tmp_path, signed_entry
+):
+    from datetime import date
+
+    from pelorus_core.auth import AuthService, CrewDirectory, PinHasher
+    from pelorus_core.countersign import CountersignService
+    from pelorus_core.events import PageCountersigned
+    from pelorus_core.models import Book
+
+    from .test_auth import MASTER, PINS
+
+    directory = CrewDirectory(str(tmp_path / "crew.sqlite"))
+    auth = AuthService(directory, PinHasher(time_cost=1, memory_cost_kib=8, parallelism=1))
+    auth.enrol(MASTER, PINS[MASTER.user_id], None)
+    service = CountersignService(logbook, auth)
+    page = service.page(Book.DECK, date(2026, 10, 7))
+    seen = [(e.entry_id, e.revision) for e in page.entries]
+    assert service.countersign(
+        Book.DECK, date(2026, 10, 7), 0, MASTER.user_id, PINS[MASTER.user_id], seen
+    ).countersigned
+    directory.close()
+
+    assert ship_sync.run().pushed == 4
+    v = OfficeVessel(tmp_path / "office" / IMO, IMO)
+    mirrored = v.ship_events()
+    assert verify_chain(mirrored) == 4 and mirrored == list(store.read_all())
+    assert isinstance(mirrored[-1].payload, PageCountersigned)
+    v.close()
+    assert ship_sync.run().pushed == 0  # event_id idempotency: nothing sent twice

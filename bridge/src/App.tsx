@@ -1,5 +1,6 @@
 import { NAV_STALE_MS, bridgeApi, useBridgeStatus } from "./api/queries";
 import { AppShell } from "./components/AppShell";
+import { CountersignPanel } from "./components/CountersignPanel";
 import { DashboardLayout } from "./components/DashboardLayout";
 import {
   OperationalNotesPanel,
@@ -35,7 +36,7 @@ export function App() {
         <p className="border-b border-line bg-caution/10 px-5 py-1.5 text-xs text-caution">
           {bridgeApi.isDemo
             ? "Demo data. The bridge screen is not connected to the ship server; nothing here comes from a sensor or the log, and nothing can be signed."
-            : "Demo data except pending approvals and quick actions. Status, checklists, activity and notes are not yet read from the ship server."}
+            : "Demo data except pending approvals, quick actions and the countersignature. Status, checklists, activity and notes are not yet read from the ship server."}
         </p>
       }
     >
@@ -46,6 +47,7 @@ export function App() {
         quickEvents={<QuickEventsPanel />}
         activity={<RecentActivityPanel />}
         notes={<OperationalNotesPanel />}
+        countersign={<CountersignPanel />}
       />
     </AppShell>
   );

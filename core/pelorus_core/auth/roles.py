@@ -24,8 +24,8 @@ would refuse.
 - Cargo Record Book (Annex II reg. 15.3): the officer in charge of the cargo
   operation, a deck officer. Master likewise.
 
-The master's countersignature of a completed page is a page-level act and
-belongs to the audit/PDF phase. A company SMS can narrow this table per
+The master's countersignature of a completed page is a page-level event
+(``countersign.py``), master role only. A company SMS can narrow this table per
 vessel by passing its own mapping to ``SigningService``.
 """
 
