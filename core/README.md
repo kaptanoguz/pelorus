@@ -316,6 +316,9 @@ open("orb-part-i.pdf", "wb").write(report.pdf)
 |---|---|
 | Deck Log Book | A4 landscape, one day per page: time, event, course, speed, position, wind, sea/swell, weather, visibility, barometer, air temperature, remarks, signer. IMO prescribes no deck log form; this is the common printed layout. |
 | Oil Record Book Part I | A4 portrait, the MARPOL Annex I App. III form (MEPC.187(59)): date, code letter, item number, record of operations with the officer's signature under each operation. Labels and items come from `marpol/orb.py`. |
+| Oil Record Book Part II, Cargo Record Book, Ballast Water Record Book | The same coded page (`reports/coded.py`): ORB Part II after MARPOL Annex I App. III Part II, the Cargo Record Book after Annex II App. II (MEPC.118(52)), the BWRB in the coded form of MEPC.369(80), codes A to H. Codes, items and labels come from `marpol/`. |
+| Garbage Record Book | A4 portrait after Annex V App. II (MEPC.277(70)): date/time, position or remarks, category, amount into sea / to reception facility / incinerated, signature. Every page is headed by the category list A to K with the sea-discharge distances from `marpol.garbage.SEA_DISCHARGE`. Part I (A to I) and Part II (cargo residues J, K) never share a page. |
+| Engine Log Book | A4 landscape, one day per page like the deck log: time, event, ME rpm, running hours, engine distance, slip, consumption, remaining on board (the `NOON` figures), then every other field (pressures, temperatures, soundings) by its name and unit under "Readings". IMO prescribes no engine log form. |
 
 - **On record only when signed.** Each entry prints at its last signed
   revision. Pending, approved-but-unsigned and dismissed drafts are not
@@ -328,8 +331,10 @@ open("orb-part-i.pdf", "wb").write(report.pdf)
 - **Sources.** Values filled from NMEA, Signal K, a voice note or a checklist
   carry a tag (`[N]`, `[SK]`, `[V]`, `[CL]`); the legend is in the footer.
 - **Signature blocks.** Deck log: officers of the watch per 4-hour watch and
-  the master, at the foot of every page. ORB: officers who signed on the page
-  and the master's signature line, as the form asks for each completed page.
+  the master, at the foot of every page. Engine log: engineers of the watch,
+  then the chief engineer's and master's lines. ORB, Cargo, Garbage and BWRB:
+  officers who signed on the page and the master's signature line, as the
+  forms ask for each completed page.
 - **Page seal.** Every page carries a SHA-256 seal over the request, the chain
   point (event sequence and hash), the draft counts, the page number and
   count, the lines on the page and the previous page's seal. The PDF metadata
@@ -348,6 +353,10 @@ open("orb-part-i.pdf", "wb").write(report.pdf)
   entries, names or positions. HTML for a phone, JSON otherwise; rate
   limited per client and overall (`RateLimiter`, default 20 and 120 a
   minute). Behind a reverse proxy, limit there too.
+- **Download on board.** `GET /v1/reports/{book}.pdf?from=&to=&tz=` on the
+  ship app, behind the station token (it shows record content). Mounted when
+  `PELORUS_VESSEL_NAME` and `PELORUS_VERIFY_URL` are set; `PELORUS_FLAG`,
+  `PELORUS_CALL_SIGN` and `PELORUS_PORT_OF_REGISTRY` go into the header.
 - A broken hash chain is never exported (`ChainError`).
 - Times print in UTC or in ship's time (`utc_offset_min`), which also sets
   the day boundary.
@@ -357,8 +366,10 @@ open("orb-part-i.pdf", "wb").write(report.pdf)
 - Per-officer key signatures (`Signature.method`/`key_id` reserved).
 - The master's page countersignature as an electronic event (the PDF prints
   the master's signature line for now).
-- PDF layouts for ORB Part II, Garbage, Ballast Water, Cargo Record Book and
-  the engine log.
+- A PDF layout for Annex VI entries.
+- Printed-book check of the ORB Part II items (only code J checked against
+  MEPC.187(59)), the BWRB item labels and order, and the Cargo Record Book
+  against MEPC.118(52) and MEPC.315(74).
 
 The design follows the electronic record principles in MEPC.312(74). Type
 approval and flag acceptance are applied for after the ship system is stable.

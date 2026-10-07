@@ -1,7 +1,7 @@
 """Page layout shared by every book: fonts, value formatting, pagination and
 the page frame (header, body, signature block, seal footer with QR).
 
-A book layout (``deck_log.py``, ``orb_part_i.py``) only says how its column
+A book layout (``deck_log.py``, ``coded.py``, ...) only says how its column
 header, one line and the page-end signature block look. Pages are filled
 here by measuring each line, so the page split is decided before anything
 is drawn and the seals can be computed over exactly what each page shows.
@@ -28,6 +28,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Flowable, Paragraph, Table, TableStyle
 
+from ..bridge.rules import Tank, TankKind, TankRegister
 from ..models import Officer, Scalar
 from .model import LineValue, ReportData, ReportLine, SignatureMark, VesselParticulars
 
@@ -97,6 +98,12 @@ def fmt_number(v: float) -> str:
     return f"{v:.3f}".rstrip("0").rstrip(".") if isinstance(v, float) else str(v)
 
 
+def fmt_m3(v: float) -> str:
+    """Volumes keep one decimal at least, as written in the record books: 15.0 m³, 13.75 m³."""
+    s = fmt_number(float(v))
+    return s if "." in s else s + ".0"
+
+
 def fmt_time(iso: str, tz, ref_date=None) -> str:
     """'04:00' when on ``ref_date``, else '07-OCT-2026 04:00'."""
     t = datetime.fromisoformat(iso).astimezone(tz)
@@ -104,8 +111,12 @@ def fmt_time(iso: str, tz, ref_date=None) -> str:
     return hm if ref_date is not None and t.date() == ref_date else f"{fmt_date(t)} {hm}"
 
 
+MONTHS = ("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
+
+
 def fmt_date(t) -> str:
-    return t.strftime("%d-%b-%Y").upper()
+    """dd-MONTH-yyyy in English whatever the PC's locale, e.g. 07-OCT-2026 (MEPC.1/Circ.736/Rev.2)."""
+    return f"{t.day:02d}-{MONTHS[t.month - 1]}-{t.year}"
 
 
 def fmt_scalar(v: Scalar, unit: str | None = None, tz=None, ref_date=None) -> str:
@@ -114,6 +125,8 @@ def fmt_scalar(v: Scalar, unit: str | None = None, tz=None, ref_date=None) -> st
     if isinstance(v, bool):
         return "Yes" if v else "No"
     if isinstance(v, int | float):
+        if unit == "m3":
+            return f"{fmt_m3(v)} m³"
         u = UNITS.get(unit or "", unit or "")
         return fmt_number(v) + ("" if not u else (u if u == "°" else f" {u}"))
     if tz is not None and _looks_iso(v):
@@ -222,6 +235,17 @@ class BookLayout:
     def page_heading(self, lines: Sequence[ReportLine], data: ReportData) -> str:
         return ""
 
+    # Close the unused space between the last entry and the signature block with one line, as on paper.
+    close_blank_space: bool = False
+    # Header names the vessel as the MARPOL forms do: "Name of ship", "Distinctive number or letters".
+    form_particulars: bool = False
+    # Kinds of tank listed on a "Plan view of tanks" front page, when a tank register is given.
+    tank_plan_kinds: tuple[str, ...] = ()
+
+    def ordered(self, lines: Sequence[ReportLine]) -> Sequence[ReportLine]:
+        """Print order. Time order by default; a book with parts (Garbage I and II) groups them."""
+        return lines
+
 
 class LayoutError(Exception):
     pass
@@ -251,7 +275,14 @@ def _header(
 ) -> Flowable:
     r = data.request
     p = particulars
-    vessel = " · ".join(
+    vessel = (
+        f"Name of ship <b>{esc(p.name)}</b> · IMO {p.imo}"
+        + (f" · Flag {esc(p.flag)}" if p.flag else "")
+        + f"<br/>Distinctive number or letters <b>{esc(p.call_sign or '—')}</b>"
+        if layout.form_particulars
+        else None
+    )
+    vessel = vessel or " · ".join(
         x
         for x in (
             f"<b>{esc(p.name)}</b>",
@@ -360,7 +391,7 @@ def paginate(layout: BookLayout, data: ReportData) -> list[list[ReportLine]]:
     current: list[ReportLine] = []
     used = 0.0
     key: object = object()
-    for line in data.lines:
+    for line in layout.ordered(data.lines):
         h = _height(layout.line_flowable(line, data), layout.width)
         k = layout.break_key(line, data)
         sig = _height(layout.signature_block([*current, line], data, None), layout.width)
@@ -387,6 +418,7 @@ def draw_pdf(
     urls: Sequence[str],
     master: Officer | None,
     exported_at: datetime,
+    tanks: TankRegister | None = None,
 ) -> bytes:
     buf = io.BytesIO()
     c = Canvas(buf, pagesize=layout.pagesize, invariant=1)
@@ -400,6 +432,9 @@ def draw_pdf(
     w, m = layout.width, layout.margin
     page_w, page_h = layout.pagesize
     header_reserve, _ = _frame_heights(layout, data)
+    plan = [t for t in tanks.tanks if t.kind in layout.tank_plan_kinds] if tanks else []
+    if plan:
+        _draw_tank_plan(c, layout, data, particulars, plan, exported_at)
     for i, lines in enumerate(pages):
         info = PageInfo(i + 1, len(pages), seals[i], seals[i - 1] if i else None, urls[i])
 
@@ -433,6 +468,64 @@ def draw_pdf(
         if sy + sh > y:
             raise LayoutError(f"page {info.number}: signature block overlaps the entries")
         sig.drawOn(c, m, sy)
+        if layout.close_blank_space and y - (sy + sh) > 2 * GAP:
+            c.setStrokeColor(INK)
+            c.setLineWidth(0.6)
+            c.line(m, y - GAP, m + w, sy + sh + GAP)
         c.showPage()
     c.save()
     return buf.getvalue()
+
+
+def _draw_tank_plan(
+    c: Canvas,
+    layout: BookLayout,
+    data: ReportData,
+    particulars: VesselParticulars,
+    tanks: Sequence[Tank],
+    exported_at: datetime,
+) -> None:
+    """Front page: identification and capacity of the cargo and slop tanks, depth of the slop tanks.
+
+    The tank register is ship configuration, not the ship chain, so this page is
+    not sealed and says so. It is a table; the plan drawing itself is not drawn.
+    """
+    w, m = layout.width, layout.margin
+    page_h = layout.pagesize[1]
+    header = _header(layout, data, particulars, ())
+    y = page_h - m - header.wrap(w, page_h)[1]
+    header.drawOn(c, m, y)
+
+    rows = [[para("Identification of tanks", HEAD), para("Capacity (m³)", HEAD)]]
+    rows += [[para(esc(t.name)), para(f"{t.capacity_m3:.3f}")] for t in tanks]
+    slops = [t for t in tanks if t.kind is TankKind.SLOP]
+    depths = "<br/>".join(f"{esc(t.name)}: {f'{t.depth_m:.3f}' if t.depth_m is not None else '—'}" for t in slops)
+    rows.append([para("Depth of slop tank(s) (m)", HEAD), para(depths or "—")])
+    table = Table(rows, colWidths=[w * 0.45, w * 0.25])
+    table.setStyle(
+        TableStyle(
+            [
+                ("GRID", (0, 0), (-1, -1), 0.4, RULE),
+                ("BACKGROUND", (0, 0), (-1, 0), (0.92, 0.92, 0.92)),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("TOPPADDING", (0, 0), (-1, -1), 2),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+            ]
+        )
+    )
+    body = [
+        para("Plan view of cargo and slop tanks", TITLE),
+        para("Capacity of each tank and depth of the slop tank(s), from the ship's tank register.", NOTE),
+        table,
+        para(
+            f"Tank register as held on board at export, {exported_at:%Y-%m-%d %H:%M} UTC. Ship configuration,"
+            " not part of the ship chain: this page carries no seal and is not counted in the sealed pages that"
+            " follow. Tank names should read as in the ship's certificate. The plan drawing is not reproduced.",
+            NOTE,
+        ),
+    ]
+    y -= 3 * GAP
+    for f in body:
+        y -= f.wrap(w, page_h)[1] + GAP
+        f.drawOn(c, m, y)
+    c.showPage()

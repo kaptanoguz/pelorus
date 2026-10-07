@@ -12,6 +12,11 @@ nearest land in water at least 25 m deep, and never in the Antarctic area
 (regulation 13.8). A discharge that did not is booked under I with the
 circumstances.
 
+Codes A to K, items 1 to 37 and their labels were checked on 2026-10-07
+against the "List of items to be recorded" of a printed Cargo Record Book.
+That book's item 12 also reads "Place of loading"; MEPC.118(52) does not have
+it there, so it is not a field.
+
 Not modelled: the persistent floating products prewash areas added by
 MEPC.315(74) (regulation 13.7.1.1, in force 1 January 2021).
 """
@@ -128,7 +133,12 @@ CARGO_RECORD = (
         fields={
             "place": loc("Place of unloading", "7"),
             "tanks": text("Identity of tank(s) unloaded", "8"),
-            "emptied": flag("Tank(s) emptied per the P&A Manual", "9.1"),
+            "emptied": flag("Tank(s) emptied", "9"),
+            "stripping_per_pa_manual": flag(
+                "Emptying and stripping performed per the P&A Manual (list, trim, stripping temperature)",
+                "9.1",
+                required=False,
+            ),
             "retained_m3": qty("Quantity remaining in tank(s), if not emptied", "9.2", required=False),
             "prewash_required": flag("P&A Manual requires a prewash with disposal to a reception facility", "10"),
             "failure_time": time("Pumping/stripping system failure: time", "11.1", required=False),
@@ -143,11 +153,11 @@ CARGO_RECORD = (
         fields={
             "tanks": text("Identity of tank(s)", "12"),
             **_cargo("12"),
-            "machines_per_tank": qty("Number of cleaning machines per tank", "13.1", unit="count"),
+            "machines_per_tank": qty("Number of washing machines per tank", "13.1", unit="count"),
             "duration_h": qty("Duration of wash / washing cycles", "13.2", unit="h"),
             "temperature": choice("Hot or cold wash", ("hot", "cold"), "13.3"),
             "slops_to": choice(
-                "Prewash slops discharged to",
+                "Prewash slops transferred to",
                 ("reception facility in unloading port", "reception facility elsewhere"),
                 "14",
             ),
@@ -200,7 +210,7 @@ CARGO_RECORD = (
             "time": time("Time of occurrence", "26"),
             "quantity_m3": qty("Approximate quantity", "27"),
             **_cargo("27"),
-            "circumstances": text("Circumstances of discharge or escape, the reasons and general remarks", "28"),
+            "circumstances": text("Circumstances of discharge or escape and general remarks", "28"),
         },
     ),
     _t(
@@ -223,7 +233,10 @@ CARGO_RECORD = (
 
 CARGO_RECORD_RULES: dict[tuple[Book, str], tuple[Rule, ...]] = {
     (Book.CARGO_RECORD, "B"): (required_if("emptied", False, "retained_m3"),),
-    (Book.CARGO_RECORD, "C"): (required_if("emptied", False, "retained_m3"),),
+    (Book.CARGO_RECORD, "C"): (
+        required_if("emptied", False, "retained_m3"),
+        required_if("emptied", True, "stripping_per_pa_manual"),
+    ),
     (Book.CARGO_RECORD, "F"): (_sea_discharge,),
     (Book.CARGO_RECORD, "H"): (_ballast_rules,),
     (Book.CARGO_RECORD, "J"): (required_if("exemption_granted", True, "exemption_reasons"),),

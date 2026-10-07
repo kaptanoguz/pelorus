@@ -237,9 +237,12 @@ def test_amended_value_is_struck_through_with_reason(store, deck):
 def test_orb_correction_prints_old_and_new_quantity(store, orb):
     report = render(store, orb_request())
     text = flat(text_of(report.pdf)[0])
-    assert "Total quantity of retention: 5.2 m³ 5.4 m³" in text
-    assert "Total quantity of retention was 5.2 m³, now 5.4 m³" in text
-    assert "Reason: Sounding re-taken at 0030" in text
+    # Circ.736/Rev.2: wrong entry struck, dated and signed, the corrected entry following.
+    assert (
+        "11.3 Total quantity of retention: 5.2 m³ Struck 07-OCT-2026 04:10 by CE-KAYA,"
+        " signed M. Kaya (Chief Engineer) 07-OCT-2026, rev 2. Reason: Sounding re-taken at 0030"
+        " Total quantity of retention: 5.4 m³"
+    ) in text
     assert "Re-signed: M. Kaya, Chief Engineer" in text
 
 
@@ -386,7 +389,7 @@ def test_no_approval_claims_in_the_export(store, orb):
 
 
 def test_books_without_a_layout_are_refused(store):
-    request = ReportRequest(vessel_imo=IMO, book=Book.GARBAGE, start=date(2026, 10, 7), end=date(2026, 10, 7))
+    request = ReportRequest(vessel_imo=IMO, book=Book.ANNEX_VI, start=date(2026, 10, 7), end=date(2026, 10, 7))
     with pytest.raises(ExportError, match="no inspector layout"):
         render(store, request)
 

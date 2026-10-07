@@ -52,6 +52,8 @@ class TankKind(StrEnum):
     FUEL = "fuel"
     LUBE = "lube"
     FRESH_WATER = "fresh_water"
+    CARGO = "cargo"  # Cargo Record Book / ORB Part II tank plan
+    SLOP = "slop"  # idem; the plan gives its depth
     OTHER = "other"
 
 
@@ -61,6 +63,7 @@ class Tank(Model):
     kind: TankKind
     capacity_m3: float = Field(gt=0)
     iopp_item: str | None = Field(default=None, description="IOPP Supplement item, e.g. '3.1'.")
+    depth_m: float | None = Field(default=None, gt=0, description="Tank depth; the tank plan gives it for slop tanks.")
 
 
 class TankRegister(Model):

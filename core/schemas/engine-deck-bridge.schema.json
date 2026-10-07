@@ -180,6 +180,20 @@
           "default": null,
           "description": "IOPP Supplement item, e.g. '3.1'.",
           "title": "Iopp Item"
+        },
+        "depth_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Tank depth; the tank plan gives it for slop tanks.",
+          "title": "Depth M"
         }
       },
       "required": [
@@ -198,6 +212,8 @@
         "fuel",
         "lube",
         "fresh_water",
+        "cargo",
+        "slop",
         "other"
       ],
       "title": "TankKind",

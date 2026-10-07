@@ -204,3 +204,46 @@ def test_office_sync_routes_are_not_on_the_ship_app(client):
     paths = set(client.app.openapi()["paths"])
     assert "/v1/entries/{entry_id}/sign" in paths
     assert not any(p.startswith("/v1/vessels") for p in paths)
+
+
+# --- inspector PDF download -------------------------------------------------------------
+
+
+@pytest.fixture
+def reports_client(services):
+    pytest.importorskip("reportlab")
+    from pelorus_core.reports import VesselParticulars
+
+    services.particulars = VesselParticulars(name="MV Test", imo=services.logbook.vessel_imo)
+    services.verify_base_url = "https://office.example.com/pelorus"
+    return TestClient(create_ship_app(services, ShipSettings(station_token=TOKEN)))
+
+
+def test_report_pdf_needs_the_station_token(reports_client):
+    url = "/v1/reports/garbage.pdf?from=2026-10-07&to=2026-10-07"
+    assert reports_client.get(url).status_code == 401
+    assert reports_client.get(url, headers={"Authorization": "Bearer wrong"}).status_code == 401
+    r = reports_client.get(url, headers={"Authorization": f"Bearer {TOKEN}"})
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "application/pdf" and r.content.startswith(b"%PDF")
+    assert r.headers["cache-control"] == "no-store"
+
+
+def test_report_pdf_is_closed_without_a_configured_token(services):
+    pytest.importorskip("reportlab")
+    from pelorus_core.reports import VesselParticulars
+
+    services.particulars = VesselParticulars(name="MV Test", imo=services.logbook.vessel_imo)
+    services.verify_base_url = "https://office.example.com/pelorus"
+    c = TestClient(create_ship_app(services, ShipSettings()))
+    assert c.get("/v1/reports/deck.pdf?from=2026-10-07&to=2026-10-07").status_code == 503
+
+
+def test_report_pdf_refuses_books_without_a_layout(reports_client):
+    auth = {"Authorization": f"Bearer {TOKEN}"}
+    assert reports_client.get("/v1/reports/annex_vi.pdf?from=2026-10-07&to=2026-10-07", headers=auth).status_code == 404
+    assert reports_client.get("/v1/reports/deck.pdf?from=2026-10-08&to=2026-10-07", headers=auth).status_code == 422
+
+
+def test_reports_are_not_mounted_without_particulars(client):
+    assert not any(p.startswith("/v1/reports") for p in client.app.openapi()["paths"])
