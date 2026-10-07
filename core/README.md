@@ -72,6 +72,23 @@ A checklist run is its own event stream:
 - Field values come from the NMEA snapshot, the officer's note on the item,
   or a constant, and each says which.
 
+### Ship server routes and templates
+
+`checklist_api.py` serves the engine to the bridge (`/v1/checklists`: list,
+start, read a run, complete an item with a note, N/A with a reason, complete
+or abandon the run). The officer must be active crew; starting a template that
+already has an open run returns that run. Templates are
+`pelorus_core/checklists/*.json` plus the `*.json` files in
+`PELORUS_CHECKLISTS` (same `template_id` replaces the built-in one). The ship
+server refuses to start if a log template names a field its deck or engine
+code does not have, since the draft would fail at approval.
+
+Built-in: `deck.pre_arrival`, `deck.pre_departure`, `safety.lsa_monthly`,
+`safety.ffa_monthly`. They are Pelorus's own drafts, built from the deck log
+comparison table and the engine; the item lists are not checked against SOLAS
+or company procedure and the company should replace them. The monthly LSA and
+FFA runs write one `SAFETY_TEST` draft when completed.
+
 The PendingLogQueue (`Logbook.pending_queue()`) is a view over the event log,
 so a queue row can never drift from the record. The officer presses Approve
 to put the line in the deck or engine log, and signs to lock it.

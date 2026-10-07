@@ -1,0 +1,113 @@
+{
+  "template_id": "deck.pre_departure",
+  "version": 1,
+  "title": "Pre-departure navigation checklist",
+  "category": "Navigation",
+  "priority": "high",
+  "description": "Steering gear, engines, bridge equipment and passage plan before sailing. Items are Pelorus's own; not checked against SOLAS or company procedure.",
+  "items": [
+    {
+      "item_id": "passage_plan",
+      "text": "Passage plan approved by the master and briefed to the bridge team"
+    },
+    {
+      "item_id": "charts_ecdis",
+      "text": "ECDIS route checked, safety settings set, charts and notices up to date"
+    },
+    {
+      "item_id": "clocks",
+      "text": "Bridge clocks and ECDIS time agree with GNSS UTC"
+    },
+    {
+      "item_id": "compass_error",
+      "text": "Gyro and magnetic compass compared, error entered in the compass book"
+    },
+    {
+      "item_id": "bridge_equipment",
+      "text": "Radar, AIS, echo sounder, VHF and bridge alarms working"
+    },
+    {
+      "item_id": "navigation_lights",
+      "text": "Navigation lights and shapes correct for the condition"
+    },
+    {
+      "item_id": "whistle_test",
+      "text": "Whistle tested",
+      "is_log_trigger": true,
+      "log_template": {
+        "book": "deck",
+        "entry_code": "WHISTLE_TEST",
+        "title": "Whistle tested",
+        "fields": {
+          "result": {
+            "source": "item_note"
+          }
+        }
+      }
+    },
+    {
+      "item_id": "steering_gear_test",
+      "text": "Steering gear tested: both pumps, full movement, emergency steering communication",
+      "is_log_trigger": true,
+      "log_template": {
+        "book": "deck",
+        "entry_code": "STEERING_GEAR_TEST",
+        "title": "Steering gear tested before departure",
+        "fields": {
+          "latitude": {
+            "source": "nmea",
+            "key": "latitude",
+            "unit": "deg"
+          },
+          "longitude": {
+            "source": "nmea",
+            "key": "longitude",
+            "unit": "deg"
+          },
+          "result": {
+            "source": "item_note"
+          }
+        }
+      }
+    },
+    {
+      "item_id": "engine_test",
+      "text": "Main engine tested ahead and astern with the engine room"
+    },
+    {
+      "item_id": "drafts_entered",
+      "text": "Departure drafts read and entered"
+    },
+    {
+      "item_id": "anchors_secured",
+      "text": "Anchors secured for sea",
+      "required": false
+    }
+  ],
+  "completion_log": {
+    "book": "deck",
+    "entry_code": "PRE_DEPARTURE_CHECKLIST",
+    "title": "Pre-departure checklist completed",
+    "fields": {
+      "latitude": {
+        "source": "nmea",
+        "key": "latitude",
+        "unit": "deg"
+      },
+      "longitude": {
+        "source": "nmea",
+        "key": "longitude",
+        "unit": "deg"
+      },
+      "sog": {
+        "source": "nmea",
+        "key": "sog_kn",
+        "unit": "kn"
+      },
+      "checklist": {
+        "source": "constant",
+        "value": "deck.pre_departure v1"
+      }
+    }
+  }
+}

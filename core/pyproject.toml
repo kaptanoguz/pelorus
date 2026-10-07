@@ -22,12 +22,16 @@ packages = [
     "pelorus_core",
     "pelorus_core.auth",
     "pelorus_core.bridge",
+    "pelorus_core.checklists",
     "pelorus_core.logcodes",
     "pelorus_core.marpol",
     "pelorus_core.nmea",
     "pelorus_core.reports",
     "pelorus_core.sync",
 ]
+
+[tool.setuptools.package-data]
+"pelorus_core.checklists" = ["*.json"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

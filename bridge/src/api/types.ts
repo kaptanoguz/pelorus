@@ -18,15 +18,7 @@ export type Book =
   | "gmdss";
 
 /** core: models.SourceKind. Shown next to every value. */
-export type SourceKind =
-  | "officer"
-  | "checklist"
-  | "quick_event"
-  | "nmea0183"
-  | "nmea2000"
-  | "signalk"
-  | "voice_note"
-  | "constant";
+export type SourceKind = "officer" | "checklist" | "quick_event" | "nmea0183" | "nmea2000" | "signalk" | "voice_note" | "constant";
 
 export type Scalar = boolean | number | string | null;
 
@@ -266,6 +258,29 @@ export interface AssignedChecklist {
   category: string;
   priority: "high" | "medium" | "low";
   description: string;
+}
+
+/** core: checklist_api.RunView. One run with the item texts; `pending_entry_id` is the draft the last step opened. */
+export interface ChecklistRun {
+  run_id: string;
+  template_id: string;
+  version: number;
+  title: string;
+  status: RunStatus;
+  started_by: string;
+  started_at: string;
+  items: ChecklistRunItem[];
+  pending_entry_id: string | null;
+}
+
+export interface ChecklistRunItem {
+  item_id: string;
+  text: string;
+  required: boolean;
+  /** Completing it opens a pending log entry; the note becomes its text. */
+  is_log_trigger: boolean;
+  status: ItemStatus;
+  note: string;
 }
 
 /**

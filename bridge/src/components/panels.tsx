@@ -1,5 +1,5 @@
 // The dashboard cards. Approve, dismiss and sign go to the ship server when
-// VITE_SHIP_API_URL is set; starting a checklist comes next. Quick actions are
+// VITE_SHIP_API_URL is set, and so do the checklists (a card opens ./ChecklistDialog.tsx). Quick actions are
 // in ./QuickEventsPanel.tsx.
 
 import { useState, type ReactNode } from "react";
@@ -18,14 +18,9 @@ import { useWatchOfficer } from "../state/useWatchOfficer";
 import { ValidationRejected } from "../api/client";
 import type { AssignedChecklist, FieldValue, Officer, QueuedEntry, SourceKind } from "../api/types";
 import { formatClock } from "../lib/format";
+import { ChecklistDialog } from "./ChecklistDialog";
 import { DismissDialog } from "./DismissDialog";
-import {
-  CheckIcon,
-  ClockIcon,
-  DocIcon,
-  InboxIcon,
-  ListIcon,
-} from "./icons";
+import { CheckIcon, ClockIcon, DocIcon, InboxIcon, ListIcon } from "./icons";
 import { Panel } from "./Panel";
 import { PinSignatureModal, RANK_LABEL } from "./PinSignatureModal";
 import { LATE_REASON_MIN, ValidationAlert } from "./ValidationAlert";
@@ -50,41 +45,61 @@ const label = (key: string) => key.charAt(0).toUpperCase() + key.slice(1).replac
 
 const PRIORITY_TONE: Record<AssignedChecklist["priority"], Tone> = { high: "alarm", medium: "caution", low: "info" };
 
-function TaskCard({ c }: { c: AssignedChecklist }) {
+function TaskCard({ c, onOpen }: { c: AssignedChecklist; onOpen: (c: AssignedChecklist) => void }) {
   const done = c.run ? Object.values(c.run.items).filter((s) => s !== "open").length : 0;
   const percent = c.item_count ? (done / c.item_count) * 100 : 0;
   return (
-    <li className="flex gap-4 rounded-xl border border-line p-4">
-      <ProgressRing percent={percent} />
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <span className="font-semibold text-ink">{c.title}</span>
-        <span className="flex flex-wrap gap-2">
-          <Tag>{c.category}</Tag>
-          <Tag tone={PRIORITY_TONE[c.priority]}>{c.priority}</Tag>
-        </span>
-        <span className="text-sm text-muted">{c.description}</span>
-        <span className="flex items-center gap-2 text-sm text-muted">
-          <ClockIcon size={16} />
-          {c.run ? `${done}/${c.item_count} done` : `${c.item_count} items · not started`}
-          {c.due_at && ` · due ${hhmm(c.due_at)} UTC`}
-        </span>
-      </div>
+    <li>
+      <button
+        type="button"
+        onClick={() => onOpen(c)}
+        aria-label={`${c.run ? "Continue" : "Start"} ${c.title}`}
+        className="flex w-full gap-4 rounded-xl border border-line p-4 text-left hover:bg-raised"
+      >
+        <ProgressRing percent={percent} />
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <span className="font-semibold text-ink">{c.title}</span>
+          <span className="flex flex-wrap gap-2">
+            <Tag>{c.category}</Tag>
+            <Tag tone={PRIORITY_TONE[c.priority]}>{c.priority}</Tag>
+          </span>
+          <span className="text-sm text-muted">{c.description}</span>
+          <span className="flex items-center gap-2 text-sm text-muted">
+            <ClockIcon size={16} />
+            {c.run ? `${done}/${c.item_count} done` : `${c.item_count} items · not started`}
+            {c.due_at && ` · due ${hhmm(c.due_at)} UTC`}
+          </span>
+        </div>
+      </button>
     </li>
   );
 }
 
 export function TasksPanel() {
   const query = useAssignedChecklists();
+  const officer = useWatchOfficer();
+  const [open, setOpen] = useState<AssignedChecklist | null>(null);
   return (
-    <Panel title="Watch tasks" icon={<ClockIcon />} query={query} count={(d) => d.length}>
-      {(lists) => (
-        <ul className="flex flex-col gap-3">
-          {lists.map((c) => (
-            <TaskCard key={c.template_id} c={c} />
-          ))}
-        </ul>
+    <>
+      <Panel title="Watch tasks" icon={<ClockIcon />} query={query} count={(d) => d.length}>
+        {(lists) => (
+          <ul className="flex flex-col gap-3">
+            {lists.map((c) => (
+              <TaskCard key={c.template_id} c={c} onOpen={setOpen} />
+            ))}
+          </ul>
+        )}
+      </Panel>
+      {open && (
+        <ChecklistDialog
+          templateId={open.template_id}
+          title={open.title}
+          runId={open.run?.run_id ?? null}
+          officer={officer}
+          onClose={() => setOpen(null)}
+        />
       )}
-    </Panel>
+    </>
   );
 }
 
@@ -199,9 +214,7 @@ function PendingCard({
         {e.remarks && <Row name="Remarks">{e.remarks}</Row>}
       </dl>
 
-      {!pending && (
-        <p className="text-xs text-muted">Approved by {entry.approved_by}. Not locked until signed.</p>
-      )}
+      {!pending && <p className="text-xs text-muted">Approved by {entry.approved_by}. Not locked until signed.</p>}
       <ValidationAlert
         issues={issues}
         reason={reason}
@@ -312,7 +325,12 @@ export function PendingQueuePanel() {
           entry={dismissing}
           onClose={() => setDismissing(null)}
           onDismiss={(reason) =>
-            dismiss.mutateAsync({ entryId: dismissing.current.entry_id, revision: dismissing.revision, officerId: officer.officer_id, reason })
+            dismiss.mutateAsync({
+              entryId: dismissing.current.entry_id,
+              revision: dismissing.revision,
+              officerId: officer.officer_id,
+              reason,
+            })
           }
         />
       )}

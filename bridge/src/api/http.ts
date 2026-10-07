@@ -2,11 +2,21 @@
 // the entry queue, approve, dismiss, sign, the crew list for the signer
 // picker, the quick event buttons with POST /v1/entries, and the master's
 // page countersignature under /v1/logbooks, and the manual entry form
-// (/v1/log-codes, /v1/entries/manual). Errors arrive as {"detail": {"error": kind, "message", ...}}.
+// (/v1/log-codes, /v1/entries/manual), and the checklists (/v1/checklists). Errors arrive as {"detail": {"error": kind, "message", ...}}.
 
-import { AccountLocked, PinRejected, ShipServerUnreachable, SignRefused, StaleRevision, ValidationRejected, type BridgeApi } from "./client";
+import {
+  AccountLocked,
+  PinRejected,
+  ShipServerUnreachable,
+  SignRefused,
+  StaleRevision,
+  ValidationRejected,
+  type BridgeApi,
+} from "./client";
 import type {
   Book,
+  AssignedChecklist,
+  ChecklistRun,
   CountersignRequest,
   CrewMember,
   FormBook,
@@ -37,6 +47,13 @@ export type ShipEntriesApi = Pick<
   | "createManualEntry"
   | "getLogbookPage"
   | "countersignPage"
+  | "getAssignedChecklists"
+  | "startChecklist"
+  | "getChecklistRun"
+  | "completeChecklistItem"
+  | "markChecklistItemNotApplicable"
+  | "completeChecklist"
+  | "abandonChecklist"
 >;
 
 const TIMEOUT_MS = 10_000;
@@ -82,6 +99,8 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
     return data as T;
   }
 
+  const run = (runId: string) => `/v1/checklists/runs/${encodeURIComponent(runId)}`;
+
   return {
     getPendingEntries: () => call<QueuedEntry[]>("GET", "/v1/entries/queue"),
     validateEntry: (entryId) => call<ValidationReport>("POST", `/v1/entries/${encodeURIComponent(entryId)}/validate`),
@@ -93,8 +112,7 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
       }),
     dismissEntry: (entryId, revision, officerId, reason) =>
       call<QueuedEntry>("POST", `/v1/entries/${encodeURIComponent(entryId)}/dismiss`, { revision, officer_id: officerId, reason }),
-    signEntry: ({ entry_id, ...body }: SignRequest) =>
-      call<QueuedEntry>("POST", `/v1/entries/${encodeURIComponent(entry_id)}/sign`, body),
+    signEntry: ({ entry_id, ...body }: SignRequest) => call<QueuedEntry>("POST", `/v1/entries/${encodeURIComponent(entry_id)}/sign`, body),
     getCrew: () => call<CrewMember[]>("GET", "/v1/auth/crew"),
     getSigningPolicy: () => call<SigningPolicy>("GET", "/v1/auth/policy"),
     getSuggestedEvents: () => call<SuggestedEvent[]>("GET", "/v1/quick-events"),
@@ -104,5 +122,15 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
     getLogbookPage: (book: Book, date: string, utcOffsetMin: number) =>
       call<LogbookPage>("GET", `/v1/logbooks/${encodeURIComponent(book)}/pages/${encodeURIComponent(date)}?tz=${utcOffsetMin}`),
     countersignPage: (req: CountersignRequest) => call<LogbookPage>("POST", "/v1/logbooks/countersign", req),
+    getAssignedChecklists: () => call<AssignedChecklist[]>("GET", "/v1/checklists"),
+    startChecklist: (templateId, officerId) =>
+      call<ChecklistRun>("POST", `/v1/checklists/${encodeURIComponent(templateId)}/runs`, { officer_id: officerId }),
+    getChecklistRun: (runId) => call<ChecklistRun>("GET", `/v1/checklists/runs/${encodeURIComponent(runId)}`),
+    completeChecklistItem: (runId, itemId, officerId, note) =>
+      call<ChecklistRun>("POST", `${run(runId)}/items/${encodeURIComponent(itemId)}/complete`, { officer_id: officerId, note }),
+    markChecklistItemNotApplicable: (runId, itemId, officerId, reason) =>
+      call<ChecklistRun>("POST", `${run(runId)}/items/${encodeURIComponent(itemId)}/not-applicable`, { officer_id: officerId, reason }),
+    completeChecklist: (runId, officerId) => call<ChecklistRun>("POST", `${run(runId)}/complete`, { officer_id: officerId }),
+    abandonChecklist: (runId, officerId, reason) => call<ChecklistRun>("POST", `${run(runId)}/abandon`, { officer_id: officerId, reason }),
   };
 }
