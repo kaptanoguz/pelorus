@@ -521,6 +521,26 @@ open("orb-part-i.pdf", "wb").write(report.pdf)
 - Times print in UTC or in ship's time (`utc_offset_min`), which also sets
   the day boundary.
 
+## Licence and read-only mode
+
+`license_validator.py` checks an offline `license.key`: JSON payload (`imo`, `hardware_id`, `not_before`,
+`expires_at`, `issued_to`, optional `grace_days`) signed RSASSA-PSS / SHA-256 with an RSA key of at least 2048
+bits. The public key is embedded as `pelorus_core/license_public_key.pem`; the private key is never in the repo.
+`tools/issue_license.py keygen|issue` makes the key pair and the licences (run it on the licensor's machine; it
+refuses to write the private key inside a git work tree). `hardware_id` = SHA-256 of machine-id, board serial and
+primary physical NIC address (`python -m pelorus_core.license_validator hwid`).
+
+States: `active`, `expiring` (30 days or fewer left), `grace` (past `expires_at`, `grace_days` default 14, set in
+the signed payload), `read_only` (no or bad licence, wrong IMO or machine, not yet valid, past grace). Only the first
+three accept new records. Setting the clock back does not revive an expired licence: the newest time ever seen (a
+small state file (checksummed, not secret) next to the database, and the newest chain event) is a floor for "now", and the status says
+`clock_rollback`.
+
+Read-only mode (`license_api.py`): `POST`/`PUT`/`PATCH`/`DELETE` answer `403 {"detail": {"error":
+"license_read_only", ...}}`, except the validation preview and crew administration. Every `GET`, the history and the
+inspector PDF download stay open; PDFs get an "UNLICENSED COPY" watermark (never part of a page seal). Nothing is
+deleted. `GET /v1/license` feeds the bridge banner. Office sync and the office server are not affected.
+
 ## Not yet built
 
 - Per-officer key signatures (`Signature.method`/`key_id` reserved).

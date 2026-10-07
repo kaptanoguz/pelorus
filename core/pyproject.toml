@@ -10,12 +10,12 @@ requires-python = ">=3.11"
 dependencies = ["pydantic>=2.6,<3"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "httpx>=0.27", "fastapi>=0.110", "argon2-cffi>=23.1", "reportlab>=4.0,<6", "pypdf>=4"]
+dev = ["pytest>=8", "httpx>=0.27", "fastapi>=0.110", "argon2-cffi>=23.1", "reportlab>=4.0,<6", "pypdf>=4", "cryptography>=42"]
 serial = ["pyserial-asyncio>=0.6"]
 sync = ["httpx>=0.27", "fastapi>=0.110"]
 auth = ["argon2-cffi>=23.1"]
 reports = ["reportlab>=4.0,<6"]
-ship = ["fastapi>=0.110", "argon2-cffi>=23.1", "uvicorn>=0.29"]
+ship = ["fastapi>=0.110", "argon2-cffi>=23.1", "uvicorn>=0.29", "cryptography>=42"]
 
 [tool.setuptools]
 packages = [
@@ -31,6 +31,7 @@ packages = [
 ]
 
 [tool.setuptools.package-data]
+"pelorus_core" = ["license_public_key.pem"]
 "pelorus_core.checklists" = ["*.json"]
 
 [tool.pytest.ini_options]

@@ -561,6 +561,17 @@ export const mockBridgeApi: BridgeApi = {
   getCrew: () => respond(() => DEMO_CREW),
 
   getSigningPolicy: () => respond(() => DEMO_POLICY),
+  getLicenseStatus: () =>
+    respond(() => ({
+      state: "active" as const,
+      writable: true,
+      reason: null,
+      message: "Demo data; no licence is checked.",
+      expires_at: null,
+      grace_ends_at: null,
+      days_left: null,
+      clock_rollback: false,
+    })),
 
   getStatus: () =>
     respond(() => {

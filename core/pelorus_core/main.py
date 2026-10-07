@@ -44,6 +44,10 @@ Settings (environment):
 - ``PELORUS_QUICK_EVENTS``: JSON file replacing the default quick event table.
 - ``PELORUS_LOG_CODES``: JSON file replacing the deck and engine log code table
   of the manual entry form (``logcodes``).
+- ``PELORUS_LICENSE_FILE``: the signed ``license.key`` (default ``license.key`` next to
+  ``PELORUS_DB``); ``PELORUS_HOST_ROOT``: where the machine's ``/etc/machine-id`` and
+  ``/sys`` are read for the hardware id (``/``). Without a valid licence the server
+  runs read-only (``license_api``).
 - ``PELORUS_VESSEL_NAME`` and ``PELORUS_VERIFY_URL`` (the office server's
   public address printed in each page's QR code): both set, ``/v1/reports``
   is mounted. ``PELORUS_FLAG``, ``PELORUS_CALL_SIGN``,
@@ -59,6 +63,7 @@ from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from .auth.api import create_router as auth_router
@@ -72,6 +77,9 @@ from .checklist_api import load_templates, template_problems
 from .countersign import CountersignService
 from .countersign import create_router as countersign_router
 from .entries_api import create_router as entries_router
+from .license_api import ReadOnlyMiddleware
+from .license_api import create_router as license_router
+from .license_validator import LicenseGuard, embedded_public_key, hardware_id
 from .logbook import Logbook
 from .logcodes import LOG_CODES, load_log_codes
 from .manual_entry import create_router as manual_entry_router
@@ -126,6 +134,7 @@ class ShipServices:
     snapshot_provider: Callable[[], NmeaSnapshot] = no_nmea_feed
     particulars: Any = None  # reports.VesselParticulars; with verify_base_url, mounts /v1/reports
     verify_base_url: str | None = None
+    license: LicenseGuard | None = None  # None: not enforced (library and test use); app_from_env always sets it
     closers: list[Any] = field(default_factory=list)
 
 
@@ -144,6 +153,11 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
             c.close()
 
     app = FastAPI(title=settings.title, version="1", lifespan=lifespan)
+
+    if services.license is not None:
+        # Added before CORS so it sits inside it: the 403 still carries the CORS headers.
+        app.add_middleware(ReadOnlyMiddleware, guard=services.license)
+        app.include_router(license_router(services.license))
 
     app.add_middleware(
         CORSMiddleware,
@@ -195,6 +209,7 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
                 services.particulars,
                 services.verify_base_url,
                 lambda: services.bridge.config.tanks if services.bridge else None,
+                services.license.watermark if services.license else None,
             ),
             dependencies=[Depends(require_station)],
         )
@@ -220,6 +235,7 @@ def services_from_env(env: dict[str, str] | None = None) -> ShipServices:
         bridge=EngineDeckBridge(logbook),
         closers=[store, directory],
     )
+    services.license = _license_guard(env, imo, db, store)
     if env.get("PELORUS_QUICK_EVENTS"):
         services.quick_events = load_quick_events(env["PELORUS_QUICK_EVENTS"])
     if env.get("PELORUS_LOG_CODES"):
@@ -244,6 +260,25 @@ def services_from_env(env: dict[str, str] | None = None) -> ShipServices:
         )
         services.verify_base_url = env["PELORUS_VERIFY_URL"]
     return services
+
+
+def _license_guard(env: Mapping[str, str], imo: str, db: str, store: SqliteEventStore) -> LicenseGuard:
+    data_dir = os.path.dirname(os.path.abspath(db))
+
+    def newest_event_time() -> datetime | None:
+        seq, _ = store.head()
+        last = next(iter(store.read_all(after_sequence=seq - 1)), None) if seq else None
+        return last.recorded_at if last else None
+
+    root = Path(env.get("PELORUS_HOST_ROOT", "/"))
+    return LicenseGuard(
+        imo,
+        env.get("PELORUS_LICENSE_FILE") or os.path.join(data_dir, "license.key"),
+        embedded_public_key(),
+        state_path=os.path.join(data_dir, "license.state"),
+        hardware_id_provider=lambda: hardware_id(root),
+        latest_event_time=newest_event_time,
+    )
 
 
 class _Stop:

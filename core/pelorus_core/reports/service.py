@@ -78,6 +78,7 @@ def render_report(
     master: Officer | None = None,
     exported_at: datetime | None = None,
     tanks: TankRegister | None = None,
+    watermark: str | None = None,
 ) -> InspectorReport:
     """The inspector PDF for one book and period.
 
@@ -85,7 +86,8 @@ def render_report(
     on board, or the office mirror). ``verify_base_url`` is the office mirror's
     public address printed in each page's QR code. ``tanks`` (the ship's tank
     register) adds the unsealed "Plan view of cargo and slop tanks" front page
-    to the ORB Part II and Cargo Record Book.
+    to the ORB Part II and Cargo Record Book. ``watermark`` is stamped across every page
+    after the seals are computed, so it never changes a seal.
     """
     if particulars.imo != request.vessel_imo:
         raise ExportError("particulars are for another vessel")
@@ -101,6 +103,7 @@ def render_report(
         master,
         exported_at or datetime.now(UTC),
         tanks,
+        watermark,
     )
     return InspectorReport(pdf=pdf, data=sealed.data, seals=sealed.seals, urls=urls)
 
