@@ -621,7 +621,49 @@
             }
           ],
           "default": null,
+          "description": "System clock time when the snapshot was taken.",
           "title": "Captured At"
+        },
+        "gps_utc": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "UTC from the GNSS fix (RMC/ZDA) at capture.",
+          "title": "Gps Utc"
+        },
+        "system_clock_offset_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "System clock minus GNSS UTC, in seconds (positive = system clock ahead). Kept as the last known value, with its age in offset_measured_at, when the feed is lost.",
+          "title": "System Clock Offset S"
+        },
+        "offset_measured_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "GNSS UTC at which system_clock_offset_s was measured.",
+          "title": "Offset Measured At"
         },
         "feed": {
           "anyOf": [

@@ -24,6 +24,7 @@ python -m pelorus_core.schema_export      # regenerate schemas/ after a model ch
 | Sensor and voice data only fill the draft; the source is on every field. | `models.FieldValue.source/source_ref`, `models.NmeaSnapshot` |
 | An entry is locked only when the responsible officer has read and signed it. | `projection.apply`: PENDING → APPROVED → SIGNED |
 | On conflict the ship record wins; an office correction is a separate revision. | `projection.apply`, `EntryState.office_revisions` |
+| System clock drift against GNSS UTC is on record, also when the feed is lost (last known offset and its age). | `models.NmeaSnapshot.system_clock_offset_s/offset_measured_at` |
 | A replayed event is a no-op, never a duplicate (sync-ready). | `store.append`: `event_id` is the idempotency key |
 
 ## Event schema
@@ -33,7 +34,8 @@ checked by the test suite:
 
 - `log-entry.schema.json`: the content of one log line at one revision.
   `nmea_snapshot` is required; when no feed is available it says
-  `"status": "unavailable"` with a reason.
+  `"status": "unavailable"` with a reason. `system_clock_offset_s` is the
+  system clock minus GNSS UTC.
 - `signature.schema.json`: `sign_hash` = SHA-256 over the signed revision,
   signer, time and the previous signature on the same entry.
 - `correction-event.schema.json`: `original_value`, `amended_value`,

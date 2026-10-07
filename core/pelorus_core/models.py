@@ -7,13 +7,15 @@ its events (see ``projection.py``).
 
 from __future__ import annotations
 
+from datetime import datetime
 from enum import StrEnum
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
 SHA256_HEX = r"^[0-9a-f]{64}$"
+_AWARE: TypeAdapter[datetime] = TypeAdapter(AwareDatetime)
 
 # A single field value. Kept scalar on purpose: a paper log line holds text
 # and numbers, and a correction must be able to quote the old value exactly.
@@ -95,7 +97,18 @@ class NmeaSnapshot(Model):
     """
 
     status: Literal["captured", "unavailable"]
-    captured_at: AwareDatetime | None = None
+    captured_at: AwareDatetime | None = Field(
+        default=None, description="System clock time when the snapshot was taken."
+    )
+    gps_utc: AwareDatetime | None = Field(default=None, description="UTC from the GNSS fix (RMC/ZDA) at capture.")
+    system_clock_offset_s: float | None = Field(
+        default=None,
+        description="System clock minus GNSS UTC, in seconds (positive = system clock ahead). "
+        "Kept as the last known value, with its age in offset_measured_at, when the feed is lost.",
+    )
+    offset_measured_at: AwareDatetime | None = Field(
+        default=None, description="GNSS UTC at which system_clock_offset_s was measured."
+    )
     feed: str | None = Field(default=None, description="e.g. 'nmea0183://bridge-gps-1', 'signalk://bridge-pc:3000'")
     reason: str | None = None
     latitude: float | None = Field(default=None, ge=-90, le=90)
@@ -109,17 +122,51 @@ class NmeaSnapshot(Model):
     engine_hours: float | None = Field(default=None, ge=0)
     raw_sentences: tuple[str, ...] = ()
 
+    @model_validator(mode="before")
+    @classmethod
+    def _derive_offset(cls, data: Any) -> Any:
+        # With both clocks read at capture, the offset is derived, not typed in.
+        if isinstance(data, dict) and data.get("gps_utc") and data.get("captured_at"):
+            if data.get("system_clock_offset_s") is None:
+                captured = _AWARE.validate_python(data["captured_at"])
+                gps = _AWARE.validate_python(data["gps_utc"])
+                data = {
+                    **data,
+                    "system_clock_offset_s": round((captured - gps).total_seconds(), 3),
+                    "offset_measured_at": data.get("offset_measured_at") or data["gps_utc"],
+                }
+        return data
+
     @model_validator(mode="after")
     def _status_consistent(self) -> NmeaSnapshot:
         if self.status == "captured" and self.captured_at is None:
             raise ValueError("captured snapshot needs captured_at")
         if self.status == "unavailable" and not self.reason:
             raise ValueError("unavailable snapshot needs a reason")
+        if (self.system_clock_offset_s is None) != (self.offset_measured_at is None):
+            raise ValueError("system_clock_offset_s and offset_measured_at go together")
+        if self.gps_utc and self.captured_at and self.system_clock_offset_s is not None:
+            measured = (self.captured_at - self.gps_utc).total_seconds()
+            if abs(measured - self.system_clock_offset_s) > 0.001:
+                raise ValueError("system_clock_offset_s does not match captured_at - gps_utc")
         return self
 
     @classmethod
-    def unavailable(cls, reason: str) -> NmeaSnapshot:
-        return cls(status="unavailable", reason=reason)
+    def unavailable(
+        cls,
+        reason: str,
+        captured_at: datetime | None = None,
+        last_offset_s: float | None = None,
+        last_offset_measured_at: datetime | None = None,
+    ) -> NmeaSnapshot:
+        """No feed. Records the system time and the last known clock offset, if any."""
+        return cls(
+            status="unavailable",
+            reason=reason,
+            captured_at=captured_at,
+            system_clock_offset_s=last_offset_s,
+            offset_measured_at=last_offset_measured_at,
+        )
 
 
 class OriginRef(Model):

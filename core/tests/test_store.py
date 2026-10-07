@@ -82,3 +82,19 @@ def test_tampering_breaks_the_chain(store, make_entry, clock):
         verify_chain(events)
     with pytest.raises(ChainError, match="sequence gap"):
         verify_chain([events[0], events[2]])
+
+
+def test_genesis_and_busy_timeout(store, make_entry, clock):
+    first = store.append(new_event(make_entry(course=1), clock), 0)
+    assert first.sequence == 1 and first.prev_hash == "0" * 64
+    assert store._db.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+    assert store._db.execute("PRAGMA busy_timeout").fetchone()[0] == 5000
+
+
+def test_chain_detects_reordered_events(store, make_entry, clock):
+    for i in range(3):
+        store.append(new_event(make_entry(course=i), clock), 0)
+    a, b, c = store.read_all()
+    swapped = [a, c.model_copy(update={"sequence": 2}), b.model_copy(update={"sequence": 3})]
+    with pytest.raises(ChainError, match="broken link at sequence 2"):
+        verify_chain(swapped)

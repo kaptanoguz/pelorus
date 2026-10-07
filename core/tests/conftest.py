@@ -56,7 +56,8 @@ def chief_engineer() -> Officer:
 def snapshot(clock) -> NmeaSnapshot:
     return NmeaSnapshot(
         status="captured",
-        captured_at=datetime(2026, 10, 7, 4, 0, tzinfo=UTC),
+        captured_at=datetime(2026, 10, 7, 4, 0, 2, 500000, tzinfo=UTC),
+        gps_utc=datetime(2026, 10, 7, 4, 0, tzinfo=UTC),
         feed="nmea0183://bridge-gps-1",
         latitude=40.9712,
         longitude=28.7891,

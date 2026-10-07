@@ -63,3 +63,27 @@ def test_log_entry_requires_nmea_snapshot(make_entry):
 
     with pytest.raises(ValidationError):
         LogEntry.model_validate(data)
+
+
+def test_clock_offset_is_derived_from_gps_utc(snapshot):
+    assert snapshot.system_clock_offset_s == 2.5  # system clock 2.5 s ahead of GNSS
+    assert snapshot.offset_measured_at == snapshot.gps_utc
+
+
+def test_clock_offset_cannot_be_typed_in_wrong(snapshot):
+    data = snapshot.model_dump()
+    data["system_clock_offset_s"] = 0.0
+    with pytest.raises(ValidationError, match="does not match"):
+        NmeaSnapshot.model_validate(data)
+
+
+def test_lost_feed_keeps_last_known_offset():
+    s = NmeaSnapshot.unavailable(
+        "GPS 1 no fix",
+        captured_at=datetime(2026, 10, 7, 6, 0, tzinfo=UTC),
+        last_offset_s=2.5,
+        last_offset_measured_at=datetime(2026, 10, 7, 4, 0, tzinfo=UTC),
+    )
+    assert s.system_clock_offset_s == 2.5
+    with pytest.raises(ValidationError, match="go together"):
+        NmeaSnapshot.unavailable("GPS 1 no fix", last_offset_s=2.5)
