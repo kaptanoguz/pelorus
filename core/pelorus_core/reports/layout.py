@@ -97,6 +97,12 @@ def fmt_number(v: float) -> str:
     return f"{v:.3f}".rstrip("0").rstrip(".") if isinstance(v, float) else str(v)
 
 
+def fmt_m3(v: float) -> str:
+    """Volumes keep one decimal at least, as written in the record books: 15.0 m³, 13.75 m³."""
+    s = fmt_number(float(v))
+    return s if "." in s else s + ".0"
+
+
 def fmt_time(iso: str, tz, ref_date=None) -> str:
     """'04:00' when on ``ref_date``, else '07-OCT-2026 04:00'."""
     t = datetime.fromisoformat(iso).astimezone(tz)
@@ -104,8 +110,12 @@ def fmt_time(iso: str, tz, ref_date=None) -> str:
     return hm if ref_date is not None and t.date() == ref_date else f"{fmt_date(t)} {hm}"
 
 
+MONTHS = ("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
+
+
 def fmt_date(t) -> str:
-    return t.strftime("%d-%b-%Y").upper()
+    """dd-MONTH-yyyy in English whatever the PC's locale, e.g. 07-OCT-2026 (MEPC.1/Circ.736/Rev.2)."""
+    return f"{t.day:02d}-{MONTHS[t.month - 1]}-{t.year}"
 
 
 def fmt_scalar(v: Scalar, unit: str | None = None, tz=None, ref_date=None) -> str:
@@ -114,6 +124,8 @@ def fmt_scalar(v: Scalar, unit: str | None = None, tz=None, ref_date=None) -> st
     if isinstance(v, bool):
         return "Yes" if v else "No"
     if isinstance(v, int | float):
+        if unit == "m3":
+            return f"{fmt_m3(v)} m³"
         u = UNITS.get(unit or "", unit or "")
         return fmt_number(v) + ("" if not u else (u if u == "°" else f" {u}"))
     if tz is not None and _looks_iso(v):
@@ -221,6 +233,9 @@ class BookLayout:
 
     def page_heading(self, lines: Sequence[ReportLine], data: ReportData) -> str:
         return ""
+
+    # Close the unused space between the last entry and the signature block with one line, as on paper.
+    close_blank_space: bool = False
 
     def ordered(self, lines: Sequence[ReportLine]) -> Sequence[ReportLine]:
         """Print order. Time order by default; a book with parts (Garbage I and II) groups them."""
@@ -437,6 +452,10 @@ def draw_pdf(
         if sy + sh > y:
             raise LayoutError(f"page {info.number}: signature block overlaps the entries")
         sig.drawOn(c, m, sy)
+        if layout.close_blank_space and y - (sy + sh) > 2 * GAP:
+            c.setStrokeColor(INK)
+            c.setLineWidth(0.6)
+            c.line(m, y - GAP, m + w, sy + sh + GAP)
         c.showPage()
     c.save()
     return buf.getvalue()

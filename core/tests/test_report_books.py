@@ -44,14 +44,14 @@ CODED = (Book.ORB_PART_I, Book.ORB_PART_II, Book.CARGO_RECORD, Book.BALLAST_WATE
 MARPOL_BOOKS = (*CODED, Book.GARBAGE)
 
 
-def filled(tpl: EntryTemplate, hour: int) -> dict[str, FieldValue]:
+def filled(tpl: EntryTemplate, step: int) -> dict[str, FieldValue]:
     """Every field with a plausible value of its kind."""
     out: dict[str, FieldValue] = {}
     for name, spec in tpl.fields.items():
         v: object = {
             FieldKind.QUANTITY: 12.5,
             FieldKind.TEXT: f"{spec.label[:20]} text",
-            FieldKind.TIME: (DAY + timedelta(hours=hour)).isoformat(),
+            FieldKind.TIME: (DAY + timedelta(minutes=20 * step)).isoformat(),
             FieldKind.FLAG: True,
             FieldKind.LOCATION: "Rotterdam",
             FieldKind.POSITION: "40°10.0'N 027°30.0'E",
@@ -92,14 +92,14 @@ def books(logbook: Logbook, snapshot, second_officer, chief_engineer):
         for n, tpl in enumerate(MARPOL_CODES.for_book(book) * 3):
             if tpl.entry_code in SKIP.get(book, ()):
                 continue
-            fields = filled(tpl, n % 24)
+            fields = filled(tpl, n)
             if book is Book.GARBAGE:
                 fields["category"] = fv("J" if n == 3 else "B")
             remarks = "" if tpl.fields else "General remark for the record"
             e = tpl.draft(
                 entry_id=uuid4(),
                 vessel_imo=IMO,
-                occurred_at=DAY + timedelta(hours=n % 24),
+                occurred_at=DAY + timedelta(minutes=20 * n),  # in signing order: no missed entries
                 author_id=officer.officer_id,
                 nmea_snapshot=snapshot,
                 fields=fields,
@@ -190,12 +190,19 @@ def test_qr_code_on_every_page(store, books, book):
         assert len(page.get_contents().get_data()) > 5_000  # the QR modules are drawn as vector squares
 
 
-@pytest.mark.parametrize("book", MARPOL_BOOKS)
-def test_correction_is_struck_through_with_reason(store, books, book):
+@pytest.mark.parametrize("book", CODED)
+def test_correction_is_struck_dated_signed_and_followed_by_the_corrected_value(store, books, book):
     text = " ".join(pages_of(store, book))
-    assert f"{books[book]} was 12.5 m³, now 13.75 m³" in text
+    assert f"{books[book]}: 12.5 m³ Struck " in text
     assert "Reason: Figure re-checked" in text
+    assert f"Reason: Figure re-checked {books[book]}: 13.75 m³" in text
     assert "Re-signed:" in text
+
+
+def test_garbage_correction_is_struck_through_with_reason(store, books):
+    text = " ".join(pages_of(store, Book.GARBAGE))
+    assert f"{books[Book.GARBAGE]} was 12.5 m³, now 13.75 m³" in text
+    assert "Reason: Figure re-checked" in text
 
 
 @pytest.mark.parametrize("book", [Book.ENGINE, *MARPOL_BOOKS])
@@ -313,3 +320,66 @@ def test_write_sample_pdfs(store, books):
     for book in (Book.ENGINE, *MARPOL_BOOKS):
         with open(os.path.join(out, f"{book.value.replace('_', '-')}-sample.pdf"), "wb") as f:
             f.write(render(store, book).pdf)
+
+
+# --- MEPC.1/Circ.736/Rev.2 general guidance on ORB entries --------------------------
+
+
+def test_missed_entry_prints_where_it_was_entered_with_both_dates(logbook, snapshot, chief_engineer, store):
+    def signed(code: str, at: datetime, **fields: FieldValue) -> LogEntry:
+        e = MARPOL_CODES.get(Book.ORB_PART_I, code).draft(
+            entry_id=uuid4(), vessel_imo=IMO, occurred_at=at, author_id="CE-KAYA", nmea_snapshot=snapshot, fields=fields
+        )
+        logbook.create(e, "CE-KAYA")
+        logbook.approve(e.entry_id, chief_engineer)
+        logbook.sign(e.entry_id, chief_engineer)
+        return e
+
+    tank = {"tank": fv("Sludge tank 12P"), "capacity_m3": fv(12.0, "m3"), "retained_m3": fv(5.0, "m3")}
+    signed("C11", DAY + timedelta(hours=8), **tank)
+    signed("C11", DAY + timedelta(hours=2), **{**tank, "retained_m3": fv(4.5, "m3")})  # forgotten, entered later
+
+    report = render(store, Book.ORB_PART_I)
+    assert [str(ln.when.hour) for ln in report.data.lines] == ["2", "8"]  # data stays in operation order
+    text = flat(text_of(report.pdf)[0])
+    first, missed = text.index("5.0 m³"), text.index("Entry pertaining to an earlier missed operational entry")
+    assert first < missed < text.index("4.5 m³")  # printed where it was entered, not moved back silently
+    assert "07-OCT-2026 I Entry pertaining to an earlier missed operational entry, entered 07-OCT-2026" in text
+
+
+def test_dates_are_english_whatever_the_locale(monkeypatch):
+    import locale
+
+    from pelorus_core.reports.layout import fmt_date
+
+    try:
+        monkeypatch.setattr(locale, "setlocale", locale.setlocale)
+        locale.setlocale(locale.LC_TIME, "tr_TR.UTF-8")
+    except locale.Error:
+        pass
+    try:
+        assert fmt_date(date(2026, 10, 7)) == "07-OCT-2026"
+        assert fmt_date(date(2026, 8, 1)) == "01-AUG-2026"
+    finally:
+        locale.setlocale(locale.LC_TIME, "C")
+
+
+def test_volumes_keep_one_decimal():
+    from pelorus_core.reports.layout import fmt_scalar
+
+    assert fmt_scalar(15, "m3") == "15.0 m³"
+    assert fmt_scalar(13.75, "m3") == "13.75 m³"
+    assert fmt_scalar(4.0, "h") == "4 h"
+
+
+@pytest.mark.parametrize("book", [*CODED, Book.GARBAGE])
+def test_unused_space_at_the_page_foot_is_closed_with_one_line(store, books, book):
+    assert LAYOUTS[book].close_blank_space
+    assert not LAYOUTS[Book.DECK].close_blank_space and not LAYOUTS[Book.ENGINE].close_blank_space
+    last = pypdf.PdfReader(io.BytesIO(render(store, book).pdf)).pages[-1]
+    assert b" l\nS" in last.get_contents().get_data() or b" l S" in last.get_contents().get_data()
+
+
+@pytest.mark.parametrize("book", CODED)
+def test_entries_signed_in_operation_order_are_not_missed_entries(store, books, book):
+    assert "missed operational entry" not in " ".join(pages_of(store, book))

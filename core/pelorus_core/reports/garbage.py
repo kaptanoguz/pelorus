@@ -207,7 +207,7 @@ class GarbageLayout(CodedBookLayout):
         return t
 
     def ordered(self, lines: Sequence[ReportLine]) -> Sequence[ReportLine]:
-        return sorted(lines, key=_part)  # stable: time order within each part
+        return sorted(super().ordered(lines), key=_part)  # stable: entry order within each part
 
     def break_key(self, line: ReportLine, data: ReportData) -> object:
         return _part(line)

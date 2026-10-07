@@ -7,12 +7,27 @@ Oil Record Book Part I and II, the Cargo Record Book and the Ballast Water
 Record Book (MEPC.369(80)) all print this way; a book layout only names its
 book, title and form note. Code letters, item numbers and labels come from
 the code tables in ``marpol/``, never from here.
+
+Entries follow MEPC.1/Circ.736/Rev.2 (general guidance):
+
+- dates dd-MONTH-yyyy (``fmt_date``), operations in the order executed,
+  volumes in m³ with one decimal at least;
+- a wrong value is struck through with a single line and stays legible, with
+  the date and the signature of the correction beside it, and the corrected
+  value on the next line;
+- an entry signed after entries for later operations is a missed entry: it
+  prints where it was entered, under "Entry pertaining to an earlier missed
+  operational entry" with the entry date, then the operation with its own
+  date (Example 21). It is never refused or moved silently;
+- no empty lines between entries; the unused space at the foot of the page is
+  closed with one line, then the master signs the page.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import datetime
+from uuid import UUID
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
@@ -39,7 +54,7 @@ from .layout import (
     signature_text,
     value_html,
 )
-from .model import ReportData, ReportLine
+from .model import Amendment, ReportData, ReportLine
 
 _COLS = (
     ("Date", 22),
@@ -49,9 +64,42 @@ _COLS = (
 )
 
 
+MISSED_ENTRY = "Entry pertaining to an earlier missed operational entry"
+
+
+def _first_signed(line: ReportLine) -> datetime:
+    return line.signatures[0].signed_at
+
+
+def missed_entries(lines: Sequence[ReportLine]) -> frozenset[UUID]:
+    """Lines (in operation time order) signed after a line for a later operation was signed."""
+    late: set[UUID] = set()
+    earliest_after: datetime | None = None
+    for ln in reversed(lines):
+        signed = _first_signed(ln)
+        if earliest_after is not None and signed > earliest_after:
+            late.add(ln.entry_id)
+        earliest_after = signed if earliest_after is None else min(earliest_after, signed)
+    return frozenset(late)
+
+
+_missed_cache: dict[int, tuple[ReportData, frozenset[UUID]]] = {}
+
+
+def _missed(data: ReportData) -> frozenset[UUID]:
+    hit = _missed_cache.get(id(data))
+    if hit is None or hit[0] is not data:
+        if len(_missed_cache) > 8:
+            _missed_cache.clear()
+        hit = (data, missed_entries(data.lines))
+        _missed_cache[id(data)] = hit
+    return hit[1]
+
+
 class CodedBookLayout(BookLayout):
     pagesize = A4
     book: Book
+    close_blank_space = True
 
     def __init__(self) -> None:
         fixed = sum(w for _, w in _COLS if w)
@@ -82,7 +130,18 @@ class CodedBookLayout(BookLayout):
             return {"occurred_at": "Date/time", "remarks": "Remarks", "entry_code": "Code"}.get(k, k.replace("_", " "))
 
         code = value_html(line.entry_code, self._letter)
-        rows = [
+        rows = []
+        if line.entry_id in _missed(data):
+            entered = line.signatures[0].signed_at.astimezone(tz)
+            rows.append(
+                [
+                    para(fmt_date(entered)),
+                    para("I" if self.book is Book.ORB_PART_I else "", BOLD),
+                    "",
+                    para(f"<b>{MISSED_ENTRY}</b>, entered {fmt_date(entered)} {entered:%H:%M}", BODY),
+                ]
+            )
+        rows += [
             [
                 para(value_html(line.occurred_at, lambda v: fmt_date(_local(v, tz)))),
                 para(code, BOLD),
@@ -95,18 +154,41 @@ class CodedBookLayout(BookLayout):
         order = list(tpl.fields) if tpl else []
         values = sorted(line.fields, key=lambda v: order.index(v.key) if v.key in order else len(order))
         by_item: dict[str, list[str]] = {}
+        corrected: dict[str, list[str]] = {}
         for v in values:
             item = tpl.fields[v.key].item if tpl and v.key in tpl.fields else ""
-            text = f"{esc(label(v.key))}: {value_html(v, lambda x, u=v.unit: fmt_scalar(x, u, tz, day))}"
-            by_item.setdefault(item or "", []).append(text)
-        for item, texts in by_item.items():
-            rows.append(["", "", para(esc(item)), para("; ".join(texts))])
+
+            def shown(x, u=v.unit):
+                return fmt_scalar(x, u, tz, day)
+
+            amended = [a for a in line.amendments if a.key == f"fields.{v.key}"]
+            if not amended:
+                by_item.setdefault(item or "", []).append(f"{esc(label(v.key))}: {value_html(v, shown)}")
+                continue
+            # The wrong value struck through and dated/signed, the corrected value on the next line.
+            out = corrected.setdefault(item or "", [])
+            for a in amended:
+                out.append(
+                    f"<strike>{esc(label(v.key))}: {esc(shown(a.original))}</strike>"
+                    f'<font size="6"> &nbsp; {self._correction_stamp(line, a, tz)}</font>'
+                )
+            current = v.model_copy(update={"struck": (), "markers": ()})
+            out.append(f"{esc(label(v.key))}: {value_html(current, shown)}")
+        for item in dict.fromkeys([*by_item, *corrected]):
+            if item in by_item:
+                rows.append(["", "", para(esc(item)), para("; ".join(by_item[item]))])
+            for n, text in enumerate(corrected.get(item, ())):
+                rows.append(["", "", para(esc(item)) if n == 0 and item not in by_item else "", para(text)])
 
         if line.remarks.value or line.remarks.struck:
             # A code with no items (ORB I code I, BWRB H, ...) is its remarks: no label.
             prefix = "" if tpl is not None and not tpl.fields else "Remarks: "
             rows.append(["", "", "", para(prefix + value_html(line.remarks))])
-        for n in footnotes(line, data, label):
+        # Corrections of a field print on its lines above; the rest (remarks, title, time) as notes.
+        others = line.model_copy(
+            update={"amendments": tuple(a for a in line.amendments if not a.key.startswith("fields."))}
+        )
+        for n in footnotes(others, data, label):
             rows.append(["", "", "", para(n, NOTE)])
         for s in line.signatures:
             word = "Signed" if s is line.signatures[0] else "Re-signed"
@@ -125,6 +207,34 @@ class CodedBookLayout(BookLayout):
             )
         )
         return t
+
+    def ordered(self, lines: Sequence[ReportLine]) -> Sequence[ReportLine]:
+        """Operations in the order executed; a missed entry where it was entered."""
+        late = missed_entries(lines)
+        if not late:
+            return lines
+
+        def key(ln: ReportLine) -> tuple[datetime, datetime]:
+            if ln.entry_id not in late:
+                return (ln.when, _first_signed(ln))
+            # After the last operation already signed when this one was entered.
+            before = [o.when for o in lines if o.entry_id not in late and _first_signed(o) < _first_signed(ln)]
+            return (max(before, default=ln.when), _first_signed(ln))
+
+        return sorted(lines, key=key)
+
+    @staticmethod
+    def _correction_stamp(line: ReportLine, a: Amendment, tz) -> str:
+        t = a.corrected_at.astimezone(tz)
+        s = next((s for s in line.signatures if s.revision >= a.revision), None)
+        signed = (
+            f", signed {esc(s.signer_name)} ({esc(rank_label(s.signer_rank))}) {fmt_date(s.signed_at.astimezone(tz))}"
+            if s
+            else ""
+        )
+        return (
+            f"Struck {fmt_date(t)} {t:%H:%M} by {esc(a.author_id)}{signed}, rev {a.revision}. Reason: {esc(a.reason)}"
+        )
 
     def _template(self, code: object) -> EntryTemplate | None:
         try:
