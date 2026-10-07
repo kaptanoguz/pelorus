@@ -90,17 +90,21 @@ engine = ChecklistEngine(logbook, templates, snapshot_provider=nav.snapshot)
 ```
 
 - Inputs: NMEA 0183 over UDP, TCP or serial (`pip install -e ".[serial]"`),
-  and Signal K delta lines over TCP. Standard library only, apart from pyserial.
+  and Signal K delta lines over TCP. Built on asyncio: `await listener.run()`
+  in an async app, or `listener.start()` to run it in a background thread.
 - Sentences: RMC, GGA, ZDA, VTG, HDT, THS, MWD, MWV (true), DPT, DBT, any talker.
-  Bad checksums are counted and dropped, never used.
 - NMEA 2000 arrives through a gateway, not the CAN bus: either a gateway that
   converts PGNs to 0183 sentences, or a Signal K server fed by an NMEA 2000
   gateway (`--signalk host:8375`).
-- `gps_utc` comes from RMC (status A), or ZDA / Signal K time while a fix is
-  held, so `system_clock_offset_s` is measured on every snapshot.
-- No fix (RMC V, GGA quality 0 or dead reckoning) or no position for 10 s:
-  the snapshot is `unavailable` with the reason and the last known offset.
-  Heading, wind and depth older than 30 s are left out.
+- Proof of absence: an old value never stands in for a missing one. Position
+  is used for 5 s, other values for 10 s. Without a usable position the
+  snapshot status says why: `no_feed` (nothing received, silent feed or no
+  position sentence), `no_fix` (RMC V, GGA quality 0 or dead reckoning) or
+  `invalid_checksum` (the latest RMC/GGA was corrupt). A corrupt sentence
+  also drops every value it would have refreshed.
+- Clock drift: `gps_utc` comes from RMC (status A), or ZDA / Signal K time
+  while a fix is held, so `system_clock_offset_s` is measured on every
+  snapshot. Without a fix the last measured offset and its time are kept.
 - The lines each value came from are kept in `raw_sentences`.
 - Sensor data only fills the draft. The listener never writes to the log.
 

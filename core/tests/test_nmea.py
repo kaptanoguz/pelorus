@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import json
 import socket
 import threading
@@ -164,9 +166,9 @@ def test_signalk_not_json():
 # --- NavState snapshot ------------------------------------------------------
 
 
-def test_no_data_is_unavailable_with_reason(nav):
+def test_no_data_is_no_feed_with_reason(nav):
     snap = nav.snapshot()
-    assert snap.status == "unavailable"
+    assert snap.status == "no_feed"
     assert snap.reason == "no data received from nmea0183://udp:10110"
     assert snap.system_clock_offset_s is None
 
@@ -209,22 +211,64 @@ def test_fix_lost_keeps_last_offset_and_reason(nav, fake):
     nav.feed_line(RMC)
     fake.tick(3)
     nav.feed_line(s("GPRMC,040003.00,V,,,,,,,071026,,,N"))
-    fake.tick(4)
+    fake.tick(1)
+    nav.feed_line(s("GPRMC,040004.00,V,,,,,,,071026,,,N"))
+    fake.tick(1)
     snap = nav.snapshot()
-    assert snap.status == "unavailable"
-    assert snap.reason == "no GNSS fix from nmea0183://udp:10110 (RMC status V) for 4 s"
+    assert snap.status == "no_fix"
+    assert snap.latitude is None  # the last good position is not carried
+    assert snap.reason == "RMC status V (nmea0183://udp:10110, for 2 s)"
+    assert snap.raw_sentences == (s("GPRMC,040004.00,V,,,,,,,071026,,,N"),)
     assert snap.system_clock_offset_s == 2.5
     assert snap.offset_measured_at == datetime(2026, 10, 7, 4, 0, tzinfo=UTC)
     assert snap.captured_at == fake.wall()
 
 
-def test_feed_silent_goes_unavailable(nav, fake):
+def test_feed_silent_goes_no_feed(nav, fake):
     nav.feed_line(RMC)
-    fake.tick(11)
+    fake.tick(5)
+    assert nav.snapshot().status == "captured"
+    fake.tick(1)
     snap = nav.snapshot()
-    assert snap.status == "unavailable"
-    assert snap.reason == "no position from nmea0183://udp:10110 for 11 s"
+    assert snap.status == "no_feed"
+    assert snap.reason == "nmea0183://udp:10110 silent for 6 s"
+    assert snap.latitude is None
     assert snap.system_clock_offset_s == 2.5
+
+
+def test_feed_alive_without_position_sentence(nav, fake):
+    nav.feed_line(RMC)
+    for _ in range(7):
+        fake.tick(1)
+        nav.feed_line(HDT)
+    snap = nav.snapshot()
+    assert snap.status == "no_feed"
+    assert snap.reason == "no position from nmea0183://udp:10110 for 7 s"
+
+
+def test_corrupt_position_sentence_is_invalid_checksum_not_last_value(nav, fake):
+    nav.feed_line(RMC)
+    nav.feed_line(HDT)
+    fake.tick(1)
+    nav.feed_line(RMC[:-2] + "00")
+    snap = nav.snapshot()
+    assert snap.status == "invalid_checksum"
+    assert snap.latitude is None and snap.heading_deg is None
+    assert snap.reason == "RMC rejected (nmea0183://udp:10110, for 0 s)"
+    assert snap.raw_sentences == (RMC[:-2] + "00",)  # the corrupt line is the evidence
+    assert snap.system_clock_offset_s == 2.5  # drift still on record
+    fake.tick(1)
+    nav.feed_line(GGA)  # next valid position clears it
+    assert nav.snapshot().status == "captured"
+
+
+def test_corrupt_heading_drops_heading_only(nav):
+    nav.feed_line(RMC)
+    nav.feed_line(HDT)
+    nav.feed_line(HDT[:-2] + "00")
+    snap = nav.snapshot()
+    assert snap.status == "captured" and snap.heading_deg is None
+    assert snap.latitude == 40.9712
 
 
 def test_stale_heading_dropped_while_position_fresh(nav, fake):
@@ -255,7 +299,7 @@ def test_time_older_than_fix_age_reports_last_offset(nav, fake):
 
 def test_bad_lines_are_counted_not_fatal(nav):
     nav.feed_line("garbage")
-    nav.feed_line(RMC[:-2] + "00")
+    nav.feed_line(HDT[:-2] + "00")
     nav.feed_line(s("GPRMC,040000.00,A,4058.272,N,02847.346,E,-1.0,272.0,071026,,"))
     nav.feed_line(s("GPGSV,3,1,11"))
     nav.feed_line(RMC)
@@ -300,6 +344,28 @@ def test_checklist_draft_takes_fields_from_listener(logbook, pre_arrival, nav, s
 
 
 # --- sockets ----------------------------------------------------------------
+
+
+def test_listener_runs_inside_an_asyncio_app():
+    port = _free_port(socket.SOCK_DGRAM)
+    nav = NavState(f"nmea0183://udp:{port}")
+
+    async def main() -> None:
+        task = asyncio.create_task(NmeaListener(nav, [UdpSource(port, bind="127.0.0.1")]).run())
+        loop = asyncio.get_running_loop()
+        tx, _ = await loop.create_datagram_endpoint(asyncio.DatagramProtocol, remote_addr=("127.0.0.1", port))
+        for _ in range(100):
+            tx.sendto(f"{RMC}\r\n".encode())
+            await asyncio.sleep(0.02)
+            if nav.stats().used:
+                break
+        tx.close()
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
+
+    asyncio.run(main())
+    assert nav.snapshot().status == "captured"
 
 
 def _free_port(kind: int) -> int:

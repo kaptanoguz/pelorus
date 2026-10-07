@@ -27,7 +27,16 @@ _MS_TO_KN = 3600 / 1852
 
 
 class NmeaError(ValueError):
-    """A line that looks like NMEA but cannot be trusted (bad checksum, bad field)."""
+    """A line that looks like NMEA but cannot be trusted (bad checksum, bad field).
+
+    ``sentence`` is the sentence type (e.g. 'RMC') when it could still be read,
+    so the caller can drop the values that sentence would have refreshed.
+    """
+
+    def __init__(self, message: str, sentence: str | None = None, bad_checksum: bool = False) -> None:
+        super().__init__(message)
+        self.sentence = sentence
+        self.bad_checksum = bad_checksum
 
 
 @dataclass(frozen=True)
@@ -69,13 +78,14 @@ def parse_sentence(line: str, require_checksum: bool = True) -> Reading | None:
     if raw.startswith("!"):
         return None  # AIS encapsulation; not used for the log draft
     body, star, given = raw[1:].partition("*")
-    if star:
-        if checksum(body) != given[:2].upper():
-            raise NmeaError(f"checksum mismatch: {raw}")
-    elif require_checksum:
-        raise NmeaError(f"missing checksum: {raw}")
     parts = body.split(",")
     address = parts[0]
+    guess = address[-3:] if len(address) == 5 and address.isalnum() else None
+    if star:
+        if checksum(body) != given[:2].upper():
+            raise NmeaError(f"checksum mismatch: {raw}", sentence=guess, bad_checksum=True)
+    elif require_checksum:
+        raise NmeaError(f"missing checksum: {raw}", sentence=guess, bad_checksum=True)
     if len(address) != 5 or address.startswith("P"):
         return None  # proprietary or query sentence
     kind = address[-3:]
@@ -85,7 +95,7 @@ def parse_sentence(line: str, require_checksum: bool = True) -> Reading | None:
     try:
         return handler(kind, raw, parts[1:])
     except (IndexError, ValueError) as exc:
-        raise NmeaError(f"bad {kind} fields: {raw}") from exc
+        raise NmeaError(f"bad {kind} fields: {raw}", sentence=kind) from exc
 
 
 # --- field helpers ----------------------------------------------------------

@@ -91,12 +91,15 @@ class FieldValue(Model):
 class NmeaSnapshot(Model):
     """Navigation and machinery data at the moment the draft was opened.
 
-    Required on every LogEntry. When no feed is available the snapshot says so
-    with ``status='unavailable'`` and a reason, so the absence is on record too.
+    Required on every LogEntry. When there is no usable data the snapshot says
+    why instead of carrying old values, so the absence is on record too:
+    ``no_feed`` (nothing received), ``no_fix`` (receiver reports no GNSS fix),
+    ``invalid_checksum`` (the latest position sentence was corrupt) or
+    ``unavailable`` (no listener configured, or any other reason).
     Sensor data only fills the draft; it is not the official record.
     """
 
-    status: Literal["captured", "unavailable"]
+    status: Literal["captured", "no_feed", "no_fix", "invalid_checksum", "unavailable"]
     captured_at: AwareDatetime | None = Field(
         default=None, description="System clock time when the snapshot was taken."
     )
@@ -141,8 +144,8 @@ class NmeaSnapshot(Model):
     def _status_consistent(self) -> NmeaSnapshot:
         if self.status == "captured" and self.captured_at is None:
             raise ValueError("captured snapshot needs captured_at")
-        if self.status == "unavailable" and not self.reason:
-            raise ValueError("unavailable snapshot needs a reason")
+        if self.status != "captured" and not self.reason:
+            raise ValueError(f"{self.status} snapshot needs a reason")
         if (self.system_clock_offset_s is None) != (self.offset_measured_at is None):
             raise ValueError("system_clock_offset_s and offset_measured_at go together")
         if self.gps_utc and self.captured_at and self.system_clock_offset_s is not None:
@@ -158,10 +161,11 @@ class NmeaSnapshot(Model):
         captured_at: datetime | None = None,
         last_offset_s: float | None = None,
         last_offset_measured_at: datetime | None = None,
+        status: Literal["no_feed", "no_fix", "invalid_checksum", "unavailable"] = "unavailable",
     ) -> NmeaSnapshot:
-        """No feed. Records the system time and the last known clock offset, if any."""
+        """No usable data. Records the system time and the last known clock offset, if any."""
         return cls(
-            status="unavailable",
+            status=status,
             reason=reason,
             captured_at=captured_at,
             system_clock_offset_s=last_offset_s,
