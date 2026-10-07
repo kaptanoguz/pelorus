@@ -1,3 +1,4 @@
+# ruff: noqa: F811  (fixtures imported from test_ship_app are used as arguments)
 import json
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
@@ -326,3 +327,46 @@ def test_watermark_never_changes_the_page_seals(services, tmp_path):  # noqa: F8
     a = render_report(events, req, ship, "https://o.example/p", exported_at=T0)
     b = render_report(events, req, ship, "https://o.example/p", exported_at=T0, watermark="UNLICENSED COPY")
     assert a.seals == b.seals and a.pdf != b.pdf
+
+
+# --- development bypass ----------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("env", "expected"),
+    [
+        ({"PELORUS_ENV": "development", "PELORUS_BYPASS_LICENSE": "true"}, True),
+        ({"PELORUS_ENV": "development", "PELORUS_BYPASS_LICENSE": "1"}, True),
+        ({"PELORUS_ENV": "production", "PELORUS_BYPASS_LICENSE": "true"}, False),
+        ({"PELORUS_BYPASS_LICENSE": "true"}, False),
+        ({"PELORUS_ENV": "development"}, False),
+        ({"PELORUS_ENV": "development", "PELORUS_BYPASS_LICENSE": "false"}, False),
+        ({}, False),
+    ],
+)
+def test_bypass_needs_both_variables(env, expected, caplog):
+    from pelorus_core.license_validator import bypass_enabled
+
+    assert bypass_enabled(env) is expected
+    if env.get("PELORUS_BYPASS_LICENSE") == "true" and not expected:
+        assert "ignored" in caplog.text
+
+
+def test_bypass_lets_records_through_and_marks_everything(services, draft, tmp_path):  # noqa: F811
+    entry = draft()
+    guard = LicenseGuard(IMO, tmp_path / "none.key", None, bypass=True, cache_seconds=0)
+    c = app_with(services, guard)
+    assert guard.status().state is LicenseState.BYPASS and guard.watermark() == "DEV - LICENCE BYPASSED"
+    assert approve(c, entry).status_code == 200
+    assert c.get("/v1/license").json()["state"] == "bypass"
+
+
+def test_without_bypass_the_same_setup_is_read_only(services, draft, tmp_path):  # noqa: F811
+    guard = LicenseGuard(IMO, tmp_path / "none.key", None, cache_seconds=0)
+    assert approve(app_with(services, guard), draft()).status_code == 403
+
+
+def test_production_image_pins_the_environment():
+    root = Path(__file__).resolve().parents[2] / "deploy"
+    assert "PELORUS_ENV=production" in (root / "backend.Dockerfile").read_text()
+    assert "${PELORUS_ENV:-production}" in (root / "docker-compose.yml").read_text()

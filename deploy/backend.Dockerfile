@@ -9,7 +9,7 @@ RUN pip wheel --wheel-dir /wheels ".[ship,reports,serial]"
 
 FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    PELORUS_DB=/data/pelorus-ship.sqlite
+    PELORUS_DB=/data/pelorus-ship.sqlite PELORUS_ENV=production
 RUN --mount=type=bind,from=build,source=/wheels,target=/wheels \
     pip install --no-index --find-links=/wheels "pelorus-core[ship,reports,serial]" \
  && useradd --system --uid 10001 --home-dir /data pelorus \

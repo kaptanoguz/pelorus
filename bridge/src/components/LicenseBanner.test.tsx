@@ -24,6 +24,10 @@ describe("LicenseBanner", () => {
     show({ ...base, state: "expiring", message: "Licence expires 2026-11-01 (20 days)." });
     expect(screen.getByRole("status").textContent).toContain("expires 2026-11-01");
   });
+  it("marks a development bypass loudly", () => {
+    show({ ...base, state: "bypass", message: "LICENCE BYPASS (dev)" });
+    expect(screen.getByRole("alert").textContent).toMatch(/LICENCE BYPASS \(dev\)/);
+  });
   it("says read-only and that reading and PDFs remain", () => {
     show({ ...base, state: "read_only", writable: false, reason: "expired", message: "Read-only: licence expired" });
     expect(screen.getByRole("alert").textContent).toMatch(/READ-ONLY/);

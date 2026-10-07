@@ -39,11 +39,12 @@ import binascii
 import hashlib
 import hmac
 import json
+import logging
 import os
 import sys
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
@@ -56,6 +57,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
 
+log = logging.getLogger("pelorus.license")
 MIN_KEY_BITS = 2048
 DEFAULT_GRACE_DAYS = 14
 DEFAULT_WARN_DAYS = 30
@@ -69,6 +71,7 @@ class LicenseState(StrEnum):
     EXPIRING = "expiring"
     GRACE = "grace"
     READ_ONLY = "read_only"
+    BYPASS = "bypass"  # development only; see ``bypass_enabled``
 
 
 class ReadOnlyReason(StrEnum):
@@ -139,6 +142,26 @@ def sign_license(private_key: rsa.RSAPrivateKey, payload: LicensePayload) -> byt
     sig = private_key.sign(canonical(raw), _PSS, hashes.SHA256())
     doc = {"v": FORMAT_VERSION, "payload": raw, "signature": base64.b64encode(sig).decode()}
     return (json.dumps(doc, indent=2, sort_keys=True) + "\n").encode()
+
+
+BYPASS_STAMP = "DEV - LICENCE BYPASSED"
+
+
+def bypass_enabled(env: Mapping[str, str]) -> bool:
+    """Development bypass: needs ``PELORUS_ENV=development`` AND ``PELORUS_BYPASS_LICENSE=true``.
+
+    The production image and compose file pin ``PELORUS_ENV=production``, so a ship
+    cannot switch the licence off with one variable. If the bypass is asked for
+    anywhere else it is ignored and a warning is logged.
+    """
+    asked = env.get("PELORUS_BYPASS_LICENSE", "").strip().lower() in {"1", "true", "yes"}
+    if not asked:
+        return False
+    if env.get("PELORUS_ENV", "").strip().lower() != "development":
+        log.warning("PELORUS_BYPASS_LICENSE ignored: it only works with PELORUS_ENV=development")
+        return False
+    log.warning("LICENCE CHECK BYPASSED (development): this copy must never run on a ship")
+    return True
 
 
 class LicenseError(Exception):
@@ -233,7 +256,9 @@ class LicenseGuard:
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         warn_days: int = DEFAULT_WARN_DAYS,
         cache_seconds: float = 10.0,
+        bypass: bool = False,
     ) -> None:
+        self.bypass = bypass
         self.vessel_imo = vessel_imo
         self.license_path = Path(license_path)
         self._key: rsa.RSAPublicKey | None = None
@@ -359,6 +384,10 @@ class LicenseGuard:
         )
 
     def _evaluate(self) -> LicenseStatus:
+        if self.bypass:
+            return LicenseStatus(
+                state=LicenseState.BYPASS, writable=True, message="LICENCE BYPASS (dev): no licence is being checked."
+            )
         now, rollback = self._now()
         loaded = self._license()
         if loaded.payload is None:
@@ -407,8 +436,11 @@ class LicenseGuard:
         return LicenseStatus(state=LicenseState.ACTIVE, writable=True, message="Licensed.", **common)
 
     def watermark(self) -> str | None:
-        """Text for inspector PDFs: set exactly when new records are closed."""
-        return None if self.status().writable else "UNLICENSED COPY"
+        """Text for inspector PDFs: set when new records are closed, or when the licence is bypassed (dev)."""
+        st = self.status()
+        if st.state is LicenseState.BYPASS:
+            return BYPASS_STAMP
+        return None if st.writable else "UNLICENSED COPY"
 
 
 def _main(argv: list[str]) -> int:

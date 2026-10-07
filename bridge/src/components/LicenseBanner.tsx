@@ -8,6 +8,13 @@ import { useLicenseStatus } from "../api/queries";
 export function LicenseBanner() {
   const { data } = useLicenseStatus();
   if (!data || data.state === "active") return null;
+  if (data.state === "bypass") {
+    return (
+      <div role="alert" className="border-b border-alarm bg-alarm/15 px-5 py-2 text-sm font-semibold text-alarm">
+        LICENCE BYPASS (dev). No licence is being checked; this copy is not for a ship.
+      </div>
+    );
+  }
   if (!data.writable) {
     return (
       <div role="alert" className="border-b border-alarm bg-alarm/15 px-5 py-2 text-sm text-alarm">

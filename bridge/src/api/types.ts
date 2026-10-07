@@ -456,7 +456,7 @@ export interface AcknowledgeOrderRequest {
 
 /** GET /v1/license (core license_api.py). `writable` false = the ship server runs read-only: new records and signatures answer 403 license_read_only. */
 export interface LicenseStatus {
-  state: "active" | "expiring" | "grace" | "read_only";
+  state: "active" | "expiring" | "grace" | "read_only" | "bypass";
   writable: boolean;
   reason: string | null;
   message: string;
