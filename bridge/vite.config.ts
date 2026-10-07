@@ -4,7 +4,10 @@ import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { PALETTES } from "./src/theme/tokens.js";
 
+import pkg from "./package.json" with { type: "json" };
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
     VitePWA({

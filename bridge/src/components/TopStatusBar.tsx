@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { BridgeStatus, NmeaSnapshot } from "../api/types";
 import {
   NAV_STATUS_LABEL,
@@ -6,11 +7,10 @@ import {
   formatHeading,
   formatLat,
   formatLon,
-  formatSpeed,
   formatZoneDescription,
 } from "../lib/format";
-import { HaltIcon, LinkIcon, LinkOffIcon, SyncIcon, SyncOffIcon } from "./icons";
-import { ThemeToggle } from "./ThemeToggle";
+import { ClockIcon, FlagIcon, GaugeIcon, HaltIcon, HeadingIcon, LinkOffIcon, PinIcon, ShipSketch } from "./icons";
+import { Card, Tag } from "./ui";
 
 export interface TopStatusBarProps {
   now: Date;
@@ -27,19 +27,7 @@ export interface TopStatusBarProps {
 /** PC clock vs GNSS UTC beyond this is flagged. */
 const CLOCK_OFFSET_WARN_S = 2;
 
-function Cell({ label, children, wide = false }: { label: string; children: React.ReactNode; wide?: boolean }) {
-  return (
-    <div className={`flex min-w-0 flex-col justify-center gap-0.5 px-3 ${wide ? "min-w-[15rem]" : ""}`}>
-      <span className="text-[0.6875rem] uppercase tracking-[0.12em] text-muted">{label}</span>
-      {children}
-    </div>
-  );
-}
-
-function Value({ children, tone = "ink" }: { children: React.ReactNode; tone?: "ink" | "muted" | "caution" | "alarm" }) {
-  const color = { ink: "text-ink", muted: "text-muted", caution: "text-caution", alarm: "text-alarm" }[tone];
-  return <span className={`whitespace-nowrap font-mono text-data tabular-nums ${color}`}>{children}</span>;
-}
+const DATE_FMT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", weekday: "short", timeZone: "UTC" });
 
 /**
  * Why navigation values are not shown, or null when they are current.
@@ -59,105 +47,205 @@ function navUnavailable(p: TopStatusBarProps): { label: string; detail: string }
   return null;
 }
 
-export function TopStatusBar(props: TopStatusBarProps) {
-  const { now, status, statusAt, serverReachable } = props;
+/** "nmea0183://bridge-gps-1" -> "NMEA 0183"; the full feed is in the tooltip. */
+function feedLabel(feed: string | null | undefined): string {
+  const scheme = feed?.split("://")[0] ?? "";
+  return { nmea0183: "NMEA 0183", nmea2000: "NMEA 2000", signalk: "Signal K" }[scheme] ?? "GNSS";
+}
+
+function Metric({ icon, label, children, sub, title }: { icon: ReactNode; label: string; children: ReactNode; sub?: ReactNode; title?: string }) {
+  return (
+    <div title={title} className="flex min-w-0 flex-col gap-2 px-5 py-4">
+      <span className="flex items-center gap-2 whitespace-nowrap text-xs font-medium uppercase tracking-[0.06em] text-muted">
+        <span className="text-accent">{icon}</span>
+        {label}
+      </span>
+      <span className="whitespace-nowrap font-mono text-data font-medium tabular-nums text-ink">{children}</span>
+      {sub && <span className="text-xs text-muted">{sub}</span>}
+    </div>
+  );
+}
+
+const Unit = ({ children }: { children: ReactNode }) => <span className="ml-1 text-sm font-normal text-muted">{children}</span>;
+const Blank = () => <span className="text-muted">—</span>;
+
+function VesselCard({ status }: { status: BridgeStatus | undefined }) {
+  const v = status?.vessel;
+  return (
+    <Card className="relative flex min-h-[10rem] flex-col justify-between overflow-hidden p-5">
+      <ShipSketch className="pointer-events-none absolute -right-4 bottom-0 w-56 text-line" />
+      <div className="relative flex flex-col gap-1">
+        <span className="text-xl font-semibold uppercase tracking-wide text-ink">{v?.name ?? "—"}</span>
+        <span className="flex items-center gap-3 font-mono text-sm text-muted">
+          {v ? `IMO ${v.imo}` : "IMO —"}
+          {v && <Tag>{v.flag}</Tag>}
+        </span>
+        {v && <span className="text-sm text-muted">{v.vessel_type}</span>}
+      </div>
+    </Card>
+  );
+}
+
+function NavCard(props: TopStatusBarProps & { navOff: { label: string; detail: string } | null }) {
+  const { now, status, navOff } = props;
   const vessel = status?.vessel;
-  const navOff = navUnavailable(props);
   const nav = navOff ? null : status?.nav;
   const offset = nav?.system_clock_offset_s;
-  const sync = status?.sync;
 
   return (
-    <header className="flex flex-wrap items-stretch divide-x divide-line border-b border-line bg-surface py-2">
-      <Cell label={vessel ? `IMO ${vessel.imo}` : "Vessel"}>
-        <span className="truncate text-base font-semibold tracking-wide text-ink">{vessel?.name ?? "—"}</span>
-      </Cell>
+    <Card className="grid grid-cols-2 divide-line sm:grid-cols-[auto_minmax(13rem,1.4fr)_auto_auto_auto] sm:divide-x">
+      <Metric
+        icon={<ClockIcon size={18} />}
+        label="UTC"
+        sub={
+          <>
+            {DATE_FMT.format(now)}
+            {vessel && (
+              <span className="block whitespace-nowrap">
+                Ship time {formatClock(now, vessel.ship_time_offset_min).slice(0, 5)} · {formatZoneDescription(vessel.ship_time_offset_min)}
+              </span>
+            )}
+          </>
+        }
+      >
+        {formatClock(now)}
+        <Unit>Z</Unit>
+      </Metric>
 
-      <Cell label="UTC">
-        <Value>{formatClock(now)}Z</Value>
-      </Cell>
-
-      <Cell label={vessel ? `Ship time · ${formatZoneDescription(vessel.ship_time_offset_min)}` : "Ship time"}>
-        <Value tone={vessel ? "ink" : "muted"}>{vessel ? formatClock(now, vessel.ship_time_offset_min) : "--:--:--"}</Value>
-      </Cell>
-
-      <Cell label={nav ? `Position · ${nav.feed ?? "GNSS"}` : "Position"} wide>
+      <Metric icon={<PinIcon size={18} />} label={nav ? `Position (${feedLabel(nav.feed)})` : "Position"} title={nav?.feed ?? undefined}>
         {nav && nav.latitude != null && nav.longitude != null ? (
-          <Value>
-            {formatLat(nav.latitude)} {formatLon(nav.longitude)}
-          </Value>
+          <span className="flex flex-col leading-tight">
+            <span>{formatLat(nav.latitude)}</span>
+            <span>{formatLon(nav.longitude)}</span>
+          </span>
         ) : (
           <span title={navOff?.detail} className="flex flex-col">
-            <Value tone="alarm">{navOff?.label ?? "NO POSITION"}</Value>
-            {navOff?.detail && <span className="max-w-[18rem] truncate text-xs text-muted">{navOff.detail}</span>}
+            <span className="text-alarm">{navOff?.label ?? "NO POSITION"}</span>
+            {navOff?.detail && <span className="max-w-[18rem] truncate font-sans text-xs font-normal text-muted">{navOff.detail}</span>}
           </span>
         )}
-      </Cell>
+      </Metric>
 
-      <Cell label="SOG">
-        <Value tone={nav?.sog_kn != null ? "ink" : "muted"}>{nav?.sog_kn != null ? formatSpeed(nav.sog_kn) : "—"}</Value>
-      </Cell>
+      <Metric icon={<GaugeIcon size={18} />} label="SOG">
+        {nav?.sog_kn != null ? (
+          <>
+            {nav.sog_kn.toFixed(1)}
+            <Unit>kn</Unit>
+          </>
+        ) : (
+          <Blank />
+        )}
+      </Metric>
 
-      <Cell label="HDG">
-        <Value tone={nav?.heading_deg != null ? "ink" : "muted"}>
-          {nav?.heading_deg != null ? formatHeading(nav.heading_deg) : "—"}
-        </Value>
-      </Cell>
-
-      {offset != null && Math.abs(offset) > CLOCK_OFFSET_WARN_S && (
-        <Cell label="PC clock">
-          <Value tone="caution">
-            {offset > 0 ? "+" : "−"}
-            {Math.abs(offset).toFixed(1)} s vs GNSS
-          </Value>
-        </Cell>
-      )}
-
-      <div className="ml-auto flex flex-wrap items-stretch divide-x divide-line">
-        <Cell label="Ship server">
-          {serverReachable ? (
-            <span className="flex items-center gap-2 text-ok">
-              <LinkIcon />
-              <span className="text-sm font-medium uppercase">Connected</span>
+      <Metric
+        icon={<HeadingIcon size={18} />}
+        label="HDG"
+        sub={
+          offset != null && Math.abs(offset) > CLOCK_OFFSET_WARN_S ? (
+            <span className="text-caution">
+              PC clock {offset > 0 ? "+" : "−"}
+              {Math.abs(offset).toFixed(1)} s vs GNSS
             </span>
-          ) : (
-            <span role="status" className="flex items-center gap-2 text-alarm">
-              <LinkOffIcon />
-              <span className="text-sm font-medium">
-                <span className="uppercase">Offline</span>
-                {statusAt ? <span className="font-mono"> · {formatAge(statusAt, now)}</span> : null}
-              </span>
-            </span>
-          )}
-        </Cell>
+          ) : undefined
+        }
+      >
+        {nav?.heading_deg != null ? formatHeading(nav.heading_deg) : <Blank />}
+      </Metric>
 
-        <Cell label="Office sync">
-          {!sync || !serverReachable ? (
-            <span className="text-sm uppercase text-muted">Unknown</span>
-          ) : sync.state === "online" ? (
-            <span className="flex items-center gap-2 text-ok">
-              <SyncIcon />
-              <span className="text-sm font-medium uppercase">Online</span>
-            </span>
-          ) : sync.state === "offline" ? (
-            <span title={sync.detail ?? undefined} className="flex items-center gap-2 text-caution">
-              <SyncOffIcon />
-              <span className="text-sm font-medium uppercase">
-                Offline · {sync.unsent_events} queued
-              </span>
-            </span>
-          ) : (
-            <span role="alert" title={sync.detail ?? undefined} className="flex items-center gap-2 text-alarm">
-              <HaltIcon />
-              <span className="text-sm font-medium uppercase">Halted · check</span>
-            </span>
-          )}
-        </Cell>
+      <Metric icon={<FlagIcon size={18} />} label="ETA" sub="No voyage plan">
+        <Blank />
+      </Metric>
+    </Card>
+  );
+}
 
-        <div className="flex items-center px-3">
-          <ThemeToggle />
-        </div>
+type Health = "ok" | "caution" | "alarm" | "unknown";
+
+const DOT: Record<Health, string> = {
+  ok: "bg-ok",
+  caution: "bg-caution",
+  alarm: "bg-alarm",
+  unknown: "bg-line",
+};
+
+/**
+ * Health of the feeds the bridge screen can actually see. No percentage:
+ * there is nothing measured behind one.
+ */
+function HealthCard({ status, serverReachable, navOff, statusAt, now }: TopStatusBarProps & { navOff: { label: string } | null }) {
+  const known = serverReachable && status !== undefined;
+  const nav = status?.nav;
+  const sync = status?.sync;
+  const rows: { key: string; label: string; health: Health; title: string }[] = [
+    { key: "server", label: "Server", health: serverReachable ? "ok" : "alarm", title: serverReachable ? "Ship server connected" : "Ship server offline" },
+    {
+      key: "nmea",
+      label: "NMEA",
+      health: !known ? "unknown" : nav?.status === "no_feed" || nav?.status === "unavailable" ? "alarm" : nav?.status === "invalid_checksum" ? "caution" : "ok",
+      title: !known ? "Unknown" : nav?.status === "captured" ? "Feed live" : (nav?.reason ?? ""),
+    },
+    {
+      key: "gps",
+      label: "GPS",
+      health: !known ? "unknown" : navOff ? "alarm" : "ok",
+      title: !known ? "Unknown" : navOff ? navOff.label : "GNSS fix",
+    },
+    {
+      key: "sync",
+      label: "Sync",
+      health: !known || !sync ? "unknown" : sync.state === "online" ? "ok" : sync.state === "offline" ? "caution" : "alarm",
+      title: sync?.detail ?? (sync ? `Office sync ${sync.state}` : "Unknown"),
+    },
+  ];
+  const bad = rows.filter((r) => r.health === "alarm" || r.health === "caution");
+
+  return (
+    <Card className="flex flex-col justify-between gap-4 p-5">
+      <div className="flex flex-col gap-1">
+        <span className="text-xs font-semibold uppercase tracking-[0.06em] text-ink">System health</span>
+        {!serverReachable ? (
+          <span role="status" className="flex items-center gap-2 text-sm font-medium text-alarm">
+            <LinkOffIcon />
+            Ship server offline{statusAt ? ` · last data ${formatAge(statusAt, now)} ago` : ""}
+          </span>
+        ) : sync?.state === "halted" ? (
+          <span role="alert" title={sync.detail ?? undefined} className="flex items-center gap-2 text-sm font-medium text-alarm">
+            <HaltIcon />
+            Office sync halted · check
+          </span>
+        ) : sync?.state === "offline" ? (
+          <span title={sync.detail ?? undefined} className="text-sm font-medium text-caution">
+            Office sync offline · {sync.unsent_events} queued
+          </span>
+        ) : bad.length ? (
+          <span className="text-sm font-medium text-caution">{bad.map((b) => b.label).join(", ")} degraded</span>
+        ) : (
+          <span className="text-sm font-medium text-ok">All feeds OK</span>
+        )}
       </div>
-    </header>
+      <ul className="grid grid-cols-4 gap-2">
+        {rows.map((r) => (
+          <li key={r.key} title={r.title} className="flex flex-col items-center gap-2">
+            <span className={`h-3 w-3 rounded-full ${DOT[r.health]}`} aria-hidden="true" />
+            <span className="text-xs font-medium uppercase text-muted">
+              {r.label}
+              <span className="sr-only">: {r.health}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+/** Top row: vessel, navigation from the NMEA snapshot, and feed health. */
+export function TopStatusBar(props: TopStatusBarProps) {
+  const navOff = navUnavailable(props);
+  return (
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(16rem,1fr)_minmax(0,2.6fr)_minmax(15rem,1fr)]">
+      <VesselCard status={props.status} />
+      <NavCard {...props} navOff={navOff} />
+      <HealthCard {...props} navOff={navOff} />
+    </div>
   );
 }

@@ -16,7 +16,7 @@
 // says so while this layer is in use (BridgeApi.isDemo).
 
 import { PinRejected, ShipServerUnreachable, SignRefused, type BridgeApi } from "./client";
-import type { AssignedChecklist, BridgeStatus, NmeaSnapshot, Officer, QueuedEntry, Rank, SuggestedEvent } from "./types";
+import type { ActivityItem, AssignedChecklist, BridgeStatus, NmeaSnapshot, Officer, OperationalNote, QueuedEntry, Rank, SuggestedEvent } from "./types";
 
 export type MockFault = "server-down" | "no-feed" | "no-fix" | "sync-offline" | "sync-halted";
 
@@ -107,7 +107,15 @@ async function respond<T>(make: () => T): Promise<T> {
   return make();
 }
 
-function pendingEntry(id: string, title: string, code: string, minutesAgo: number, origin: QueuedEntry["current"]["origin_ref"], fields: QueuedEntry["current"]["fields"]): QueuedEntry {
+function pendingEntry(
+  id: string,
+  title: string,
+  code: string,
+  minutesAgo: number,
+  origin: QueuedEntry["current"]["origin_ref"],
+  fields: QueuedEntry["current"]["fields"],
+  extra: { remarks?: string; author_id?: string } = {},
+): QueuedEntry {
   const at = new Date(START - minutesAgo * 60_000);
   return {
     status: "pending",
@@ -120,8 +128,8 @@ function pendingEntry(id: string, title: string, code: string, minutesAgo: numbe
       title,
       occurred_at: at.toISOString(),
       fields,
-      remarks: "",
-      author_id: "system",
+      remarks: extra.remarks ?? "",
+      author_id: extra.author_id ?? "system",
       nmea_snapshot: navSnapshot(at),
       origin_ref: origin,
     },
@@ -144,6 +152,7 @@ function queue(): QueuedEntry[] {
         longitude: { value: 27.18, unit: "deg", source: "nmea0183", source_ref: "GPGGA @ bridge-gps-1" },
         result: { value: "Both pumps tested, emergency comms OK", source: "checklist", source_ref: "deck.pre_arrival/steering_gear_test" },
       },
+      { remarks: "No abnormalities.", author_id: "demo-2o" },
     ),
     pendingEntry(
       "0f9a7c11-3b2d-4c8e-9e61-2a7c5d4b9f22",
@@ -181,6 +190,16 @@ function update(entryId: string, revision: number, change: (e: QueuedEntry) => Q
 export const mockBridgeApi: BridgeApi = {
   isDemo: true,
 
+  dismissEntry: (entryId, revision, officerId, reason) =>
+    respond(() =>
+      update(entryId, revision, (e) => {
+        if (e.status !== "pending") throw new SignRefused(`Entry is ${e.status}; only a pending draft can be dismissed`);
+        if (reason.trim().length < 3) throw new SignRefused("Give a reason for dismissing");
+        // Kept in the queue state as dismissed; nothing is deleted.
+        return { ...e, status: "dismissed", approved_by: null, dismissed_by: officerId, dismissed_reason: reason.trim() }
+      }),
+    ),
+
   approveEntry: (entryId, revision, officerId) =>
     respond(() =>
       update(entryId, revision, (e) => {
@@ -205,7 +224,7 @@ export const mockBridgeApi: BridgeApi = {
     respond(() => {
       const now = new Date();
       return {
-        vessel: { name: "MV DEMO VESSEL", imo: IMO, ship_time_offset_min: 180 },
+        vessel: { name: "MV DEMO VESSEL", imo: IMO, flag: "TUR", vessel_type: "Cargo vessel", ship_time_offset_min: 180 },
         officer_on_watch: DEMO_OFFICER,
         nav: navSnapshot(now),
         sync: syncStatus(now),
@@ -225,16 +244,59 @@ export const mockBridgeApi: BridgeApi = {
           items: { steering_gear_test: "done", whistle_test: "open", pilot_card: "open", anchors_ready: "open" },
         },
         item_count: 4,
+        category: "Navigation",
+        priority: "high",
+        description: "Steering gear, whistle, pilot card and anchors before arrival.",
       },
-      { template_id: "deck.watch_handover", version: 1, title: "Watch handover", due_at: new Date(START + 4 * 60 * 60_000).toISOString(), run: null, item_count: 9 },
+      {
+        template_id: "engine.round_check",
+        version: 1,
+        title: "Engine room round check",
+        due_at: new Date(START + 140 * 60_000).toISOString(),
+        run: null,
+        item_count: 12,
+        category: "Engine",
+        priority: "medium",
+        description: "Routine inspection and parameter check as per checklist.",
+      },
+    ]),
+
+  getRecentActivity: () =>
+    respond((): ActivityItem[] => {
+      const t = (min: number) => new Date(START - min * 60_000).toISOString();
+      return [
+        { id: "a1", at: t(6), text: "Steering gear test completed (pending approval)", tag: "Deck", tone: "caution" },
+        { id: "a2", at: t(21), text: "Position report logged", tag: "Navigation", tone: "ok" },
+        { id: "a3", at: t(43), text: "Office sync completed", tag: "System", tone: "ok" },
+        { id: "a4", at: t(78), text: "Noon engine data received", tag: "Engine", tone: "ok" },
+        { id: "a5", at: t(113), text: "Waypoint WP12 passed", tag: "Navigation", tone: "ok" },
+      ];
+    }),
+
+  getOperationalNotes: () =>
+    respond((): OperationalNote[] => [
+      {
+        id: "n1",
+        title: "Port approach preparation",
+        at: new Date(START - 78 * 60_000).toISOString(),
+        text: "Commenced port approach checklist.",
+      },
+      {
+        id: "n2",
+        title: "Weather observation",
+        at: new Date(START - 210 * 60_000).toISOString(),
+        text: "Moderate SW wind, sea state 2. No significant weather expected.",
+      },
     ]),
 
   getPendingEntries: () => respond(() => queue().filter((e) => e.status === "pending" || e.status === "approved")),
 
   getSuggestedEvents: () =>
     respond((): SuggestedEvent[] => [
-      { event_code: "STANDBY_ENGINE", label: "Standby engine", book: "deck", reason: "Pre-arrival checklist in progress" },
-      { event_code: "PILOT_ON_BOARD", label: "Pilot on board", book: "deck", reason: "Approaching pilot station" },
-      { event_code: "END_OF_SEA_PASSAGE", label: "End of sea passage", book: "deck", reason: "Approaching port limits" },
+      { event_code: "STANDBY_ENGINE", label: "Standby engine", book: "deck", reason: "Triggers checklist and draft" },
+      { event_code: "PILOT_ON_BOARD", label: "Pilot on board", book: "deck", reason: "Records position and time" },
+      { event_code: "END_OF_SEA_PASSAGE", label: "End of sea passage", book: "deck", reason: "Port approach procedures" },
+      { event_code: "BUNKER_OPERATION", label: "Bunker operation", book: "orb_part_i", reason: "Start bunkering workflow" },
+      { event_code: "SAFETY_DRILL", label: "Safety drill", book: "deck", reason: "Fire / abandon ship / MOB" },
     ]),
 };

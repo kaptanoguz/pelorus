@@ -82,35 +82,68 @@ describe("PinSignatureModal", () => {
   });
 });
 
-describe("approve and sign in the pending queue", () => {
-  it("approves with one tap, signs only through the PIN dialog", async () => {
-    render(
-      <QueryClientProvider client={makeQueryClient()}>
-        <PendingQueuePanel />
-      </QueryClientProvider>,
-    );
-    const row = (await screen.findByText("Hourly position")).closest("li")!;
-    const signBtn = () => within(row).getByRole("button", { name: "Sign…" }) as HTMLButtonElement;
+const renderQueue = () =>
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <PendingQueuePanel />
+    </QueryClientProvider>,
+  );
 
-    // Officer on watch comes from the status query.
-    await waitFor(() => expect(within(row).getByRole("button", { name: "Approve" })).toHaveProperty("disabled", false));
-    expect(signBtn().disabled).toBe(true);
+async function rowFor(title: string) {
+  const row = (await screen.findByText(title)).closest("li")!;
+  // Officer on watch comes from the status query.
+  await waitFor(() => expect(within(row).getByRole("button", { name: "Approve" })).toHaveProperty("disabled", false));
+  return row;
+}
 
+describe("approve, sign and dismiss in the pending queue", () => {
+  it("approves with one tap and no PIN", async () => {
+    renderQueue();
+    const row = await rowFor("Hourly position");
     fireEvent.click(within(row).getByRole("button", { name: "Approve" }));
     await waitFor(() => expect(row.textContent).toContain("Approved by demo-2o"));
     expect(screen.queryByRole("dialog")).toBeNull();
-
-    fireEvent.click(signBtn());
+    // Once approved, the primary action is Sign, which opens the PIN dialog.
+    fireEvent.click(within(row).getByRole("button", { name: "Sign" }));
     screen.getByRole("dialog", { name: "Sign entry" });
+  });
+
+  it("Approve & Sign approves, then signs only through the PIN dialog", async () => {
+    renderQueue();
+    const row = await rowFor("Hourly position");
+    fireEvent.click(within(row).getByRole("button", { name: "Approve & Sign" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sign entry" });
 
     typePin("0000");
-    fireEvent.click(screen.getByRole("button", { name: "Sign" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Sign" }));
     expect((await screen.findByRole("alert")).textContent).toContain("PIN not accepted");
 
     typePin(DEMO_PIN);
-    fireEvent.click(screen.getByRole("button", { name: "Sign" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Sign" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     // Signed entries leave the pending queue.
+    await waitFor(() => expect(screen.queryByText("Hourly position")).toBeNull());
+  });
+
+  it("cancelling the PIN leaves the entry approved, not signed", async () => {
+    renderQueue();
+    const row = await rowFor("Hourly position");
+    fireEvent.click(within(row).getByRole("button", { name: "Approve & Sign" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sign entry" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(row.textContent).toContain("Not locked until signed"));
+  });
+
+  it("dismiss needs a reason and keeps nothing in the queue afterwards", async () => {
+    renderQueue();
+    const row = await rowFor("Hourly position");
+    fireEvent.click(within(row).getByRole("button", { name: "Dismiss" }));
+    const dialog = screen.getByRole("dialog", { name: "Dismiss draft" });
+    const submit = within(dialog).getByRole("button", { name: "Dismiss" }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText("Reason"), { target: { value: "Duplicate of 08:00 position" } });
+    fireEvent.click(submit);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(screen.queryByText("Hourly position")).toBeNull());
   });
 });

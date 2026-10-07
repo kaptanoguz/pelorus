@@ -1,107 +1,218 @@
-// The three work panels. Approve and sign work against the current data
-// layer; starting a checklist and opening a quick event draft come next.
+// The dashboard cards. Approve, dismiss and sign work against the current
+// data layer; starting a checklist and opening a quick-action draft come next.
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import {
+  bridgeApi,
+  useApproveEntry,
+  useAssignedChecklists,
+  useBridgeStatus,
+  useDismissEntry,
+  useOperationalNotes,
+  usePendingEntries,
+  useRecentActivity,
+  useSignEntry,
+  useSuggestedEvents,
+} from "../api/queries";
 import { DEMO_PIN } from "../api/mock";
-import { bridgeApi, useApproveEntry, useAssignedChecklists, useBridgeStatus, usePendingEntries, useSignEntry, useSuggestedEvents } from "../api/queries";
-import type { FieldValue, Officer, QueuedEntry, SourceKind } from "../api/types";
+import type { AssignedChecklist, FieldValue, Officer, QueuedEntry, SourceKind } from "../api/types";
 import { formatClock } from "../lib/format";
+import { DismissDialog } from "./DismissDialog";
+import {
+  BoltIcon,
+  CheckIcon,
+  ChevronIcon,
+  ClockIcon,
+  DocIcon,
+  DrillIcon,
+  EngineIcon,
+  FlagIcon,
+  FuelIcon,
+  InboxIcon,
+  ListIcon,
+  PilotIcon,
+} from "./icons";
 import { Panel } from "./Panel";
 import { PinSignatureModal } from "./PinSignatureModal";
+import { ProgressRing, Tag, buttonPrimary, buttonSecondary, type Tone } from "./ui";
 
 const SOURCE_LABEL: Record<SourceKind, string> = {
-  officer: "officer",
-  checklist: "checklist",
-  quick_event: "quick event",
+  officer: "Officer",
+  checklist: "Checklist",
+  quick_event: "Quick event",
   nmea0183: "NMEA 0183",
   nmea2000: "NMEA 2000",
   signalk: "Signal K",
-  voice_note: "voice note",
-  constant: "fixed",
+  voice_note: "Voice note",
+  constant: "Fixed",
 };
+
+const DATE_FMT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const hhmm = (iso: string) => formatClock(new Date(iso)).slice(0, 5);
+const label = (key: string) => key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, " ");
+
+// --- Watch tasks -------------------------------------------------------------
+
+const PRIORITY_TONE: Record<AssignedChecklist["priority"], Tone> = { high: "alarm", medium: "caution", low: "info" };
+
+function TaskCard({ c }: { c: AssignedChecklist }) {
+  const done = c.run ? Object.values(c.run.items).filter((s) => s !== "open").length : 0;
+  const percent = c.item_count ? (done / c.item_count) * 100 : 0;
+  return (
+    <li className="flex gap-4 rounded-xl border border-line p-4">
+      <ProgressRing percent={percent} />
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <span className="font-semibold text-ink">{c.title}</span>
+        <span className="flex flex-wrap gap-2">
+          <Tag>{c.category}</Tag>
+          <Tag tone={PRIORITY_TONE[c.priority]}>{c.priority}</Tag>
+        </span>
+        <span className="text-sm text-muted">{c.description}</span>
+        <span className="flex items-center gap-2 text-sm text-muted">
+          <ClockIcon size={16} />
+          {c.run ? `${done}/${c.item_count} done` : `${c.item_count} items · not started`}
+          {c.due_at && ` · due ${hhmm(c.due_at)} UTC`}
+        </span>
+      </div>
+    </li>
+  );
+}
 
 export function TasksPanel() {
   const query = useAssignedChecklists();
   return (
-    <Panel title="Watch tasks" query={query} count={(d) => d.length}>
+    <Panel title="Watch tasks" icon={<ClockIcon />} query={query} count={(d) => d.length}>
       {(lists) => (
-        <ul className="divide-y divide-line">
-          {lists.map((c) => {
-            const done = c.run ? Object.values(c.run.items).filter((s) => s !== "open").length : 0;
-            return (
-              <li key={c.template_id} className="flex min-h-touch-lg flex-col justify-center gap-1 px-4 py-3">
-                <span className="text-ink">{c.title}</span>
-                <span className="font-mono text-sm text-muted">
-                  {c.run ? `${done}/${c.item_count} done` : `${c.item_count} items · not started`}
-                  {c.due_at && ` · due ${formatClock(new Date(c.due_at))}Z`}
-                </span>
-              </li>
-            );
-          })}
+        <ul className="flex flex-col gap-3">
+          {lists.map((c) => (
+            <TaskCard key={c.template_id} c={c} />
+          ))}
         </ul>
       )}
     </Panel>
   );
 }
 
-function FieldLine({ name, field }: { name: string; field: FieldValue }) {
+// --- Pending approvals -------------------------------------------------------
+
+function Row({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[7rem_1fr] gap-x-3 text-sm">
+    <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-3 border-b border-line py-2.5 text-sm last:border-b-0">
       <dt className="text-muted">{name}</dt>
-      <dd className="min-w-0">
-        <span className="font-mono text-ink">
-          {String(field.value ?? "—")}
-          {field.unit ? ` ${field.unit}` : ""}
-        </span>
-        <span className="ml-2 text-xs text-muted" title={field.source_ref ?? undefined}>
-          · {SOURCE_LABEL[field.source]}
-        </span>
-      </dd>
+      <dd className="min-w-0 text-ink">{children}</dd>
     </div>
   );
 }
 
-const actionButton =
-  "min-h-touch min-w-[8rem] border px-5 font-medium disabled:cursor-not-allowed disabled:opacity-40";
+function FieldRow({ name, field }: { name: string; field: FieldValue }) {
+  return (
+    <Row name={label(name)}>
+      <span className="flex flex-wrap items-center gap-3">
+        <span className="font-mono">
+          {String(field.value ?? "—")}
+          {field.unit ? ` ${field.unit}` : ""}
+        </span>
+        <span title={field.source_ref ?? undefined}>
+          <Tag>{SOURCE_LABEL[field.source]}</Tag>
+        </span>
+      </span>
+    </Row>
+  );
+}
 
-function EntryActions({ entry, officer, onSign }: { entry: QueuedEntry; officer: Officer | null; onSign: () => void }) {
+function PendingCard({
+  entry,
+  officer,
+  onSign,
+  onDismiss,
+}: {
+  entry: QueuedEntry;
+  officer: Officer | null;
+  onSign: (e: QueuedEntry) => void;
+  onDismiss: (e: QueuedEntry) => void;
+}) {
   const approve = useApproveEntry();
+  const e = entry.current;
   const pending = entry.status === "pending";
-  const approved = entry.status === "approved";
+  const ref = e.origin_ref.checklist_template_id
+    ? `${e.origin_ref.checklist_template_id}${e.origin_ref.checklist_item_id ? ` / ${e.origin_ref.checklist_item_id}` : ""}`
+    : null;
+
+  const approveOnly = () =>
+    officer && approve.mutateAsync({ entryId: e.entry_id, revision: entry.revision, officerId: officer.officer_id });
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        {pending && (
-          <button
-            type="button"
-            disabled={!officer || approve.isPending}
-            onClick={() =>
-              officer &&
-              approve.mutate({ entryId: entry.current.entry_id, revision: entry.revision, officerId: officer.officer_id })
-            }
-            className={`${actionButton} border-line bg-raised text-ink`}
-          >
-            {approve.isPending ? "Approving…" : "Approve"}
-          </button>
-        )}
-        <button
-          type="button"
-          disabled={!officer || !approved}
-          title={pending ? "Approve the entry first" : undefined}
-          onClick={onSign}
-          className={`${actionButton} border-accent bg-raised text-accent`}
-        >
-          Sign…
-        </button>
-        {approved && <span className="text-xs text-muted">Approved by {entry.approved_by}. Not locked until signed.</span>}
+    <li className="flex flex-col gap-4 rounded-xl border border-line p-5">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <span className="text-lg font-semibold text-ink">{e.title}</span>
+          <span className="flex flex-wrap gap-2">
+            <Tag>{e.book.replace(/_/g, " ")}</Tag>
+            <Tag>{e.entry_code}</Tag>
+            <Tag tone={pending ? "accent" : "ok"}>{entry.status}</Tag>
+          </span>
+        </div>
+        <span className="shrink-0 text-right font-mono text-sm text-ink">
+          {formatClock(new Date(e.occurred_at))} Z
+          <span className="block font-sans text-xs text-muted">{DATE_FMT.format(new Date(e.occurred_at))}</span>
+        </span>
       </div>
+
+      <dl>
+        {Object.entries(e.fields).map(([k, f]) => (
+          <FieldRow key={k} name={k} field={f} />
+        ))}
+        {ref && (
+          <Row name="Checklist ref">
+            <span className="flex items-center gap-2 font-mono text-xs">
+              <DocIcon size={16} className="shrink-0 text-muted" />
+              <span className="break-all">{ref}</span>
+            </span>
+          </Row>
+        )}
+        {e.author_id !== "system" && <Row name="Completed by">{e.author_id}</Row>}
+        {e.remarks && <Row name="Remarks">{e.remarks}</Row>}
+      </dl>
+
+      {!pending && (
+        <p className="text-xs text-muted">Approved by {entry.approved_by}. Not locked until signed.</p>
+      )}
       {approve.isError && (
-        <p role="alert" className="text-sm text-alarm">
+        <p role="alert" className="text-sm font-medium text-alarm">
           Not approved: {approve.error.message}
         </p>
       )}
-    </div>
+
+      <div className="flex flex-wrap justify-end gap-3">
+        {pending && (
+          <>
+            <button type="button" disabled={!officer} onClick={() => onDismiss(entry)} className={buttonSecondary}>
+              Dismiss
+            </button>
+            <button type="button" disabled={!officer || approve.isPending} onClick={() => void approveOnly()} className={buttonSecondary}>
+              {approve.isPending ? "Approving…" : "Approve"}
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          disabled={!officer || approve.isPending}
+          onClick={async () => {
+            // Approval is one tap; the signature always goes through the PIN dialog.
+            if (pending) {
+              const approved = await approveOnly()?.catch(() => null);
+              if (approved) onSign(approved);
+            } else {
+              onSign(entry);
+            }
+          }}
+          className={`${buttonPrimary} flex items-center gap-2`}
+        >
+          <CheckIcon size={20} />
+          {pending ? "Approve & Sign" : "Sign"}
+        </button>
+      </div>
+    </li>
   );
 }
 
@@ -109,41 +220,27 @@ export function PendingQueuePanel() {
   const query = usePendingEntries();
   const officer = useBridgeStatus().data?.officer_on_watch ?? null;
   const sign = useSignEntry();
+  const dismiss = useDismissEntry();
   const [signing, setSigning] = useState<QueuedEntry | null>(null);
+  const [dismissing, setDismissing] = useState<QueuedEntry | null>(null);
 
   return (
     <>
       <Panel
-        title="Pending entries"
+        title="Pending approvals"
+        icon={<InboxIcon />}
         query={query}
         count={(d) => d.length}
         footnote="A pending line is a draft. Approving puts it in the log; signing with the officer's PIN locks it. Sensor values only fill the draft; the source is shown on every value."
       >
         {(entries) =>
           entries.length === 0 ? (
-            <p className="px-4 py-3 text-sm text-muted">Nothing waiting.</p>
+            <p className="px-2 py-3 text-sm text-muted">Nothing waiting.</p>
           ) : (
-            <ul className="divide-y divide-line">
-              {entries.map((entry) => {
-                const e = entry.current;
-                return (
-                  <li key={e.entry_id} className="flex flex-col gap-2 px-4 py-3">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-ink">{e.title}</span>
-                      <span className="shrink-0 font-mono text-sm text-muted">{formatClock(new Date(e.occurred_at))}Z</span>
-                    </div>
-                    <span className="text-xs uppercase tracking-wider text-caution">
-                      {entry.status} · {e.book} · {e.entry_code}
-                    </span>
-                    <dl className="flex flex-col gap-1">
-                      {Object.entries(e.fields).map(([k, f]) => (
-                        <FieldLine key={k} name={k} field={f} />
-                      ))}
-                    </dl>
-                    <EntryActions entry={entry} officer={officer} onSign={() => setSigning(entry)} />
-                  </li>
-                );
-              })}
+            <ul className="flex flex-col gap-3">
+              {entries.map((entry) => (
+                <PendingCard key={entry.current.entry_id} entry={entry} officer={officer} onSign={setSigning} onDismiss={setDismissing} />
+              ))}
             </ul>
           )
         }
@@ -156,12 +253,16 @@ export function PendingQueuePanel() {
           demoPin={bridgeApi.isDemo ? DEMO_PIN : undefined}
           onClose={() => setSigning(null)}
           onSign={(pin) =>
-            sign.mutateAsync({
-              entry_id: signing.current.entry_id,
-              revision: signing.revision,
-              signer_id: officer.officer_id,
-              pin,
-            })
+            sign.mutateAsync({ entry_id: signing.current.entry_id, revision: signing.revision, signer_id: officer.officer_id, pin })
+          }
+        />
+      )}
+      {dismissing && officer && (
+        <DismissDialog
+          entry={dismissing}
+          onClose={() => setDismissing(null)}
+          onDismiss={(reason) =>
+            dismiss.mutateAsync({ entryId: dismissing.current.entry_id, revision: dismissing.revision, officerId: officer.officer_id, reason })
           }
         />
       )}
@@ -169,28 +270,94 @@ export function PendingQueuePanel() {
   );
 }
 
+// --- Quick actions -----------------------------------------------------------
+
+const QUICK_ICON: Record<string, ReactNode> = {
+  STANDBY_ENGINE: <EngineIcon size={28} />,
+  PILOT_ON_BOARD: <PilotIcon size={28} />,
+  END_OF_SEA_PASSAGE: <FlagIcon size={28} />,
+  BUNKER_OPERATION: <FuelIcon size={28} />,
+  SAFETY_DRILL: <DrillIcon size={28} />,
+};
+
 export function QuickEventsPanel() {
   const query = useSuggestedEvents();
   return (
     <Panel
-      title="Quick events"
+      title="Quick actions"
+      icon={<BoltIcon />}
       query={query}
-      footnote="A quick event opens a pending draft for the officer to check and sign. Not yet wired to the ship server."
+      footnote="A quick action opens a pending draft for the officer to check and sign. Not yet connected to the ship server."
     >
       {(events) => (
-        <div className="flex flex-col gap-3 p-4">
+        <div className="flex flex-col gap-3">
           {events.map((ev) => (
             <button
               key={ev.event_code}
               type="button"
               disabled
-              className="flex min-h-touch-lg flex-col items-start justify-center border border-line bg-raised px-4 py-2 text-left disabled:cursor-not-allowed"
+              title="Not yet connected to the ship server"
+              className="flex min-h-touch-lg items-center gap-4 rounded-xl border border-line px-4 py-3 text-left disabled:cursor-not-allowed"
             >
-              <span className="font-medium text-ink">{ev.label}</span>
-              <span className="text-xs text-muted">{ev.reason}</span>
+              <span className="text-accent">{QUICK_ICON[ev.event_code] ?? <BoltIcon size={28} />}</span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="font-semibold text-ink">{ev.label}</span>
+                <span className="text-sm text-muted">{ev.reason}</span>
+              </span>
+              <ChevronIcon className="text-muted" />
             </button>
           ))}
         </div>
+      )}
+    </Panel>
+  );
+}
+
+// --- Recent activity and notes ----------------------------------------------
+
+const DOT_TONE = { ok: "bg-ok", caution: "bg-caution", alarm: "bg-alarm" } as const;
+
+export function RecentActivityPanel() {
+  const query = useRecentActivity();
+  return (
+    <Panel title="Recent activity" icon={<ListIcon />} query={query}>
+      {(items) => (
+        <ul className="flex flex-col">
+          {items.map((a) => (
+            <li key={a.id} className="flex min-h-[2.75rem] items-center gap-4 border-b border-line px-2 last:border-b-0">
+              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT_TONE[a.tone]}`} aria-hidden="true" />
+              <span className="w-12 shrink-0 font-mono text-sm text-muted">{hhmm(a.at)}</span>
+              <span className="min-w-0 flex-1 text-sm text-ink">{a.text}</span>
+              <Tag>{a.tag}</Tag>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+export function OperationalNotesPanel() {
+  const query = useOperationalNotes();
+  return (
+    <Panel title="Operational notes" icon={<DocIcon />} query={query}>
+      {(notes) => (
+        <ul className="flex flex-col gap-3">
+          {notes.map((n) => (
+            <li key={n.id} className="flex gap-4 rounded-xl border border-line p-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-raised text-muted">
+                <DocIcon size={20} />
+              </span>
+              <span className="flex min-w-0 flex-col gap-1">
+                <span className="font-semibold text-ink">{n.title}</span>
+                <span className="font-mono text-xs text-muted">
+                  {DATE_FMT.format(new Date(n.at))}, {hhmm(n.at)} Z
+                </span>
+                <span className="text-sm text-muted">{n.text}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </Panel>
   );

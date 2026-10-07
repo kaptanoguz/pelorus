@@ -16,20 +16,6 @@ export default {
       transparent: "transparent",
       current: "currentColor",
       ...Object.fromEntries(ROLES.map((role) => [role, `rgb(var(--c-${role}) / <alpha-value>)`])),
-      // Raw night-vision palette, for the rare place that must be red in
-      // every theme (e.g. a red-light preview). Prefer the roles above.
-      night: {
-        black: "#000000",
-        red: {
-          100: "#330000",
-          300: "#6e0000",
-          500: "#b30000",
-          700: "#ff0000",
-        },
-        green: {
-          500: "#006b00",
-        },
-      },
     },
     fontFamily: {
       sans: ['"IBM Plex Sans"', "sans-serif"],
@@ -41,6 +27,11 @@ export default {
       minHeight: { touch: "3.5rem", "touch-lg": "4rem" },
       minWidth: { touch: "3.5rem", "touch-lg": "4rem" },
       fontSize: { data: ["1.25rem", { lineHeight: "1.5rem" }] },
+      // Soft card shadow from the day design; invisible on the dark themes.
+      boxShadow: {
+        card: "0 1px 2px rgb(var(--c-shadow) / 0.05), 0 6px 20px -6px rgb(var(--c-shadow) / 0.08)",
+        raised: "0 6px 18px -4px rgb(var(--c-accent) / 0.45)",
+      },
     },
   },
   plugins: [

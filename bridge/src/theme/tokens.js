@@ -10,33 +10,38 @@
 /** Semantic colour roles. */
 export const ROLES = [
   "canvas", // page background
-  "surface", // panels
-  "raised", // buttons, rows
+  "surface", // cards and panels
+  "raised", // buttons, inset rows, chips
   "line", // hairlines and borders
   "ink", // primary text
   "muted", // secondary text, labels
-  "accent", // the one accent: selected state, focus
+  "accent", // the one accent: primary action, selected state, focus
   "ok", // link up, captured data
   "caution", // pending, stale, degraded
   "alarm", // no feed, sync halted
+  "info", // neutral tags (book, category)
   "on-accent", // text on an accent fill
+  "shadow", // card shadow colour (used at low alpha)
 ];
 
 /** @type {Record<ThemeName, Record<string, string>>} */
 export const PALETTES = {
-  // Daylight on a bright bridge: dark ink on light grey, high contrast.
+  // Daylight (approved design, 2026-10-07): light grey canvas, white cards,
+  // navy ink, one orange accent, soft shadows.
   day: {
-    canvas: "#e9ecef",
-    surface: "#f7f8f9",
-    raised: "#ffffff",
-    line: "#9aa3ad",
-    ink: "#0b0f14",
-    muted: "#3d4650",
-    accent: "#a65200",
-    ok: "#1d6b2f",
-    caution: "#8a5a00",
-    alarm: "#b3001b",
-    "on-accent": "#ffffff",
+    canvas: "#f3f5f8",
+    surface: "#ffffff",
+    raised: "#f6f8fa",
+    line: "#e2e7ee",
+    ink: "#0f1b2d",
+    muted: "#5b6676",
+    accent: "#f07a1a",
+    ok: "#16a34a",
+    caution: "#d97706",
+    alarm: "#dc2626",
+    info: "#47607a",
+    "on-accent": "#0f1b2d",
+    shadow: "#0f1b2d",
   },
   // Dusk and dawn: low-level amber and red on near black. No blue light.
   twilight: {
@@ -50,22 +55,27 @@ export const PALETTES = {
     ok: "#8f9a2a",
     caution: "#d07a18",
     alarm: "#d0321e",
+    info: "#a87a40",
     "on-accent": "#0a0603",
+    shadow: "#000000",
   },
-  // Night: black screen, dim pure red text, dim green only for "ok".
-  // No white, no blue, nothing that closes the officer's pupils.
+  // Night (Oğuz, 2026-10-07): pitch black #09090B canvas, anthracite #18181B
+  // cards, amber/salmon #E58B44 text. No white and no blue light; nothing
+  // brighter than the text colour.
   night: {
-    canvas: "#000000",
-    surface: "#000000",
-    raised: "#140000",
-    line: "#330000",
-    ink: "#b30000",
-    muted: "#6e0000",
-    accent: "#ff0000",
-    ok: "#006b00",
-    caution: "#992200",
-    alarm: "#ff0000",
-    "on-accent": "#000000",
+    canvas: "#09090b",
+    surface: "#18181b",
+    raised: "#202023",
+    line: "#2e2a27",
+    ink: "#e58b44",
+    muted: "#9c5f2f",
+    accent: "#e58b44",
+    ok: "#5f8a3a",
+    caution: "#c9772f",
+    alarm: "#d9472b",
+    info: "#a8754a",
+    "on-accent": "#09090b",
+    shadow: "#000000",
   },
 };
 

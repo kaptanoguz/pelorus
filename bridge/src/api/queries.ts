@@ -74,3 +74,18 @@ export function useSignEntry() {
     onSuccess: () => client.invalidateQueries({ queryKey: pendingKey }),
   });
 }
+
+export function useDismissEntry() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { entryId: string; revision: number; officerId: string; reason: string }) =>
+      bridgeApi.dismissEntry(v.entryId, v.revision, v.officerId, v.reason),
+    onSuccess: () => client.invalidateQueries({ queryKey: pendingKey }),
+  });
+}
+
+export const useRecentActivity = () =>
+  useQuery({ queryKey: ["activity", "recent"], queryFn: () => bridgeApi.getRecentActivity(), refetchInterval: 15_000 });
+
+export const useOperationalNotes = () =>
+  useQuery({ queryKey: ["notes"], queryFn: () => bridgeApi.getOperationalNotes(), refetchInterval: 60_000 });

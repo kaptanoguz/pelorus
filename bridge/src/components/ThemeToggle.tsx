@@ -6,7 +6,7 @@ export function ThemeToggle() {
   const setTheme = useThemeStore((s) => s.setTheme);
 
   return (
-    <div role="radiogroup" aria-label="Display mode" className="flex border border-line">
+    <div role="radiogroup" aria-label="Display mode" className="flex gap-1 rounded-xl border border-line bg-raised p-1">
       {THEMES.map((t) => {
         const active = t === theme;
         return (
@@ -16,11 +16,11 @@ export function ThemeToggle() {
             role="radio"
             aria-checked={active}
             onClick={() => setTheme(t)}
-            className={`min-h-touch min-w-touch-lg border-line px-4 text-sm font-medium uppercase tracking-wider [&:not(:first-child)]:border-l ${
+            className={`min-h-touch min-w-touch-lg rounded-lg px-4 text-sm font-medium ${
               active
-                ? // At night a solid red block is too bright: outline the choice instead.
-                  "bg-accent text-on-accent night:bg-raised night:text-accent night:shadow-[inset_0_-3px_0_0_currentColor]"
-                : "bg-raised text-muted hover:text-ink"
+                ? // At night a solid fill is too bright: outline the choice instead.
+                  "bg-surface text-accent shadow-card night:bg-transparent night:shadow-[inset_0_0_0_1px_currentColor]"
+                : "text-muted hover:text-ink"
             }`}
           >
             {THEME_LABEL[t]}

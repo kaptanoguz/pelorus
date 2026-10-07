@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { PinRejected, ShipServerUnreachable, SignRefused } from "../api/client";
 import type { Officer, QueuedEntry, Rank } from "../api/types";
 import { formatClock } from "../lib/format";
+import { XIcon } from "./icons";
+import { ModalFrame, buttonPrimary, buttonSecondary } from "./ui";
 
 export const PIN_MIN = 4;
 export const PIN_MAX = 6;
@@ -85,120 +87,123 @@ export function PinSignatureModal({ entry, signer, onSign, onClose, demo, demoPi
     }
   };
 
-  const key = "min-h-touch-lg border border-line bg-raised font-mono text-xl text-ink active:bg-line disabled:opacity-40";
+  const key =
+    "min-h-[4.5rem] rounded-xl border border-line bg-raised font-mono text-2xl font-medium text-ink active:bg-line disabled:opacity-40";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/85 p-4">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="sign-title"
-        className="flex max-h-full w-full max-w-md flex-col gap-4 overflow-y-auto border border-line bg-surface p-5"
-      >
+    <ModalFrame labelledBy="sign-title">
+      <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h2 id="sign-title" className="text-xs font-medium uppercase tracking-[0.14em] text-muted">
+          <h2 id="sign-title" className="text-sm font-semibold uppercase tracking-[0.06em] text-accent">
             Sign entry
           </h2>
-          <p className="text-ink">{e.title}</p>
+          <p className="text-lg font-semibold text-ink">{e.title}</p>
           <p className="font-mono text-sm text-muted">
             {formatClock(new Date(e.occurred_at))}Z · {e.book} · {e.entry_code} · rev {entry.revision}
           </p>
         </div>
+        <button
+          type="button"
+          aria-label="Close"
+          onClick={onClose}
+          disabled={busy}
+          className="flex min-h-touch min-w-touch items-center justify-center rounded-xl text-muted hover:text-ink"
+        >
+          <XIcon />
+        </button>
+      </div>
 
-        <p className="text-sm text-ink">
-          Signing as <span className="font-medium">{signer.name}</span>, {RANK_LABEL[signer.rank]}.
-        </p>
-        <p className="text-xs leading-relaxed text-muted">
+      <div className="flex flex-col gap-1 rounded-xl bg-raised px-4 py-3 text-sm">
+        <span className="text-ink">
+          Signing as <span className="font-semibold">{signer.name}</span>, {RANK_LABEL[signer.rank]}
+        </span>
+        <span className="text-xs leading-relaxed text-muted">
           Signing locks revision {entry.revision}. A later change is a correction with its own signature; the signed
           values stay readable.
-        </p>
+        </span>
+      </div>
 
-        {demo && (
-          <p className="border border-caution px-3 py-2 text-xs leading-relaxed text-caution">
-            Demo: this PIN is checked in the browser against a fixed demo PIN, not by the ship server. No signature is
-            written and no role check is real.{demoPin && ` Demo PIN: ${demoPin}.`}
+      {demo && (
+        <p className="rounded-xl bg-caution/10 px-4 py-3 text-xs leading-relaxed text-caution">
+          Demo: this PIN is checked in the browser against a fixed demo PIN, not by the ship server. No signature is
+          written and no role check is real.{demoPin && ` Demo PIN: ${demoPin}.`}
+        </p>
+      )}
+
+      <form
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          void submit();
+        }}
+        className="flex flex-col gap-4"
+      >
+        <label htmlFor="sign-pin" className="text-xs font-medium uppercase tracking-[0.06em] text-muted">
+          PIN ({PIN_MIN}–{PIN_MAX} digits)
+        </label>
+        <input
+          id="sign-pin"
+          ref={input}
+          type="password"
+          inputMode="numeric"
+          autoComplete="off"
+          pattern={`\\d{${PIN_MIN},${PIN_MAX}}`}
+          maxLength={PIN_MAX}
+          value={pin}
+          disabled={busy}
+          onChange={(ev) => {
+            setError(null);
+            setPin(ev.target.value.replace(/\D/g, "").slice(0, PIN_MAX));
+          }}
+          className="min-h-touch-lg rounded-xl border border-line bg-canvas px-4 text-center font-mono text-3xl tracking-[0.6em] text-ink"
+        />
+
+        {error && (
+          <p role="alert" className="text-sm font-medium text-alarm">
+            {error}
           </p>
         )}
 
-        <form
-          onSubmit={(ev) => {
-            ev.preventDefault();
-            void submit();
-          }}
-          className="flex flex-col gap-3"
-        >
-          <label htmlFor="sign-pin" className="text-xs uppercase tracking-[0.12em] text-muted">
-            PIN ({PIN_MIN}–{PIN_MAX} digits)
-          </label>
-          <input
-            id="sign-pin"
-            ref={input}
-            type="password"
-            inputMode="numeric"
-            autoComplete="off"
-            pattern={`\\d{${PIN_MIN},${PIN_MAX}}`}
-            maxLength={PIN_MAX}
-            value={pin}
+        {/* On-screen keypad: tablets on a rolling ship, gloves. */}
+        <div className="grid grid-cols-3 gap-3">
+          {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
+            <button key={d} type="button" className={key} disabled={busy} onClick={() => press(d)}>
+              {d}
+            </button>
+          ))}
+          <button
+            type="button"
+            className={`${key} font-sans text-base`}
             disabled={busy}
-            onChange={(ev) => {
+            onClick={() => {
+              setPin("");
               setError(null);
-              setPin(ev.target.value.replace(/\D/g, "").slice(0, PIN_MAX));
             }}
-            className="min-h-touch border border-line bg-canvas px-4 text-center font-mono text-2xl tracking-[0.5em] text-ink"
-          />
+          >
+            Clear
+          </button>
+          <button type="button" className={key} disabled={busy} onClick={() => press("0")}>
+            0
+          </button>
+          <button
+            type="button"
+            aria-label="Delete last digit"
+            className={`${key} font-sans text-xl`}
+            disabled={busy}
+            onClick={() => setPin((p) => p.slice(0, -1))}
+          >
+            ⌫
+          </button>
+        </div>
 
-          {error && (
-            <p role="alert" className="text-sm text-alarm">
-              {error}
-            </p>
-          )}
-
-          {/* On-screen keypad: tablets on a rolling ship, gloves. */}
-          <div className="grid grid-cols-3 gap-2">
-            {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
-              <button key={d} type="button" className={key} disabled={busy} onClick={() => press(d)}>
-                {d}
-              </button>
-            ))}
-            <button
-              type="button"
-              className={`${key} text-sm`}
-              disabled={busy}
-              onClick={() => {
-                setPin("");
-                setError(null);
-              }}
-            >
-              Clear
-            </button>
-            <button type="button" className={key} disabled={busy} onClick={() => press("0")}>
-              0
-            </button>
-            <button
-              type="button"
-              aria-label="Delete last digit"
-              className={`${key} text-sm`}
-              disabled={busy}
-              onClick={() => setPin((p) => p.slice(0, -1))}
-            >
-              ⌫
-            </button>
-          </div>
-
-          <div className="mt-1 grid grid-cols-2 gap-2">
-            <button type="button" onClick={onClose} disabled={busy} className="min-h-touch border border-line bg-raised px-4 text-ink">
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={!valid || busy}
-              className="min-h-touch border border-accent bg-accent px-4 font-medium text-on-accent disabled:opacity-40 night:bg-raised night:text-accent"
-            >
-              {busy ? "Signing…" : "Sign"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="grid grid-cols-2 gap-3">
+          <button type="button" onClick={onClose} disabled={busy} className={buttonSecondary}>
+            Cancel
+          </button>
+          <button type="submit" disabled={!valid || busy} className={buttonPrimary}>
+            {busy ? "Signing…" : "Sign"}
+          </button>
+        </div>
+      </form>
+    </ModalFrame>
   );
 }

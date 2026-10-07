@@ -13,25 +13,26 @@ describe("palettes", () => {
     }
   });
 
-  it("night background is pure black", () => {
-    expect(PALETTES.night.canvas).toBe("#000000");
-    expect(PALETTES.night.surface).toBe("#000000");
+  it("night uses the agreed pitch black, anthracite and amber", () => {
+    expect(PALETTES.night.canvas).toBe("#09090b");
+    expect(PALETTES.night.surface).toBe("#18181b");
+    expect(PALETTES.night.ink).toBe("#e58b44");
   });
 
-  it("night has no white, no blue, and only pure red or dim green", () => {
+  it("night has no white and no blue light", () => {
     for (const [role, hex] of Object.entries(PALETTES.night)) {
       const { r, g, b } = rgb(hex);
-      expect(b, `${role} has blue`).toBe(0);
-      const pureRed = g <= 0x22 && b === 0;
-      const dimGreen = r === 0 && g <= 0x80;
-      expect(pureRed || dimGreen, `${role} ${hex} is not red or dim green`).toBe(true);
+      // Greys may carry a trace of blue (#18181b); nothing may lean blue beyond that.
+      expect(b, `${role} ${hex} leans blue`).toBeLessThanOrEqual(Math.max(r, g) + 3);
+      expect(b, `${role} ${hex} has blue light`).toBeLessThanOrEqual(0x50);
     }
   });
 
-  it("night text stays dim; only alarm and accent reach full red", () => {
-    for (const role of ["ink", "muted", "line", "raised", "ok", "caution"]) {
-      const { r, g } = rgb(PALETTES.night[role]!);
-      expect(Math.max(r, g), role).toBeLessThanOrEqual(0xb3);
+  it("nothing at night is brighter than the text colour", () => {
+    const max = Math.max(...Object.values(rgb(PALETTES.night.ink!)));
+    for (const [role, hex] of Object.entries(PALETTES.night)) {
+      const { r, g, b } = rgb(hex);
+      expect(Math.max(r, g, b), role).toBeLessThanOrEqual(max);
     }
   });
 

@@ -20,7 +20,10 @@ address bar: `?mock=server-down`, `no-feed`, `no-fix`, `sync-offline`,
 ## Approve and sign
 
 Approving a pending entry is one tap (core `LogApproved`; the entry joins the
-log but is not locked). **Sign** always opens `PinSignatureModal`: the
+log but is not locked). **Approve & Sign** does that tap, then opens the PIN
+dialog; cancelling leaves the entry approved and unsigned. **Dismiss** asks
+for a reason and keeps the draft on record as dismissed (core
+`LogDismissed`); nothing is deleted. **Sign** always opens `PinSignatureModal`: the
 signer's 4–6 digit PIN, entered on the keyboard or the on-screen keypad, is
 sent with the sign request so the ship server can check it against the
 signer's role (RBAC). A signed revision is locked. Sign stays disabled until
@@ -32,27 +35,33 @@ On the demo layer the PIN is compared in the browser with a fixed demo PIN
 ## Layout
 
 ```
-┌ TopStatusBar: vessel · UTC · ship time (ZD) · position · SOG · HDG · ship server · office sync · mode ┐
-├ Watch tasks ─────────┬ Pending entries ──────────────────┬ Quick events ───┤
-│ checklists for this  │ drafts from checklists, sensors   │ context buttons │
-│ watch                │ and quick events, waiting for the │ (open a draft)  │
-│                      │ officer to approve and sign       │                 │
-└──────────────────────┴───────────────────────────────────┴─────────────────┘
+┌ header: Pelorus · display mode · officer on watch ───────────────────────────┐
+├ side nav ┬ vessel │ UTC · ship time · position · SOG · HDG · ETA │ health    ┤
+│ (Home    ├ Watch tasks ─┬ Pending approvals ──────────┬ Quick actions ─────┤
+│  only)   │ checklists   │ drafts waiting for approve  │ context buttons    │
+│          │ for watch    │ and PIN signature           │ (open a draft)     │
+│          ├ Recent activity ─────────┬ Operational notes ─────────────────────┤
+└──────────┴ © 2026 Pelorus. All rights reserved. ───────────────────────────┘
 ```
 
-Three columns from 1024 px wide, stacked below. Each region scrolls and fails
-on its own (`ErrorBoundary`), so a broken panel never blanks the screen.
+Columns from 1280 px wide, stacked below; the side nav shows from 1024 px.
+Each card fails on its own (`ErrorBoundary`), so a broken card never blanks
+the screen. System health shows only what the screen can see (ship server,
+NMEA feed, GNSS fix, office sync), with no percentage. ETA stays empty until
+there is a voyage plan.
 
 ## Display modes
 
 | Mode | For | Palette |
 |---|---|---|
-| Day | bright bridge | dark ink on light grey, high contrast |
+| Day | bright bridge | approved design: light grey canvas, white cards, navy ink, orange accent, soft shadows |
 | Twilight | dusk, dawn | dim amber and red on near black, no blue |
-| Night | dark bridge | `#000000` background, dim pure red text, dim green only for "ok"; no white or blue anywhere |
+| Night | dark bridge | `#09090B` canvas, `#18181B` cards, amber/salmon `#E58B44` text; no white, no blue light, nothing brighter than the text |
 
 - Palettes live in `src/theme/tokens.js`, the single source for
   `tailwind.config.js` and for the tests that enforce the night rules.
+  (Night was pure red on black until 2026-10-07; it is now the amber
+  palette above.)
 - Components only use semantic colours (`bg-canvas`, `text-ink`,
   `border-line`, `text-alarm` ...). Tailwind's default colours are removed,
   so `text-white` or `bg-blue-500` produce no CSS at all.

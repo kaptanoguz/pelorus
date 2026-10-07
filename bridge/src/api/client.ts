@@ -1,4 +1,4 @@
-import type { AssignedChecklist, BridgeStatus, QueuedEntry, SignRequest, SuggestedEvent } from "./types";
+import type { ActivityItem, AssignedChecklist, BridgeStatus, OperationalNote, QueuedEntry, SignRequest, SuggestedEvent } from "./types";
 
 /**
  * What the bridge UI needs from the ship server.
@@ -17,6 +17,10 @@ export interface BridgeApi {
   getSuggestedEvents(): Promise<SuggestedEvent[]>;
   /** PENDING -> APPROVED (core LogApproved). One tap, no PIN: approving does not lock the entry. */
   approveEntry(entryId: string, revision: number, officerId: string): Promise<QueuedEntry>;
+  /** PENDING -> DISMISSED (core LogDismissed). The draft is kept with the reason; nothing is deleted. */
+  dismissEntry(entryId: string, revision: number, officerId: string, reason: string): Promise<QueuedEntry>;
+  getRecentActivity(): Promise<ActivityItem[]>;
+  getOperationalNotes(): Promise<OperationalNote[]>;
   /** APPROVED -> SIGNED (core LogSigned). Needs the signer's PIN; a signed revision is locked. */
   signEntry(req: SignRequest): Promise<QueuedEntry>;
 }
