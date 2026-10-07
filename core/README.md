@@ -345,10 +345,19 @@ open("orb-part-i.pdf", "wb").write(report.pdf)
   the master, at the foot of every page. Engine log: engineers of the watch,
   then the chief engineer's and master's lines. ORB, Cargo, Garbage and BWRB:
   officers who signed on the page and the master's signature line, as the
-  forms ask for each completed page.
+  forms ask for each completed page. ORB Part II, BWRB and Garbage word the
+  foot as their printed books do; Garbage prints landscape with record
+  numbers, exceptions columns and a comments line per record.
+- **Master's countersignature.** When the master countersigned a day's page
+  (`PageCountersigned`, in the export's `tz`), the master's line prints the
+  electronic countersignature: name, rank, time and SHA-256. If the page
+  changed after it was countersigned (a correction, a later entry, a draft
+  still open), it prints "NOT VALID" with the old hash and keeps the blank
+  line. A day without one keeps the blank line for ink.
 - **Page seal.** Every page carries a SHA-256 seal over the request, the chain
   point (event sequence and hash), the draft counts, the page number and
-  count, the lines on the page and the previous page's seal. The PDF metadata
+  count, the lines on the page, the countersignatures of the days on the page
+  (when there are any) and the previous page's seal. The PDF metadata
   lists all seals.
 - **Verification QR.** Each page's QR code links to the office mirror with
   the book, period, chain point, page and seal. `verify_page` rebuilds the
@@ -375,12 +384,11 @@ open("orb-part-i.pdf", "wb").write(report.pdf)
 ## Not yet built
 
 - Per-officer key signatures (`Signature.method`/`key_id` reserved).
-- The master's page countersignature on the PDF (the event exists; the PDF
-  still prints the master's signature line blank).
+- Tank names checked against the IOPP certificate (manual entry for now).
 - A PDF layout for Annex VI entries.
-- Printed-book check of the ORB Part II items (only code J checked against
-  MEPC.187(59)), the BWRB item labels and order, and the Cargo Record Book
-  against MEPC.118(52) and MEPC.315(74).
+- Check of the Cargo Record Book against the MEPC.118(52) and MEPC.315(74)
+  text (it follows a printed book). ORB Part II and BWRB items were checked
+  against printed books, not against the resolution text.
 
 The design follows the electronic record principles in MEPC.312(74). Type
 approval and flag acceptance are applied for after the ship system is stable.

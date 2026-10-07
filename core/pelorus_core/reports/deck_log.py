@@ -35,6 +35,7 @@ from .layout import (
     fmt_scalar,
     fmt_time,
     footnotes,
+    master_signature,
     para,
     rank_label,
     value_html,
@@ -198,7 +199,9 @@ class DeckLogLayout(BookLayout):
         return "Date " + lines[0].when.astimezone(data.request.tz).strftime("%A %d %B %Y")
 
     def signature_block(self, lines: Sequence[ReportLine], data: ReportData, master: Officer | None) -> Flowable:
-        return self.watch_block(lines, data, [sign_line("Master", master)])
+        return self.watch_block(
+            lines, data, master_signature(lines, data, lambda days: sign_line("Master", master, days))
+        )
 
     def watch_block(self, lines: Sequence[ReportLine], data: ReportData, closing: Sequence[str]) -> Flowable:
         """Who signed in each watch, then the page-foot signature lines (``closing``)."""
@@ -230,11 +233,12 @@ class DeckLogLayout(BookLayout):
         return t
 
 
-def sign_line(role: str, officer: Officer | None) -> str:
+def sign_line(role: str, officer: Officer | None, days: str = "") -> str:
     return (
         f"{esc(role)}: "
-        + (f"<b>{esc(officer.name)}</b>" if officer else "")
-        + " &nbsp; Signature ____________________________ &nbsp; Date ______________"
+        + (f"<b>{esc(officer.name)}</b> &nbsp; " if officer else "")
+        + days
+        + "Signature ____________________________ &nbsp; Date ______________"
     )
 
 

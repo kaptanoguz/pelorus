@@ -214,6 +214,7 @@
         "fresh_water",
         "cargo",
         "slop",
+        "ballast",
         "other"
       ],
       "title": "TankKind",

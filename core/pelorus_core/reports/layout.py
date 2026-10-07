@@ -176,6 +176,45 @@ def signature_text(s: SignatureMark, tz) -> str:
     )
 
 
+def master_signature(lines: Sequence[ReportLine], data: ReportData, ink: Callable[[str], str]) -> list[str]:
+    """The master's signature lines at the foot of a page.
+
+    A day whose page the master countersigned prints the electronic
+    countersignature (name, rank, time, hash). A countersignature the page no
+    longer matches prints as not valid. Any day on the page without a valid
+    countersignature keeps the layout's blank line for a signature in ink:
+    ``ink(days)``, where ``days`` names those days on a page that has others
+    countersigned, else is empty.
+    """
+    tz = data.request.tz
+    days = sorted({ln.when.astimezone(tz).date() for ln in lines})
+    several = len(days) > 1
+    out: list[str] = []
+    signed: set = set()
+    for c in data.countersignatures_for(lines):
+        t = c.signed_at.astimezone(tz)
+        who = f"<b>{esc(c.master_name)}</b>, {esc(rank_label(c.master_rank))}"
+        when = f"{fmt_date(t)} {t:%H:%M} ({esc(data.request.tz_label)})"
+        h = f'<font name="{MONO}" size="5.5">{c.sign_hash}</font>'
+        if c.valid:
+            signed.add(c.day)
+            out.append(
+                f"Master: countersigned electronically (PIN) by {who}"
+                + (f" for {fmt_date(c.day)}" if several else "")
+                + f" on {when}<br/>SHA-256 {h}"
+            )
+        else:
+            out.append(
+                f"<font color='#B00020'><b>NOT VALID:</b></font> master's countersignature of the"
+                f" {fmt_date(c.day)} page by {who} on {when} no longer matches the page; entries changed after"
+                f" it was countersigned and the master must countersign again.<br/>SHA-256 {h}"
+            )
+    blank = [d for d in days if d not in signed]
+    if blank or not days:
+        out.append(ink(f"for {', '.join(fmt_date(d) for d in blank)} &nbsp; " if signed else ""))
+    return out
+
+
 def footnotes(line: ReportLine, data: ReportData, label: Callable[[str], str]) -> list[str]:
     """Amendments, a correction waiting for signature, and office notes, as small print under the line."""
     tz = data.request.tz
@@ -239,8 +278,13 @@ class BookLayout:
     close_blank_space: bool = False
     # Header names the vessel as the MARPOL forms do: "Name of ship", "Distinctive number or letters".
     form_particulars: bool = False
+    # The header's second particulars line ("Distinctive number or letters"); the BWRB prints the IMO number only.
+    distinctive_letters: bool = True
     # Kinds of tank listed on a "Plan view of tanks" front page, when a tank register is given.
     tank_plan_kinds: tuple[str, ...] = ()
+    tank_plan_title: str = "Plan view of cargo and slop tanks"
+    # Label of a "total capacity" row on that page, if the form has one.
+    tank_plan_total: str | None = None
 
     def ordered(self, lines: Sequence[ReportLine]) -> Sequence[ReportLine]:
         """Print order. Time order by default; a book with parts (Garbage I and II) groups them."""
@@ -278,7 +322,7 @@ def _header(
     vessel = (
         f"Name of ship <b>{esc(p.name)}</b> · IMO {p.imo}"
         + (f" · Flag {esc(p.flag)}" if p.flag else "")
-        + f"<br/>Distinctive number or letters <b>{esc(p.call_sign or '—')}</b>"
+        + (f"<br/>Distinctive number or letters <b>{esc(p.call_sign or '—')}</b>" if layout.distinctive_letters else "")
         if layout.form_particulars
         else None
     )
@@ -485,7 +529,8 @@ def _draw_tank_plan(
     tanks: Sequence[Tank],
     exported_at: datetime,
 ) -> None:
-    """Front page: identification and capacity of the cargo and slop tanks, depth of the slop tanks.
+    """Front page: identification and capacity of the tanks the form asks for (cargo and slop
+    tanks with the depth of the slop tanks; ballast tanks with the total capacity).
 
     The tank register is ship configuration, not the ship chain, so this page is
     not sealed and says so. It is a table; the plan drawing itself is not drawn.
@@ -498,9 +543,12 @@ def _draw_tank_plan(
 
     rows = [[para("Identification of tanks", HEAD), para("Capacity (m³)", HEAD)]]
     rows += [[para(esc(t.name)), para(f"{t.capacity_m3:.3f}")] for t in tanks]
-    slops = [t for t in tanks if t.kind is TankKind.SLOP]
-    depths = "<br/>".join(f"{esc(t.name)}: {f'{t.depth_m:.3f}' if t.depth_m is not None else '—'}" for t in slops)
-    rows.append([para("Depth of slop tank(s) (m)", HEAD), para(depths or "—")])
+    if TankKind.SLOP in layout.tank_plan_kinds:
+        slops = [t for t in tanks if t.kind is TankKind.SLOP]
+        depths = "<br/>".join(f"{esc(t.name)}: {f'{t.depth_m:.3f}' if t.depth_m is not None else '—'}" for t in slops)
+        rows.append([para("Depth of slop tank(s) (m)", HEAD), para(depths or "—")])
+    if layout.tank_plan_total:
+        rows.append([para(esc(layout.tank_plan_total), HEAD), para(f"{sum(t.capacity_m3 for t in tanks):.3f}")])
     table = Table(rows, colWidths=[w * 0.45, w * 0.25])
     table.setStyle(
         TableStyle(
@@ -514,8 +562,8 @@ def _draw_tank_plan(
         )
     )
     body = [
-        para("Plan view of cargo and slop tanks", TITLE),
-        para("Capacity of each tank and depth of the slop tank(s), from the ship's tank register.", NOTE),
+        para(esc(layout.tank_plan_title), TITLE),
+        para("Capacity of each tank, from the ship's tank register.", NOTE),
         table,
         para(
             f"Tank register as held on board at export, {exported_at:%Y-%m-%d %H:%M} UTC. Ship configuration,"

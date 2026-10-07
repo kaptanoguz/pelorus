@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from ..bridge.rules import TankKind
-from ..models import Book
+from ..models import Book, Officer
 from .coded import CodedBookLayout
 from .model import ReportData, ReportLine
 
@@ -23,3 +23,7 @@ class OrbPartIILayout(CodedBookLayout):
 
     def page_heading(self, lines: Sequence[ReportLine], data: ReportData) -> str:
         return "Cargo/Ballast Operations (Oil Tankers)"
+
+    def master_ink(self, master: Officer | None, days: str) -> str:
+        """The printed page has only "Signature of Master" at its foot."""
+        return f"{days}Signature of Master ________________________________"

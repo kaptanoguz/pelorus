@@ -54,6 +54,7 @@ class TankKind(StrEnum):
     FRESH_WATER = "fresh_water"
     CARGO = "cargo"  # Cargo Record Book / ORB Part II tank plan
     SLOP = "slop"  # idem; the plan gives its depth
+    BALLAST = "ballast"  # Ballast Water Record Book: ballast tanks and capacities
     OTHER = "other"
 
 

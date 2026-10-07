@@ -49,6 +49,7 @@ from .layout import (
     fmt_date,
     fmt_scalar,
     footnotes,
+    master_signature,
     para,
     rank_label,
     signature_text,
@@ -57,7 +58,7 @@ from .layout import (
 from .model import Amendment, ReportData, ReportLine
 
 _COLS = (
-    ("Date", 22),
+    ("", 22),  # the layout's date_header
     ("Code<br/>(letter)", 14),
     ("Item<br/>(number)", 17),
     ("Record of operations / signature of officer in charge", None),
@@ -101,13 +102,15 @@ class CodedBookLayout(BookLayout):
     book: Book
     close_blank_space = True
     form_particulars = True
+    date_header = "Date"
+    officers_label = "Officers in charge who signed on this page"
 
     def __init__(self) -> None:
         fixed = sum(w for _, w in _COLS if w)
         self.col_widths = [(w if w else self.width / mm - fixed) * mm for _, w in _COLS]
 
     def column_header(self) -> Flowable:
-        t = Table([[para(n, HEAD) for n, _ in _COLS]], colWidths=self.col_widths)
+        t = Table([[para(n or self.date_header, HEAD) for n, _ in _COLS]], colWidths=self.col_widths)
         t.setStyle(
             TableStyle(
                 [
@@ -257,27 +260,29 @@ class CodedBookLayout(BookLayout):
                 if n not in officers:
                     officers.append(n)
         rows = [
-            [para("Officers in charge who signed on this page: " + (esc(", ".join(officers)) or "—"), SMALL)],
-            [
-                para(
-                    "Signature of master ________________________________ &nbsp; Name "
-                    + (f"<b>{esc(master.name)}</b>" if master else "______________________")
-                    + " &nbsp; Date ______________",
-                    BODY,
-                )
-            ],
+            [para(f"{esc(self.officers_label)}: " + (esc(", ".join(officers)) or "—"), SMALL)],
+            *([para(m, BODY)] for m in master_signature(lines, data, lambda days: self.master_ink(master, days))),
         ]
         t = Table(rows, colWidths=[self.width])
         t.setStyle(
             TableStyle(
                 [
                     ("BOX", (0, 0), (-1, -1), 0.6, INK),
-                    ("TOPPADDING", (0, 1), (-1, 1), 8),
-                    ("BOTTOMPADDING", (0, 1), (-1, 1), 6),
+                    ("TOPPADDING", (0, 1), (-1, -1), 8),
+                    ("BOTTOMPADDING", (0, 1), (-1, -1), 6),
                 ]
             )
         )
         return t
+
+    def master_ink(self, master: Officer | None, days: str) -> str:
+        """The blank line for the master's signature in ink. ``days`` names the days it is for, or is empty."""
+        return (
+            days
+            + "Signature of master ________________________________ &nbsp; Name "
+            + (f"<b>{esc(master.name)}</b>" if master else "______________________")
+            + " &nbsp; Date ______________"
+        )
 
 
 def _local(v: object, tz) -> datetime:
