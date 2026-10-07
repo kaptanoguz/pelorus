@@ -317,6 +317,7 @@
             "checklist_completion",
             "quick_event",
             "voice_note",
+            "engine_log",
             "manual"
           ],
           "title": "Kind",
@@ -358,6 +359,34 @@
           ],
           "default": null,
           "title": "Checklist Item Id"
+        },
+        "source_entry_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Engine log entry the draft was taken from.",
+          "title": "Source Entry Id"
+        },
+        "source_revision": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Revision of that entry.",
+          "title": "Source Revision"
         }
       },
       "required": [
@@ -376,7 +405,8 @@
         "nmea2000",
         "signalk",
         "voice_note",
-        "constant"
+        "constant",
+        "engine_log"
       ],
       "title": "SourceKind",
       "type": "string"

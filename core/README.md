@@ -188,6 +188,50 @@ book's exceptional code (Garbage `ACCIDENTAL_LOSS`, ORB `G` / Part II `N`,
 Cargo Record Book `I`, BWRB `E`) with the circumstances. The deck and engine
 log keep free codes.
 
+## Engine-deck bridge
+
+`pelorus_core.bridge` turns approved engine log figures into Pending Entries
+for the deck log and the Oil Record Book, so the same number is typed once.
+(This is the core package; the bridge UI in the repository's `bridge/`
+directory is a separate thing.)
+
+| Engine log line (on approval) | Draft |
+|---|---|
+| `NOON`: rpm, ME hours, engine distance, slip, consumption and ROB per fuel grade, cylinder oil, LO and FW | Deck log `NOON_ENGINE`, the same figures |
+| `WEEKLY_SOUNDINGS`: one field per tank id, in m3 | ORB Part I `C11` per sludge tank (IOPP Supplement 3.1), and one code `I` line for the bilge water holding tanks (3.3), as in MEPC.1/Circ.736/Rev.2 |
+
+```python
+from pelorus_core.bridge import DEFAULT_RULES, BridgeConfig, EngineDeckBridge, TankRegister
+from pelorus_core.bridge.api import create_router
+
+bridge = EngineDeckBridge(logbook, BridgeConfig(rules=DEFAULT_RULES, tanks=TankRegister(tanks=...), since=commissioned))
+asyncio.create_task(bridge.run())          # or bridge.process() right after an approval
+app.include_router(create_router(bridge))  # GET config, drafts, issues; POST process
+```
+
+- Like the NMEA feed, it only fills drafts: every value says `source:
+  engine_log` with the engine line, its revision and field in `source_ref`,
+  and `origin_ref` points at the engine entry. The deck officer or engineer
+  of the target book approves and signs it; the signing ranks stay as they are.
+- Tank names and capacities come from the tank register, not the sounding.
+- Proof of absence again: a wrong unit, a sounding above capacity or a tank
+  not in the register leaves the value empty with the reason, and is listed
+  under `issues`. An ORB draft with an empty quantity cannot be approved
+  until it is filled in.
+- It follows the event log from a cursor, so engine lines approved on
+  another PC writing the same database are picked up too. A draft's id is
+  derived from rule, engine line, revision and tank, so a second pass, a
+  second PC or a restart never drafts the same line twice, and a dismissed
+  draft does not come back. `since` keeps a new installation from drafting
+  old approvals.
+- An engine line corrected after its draft: the draft shows `stale` in
+  `GET /engine-deck/drafts`; when the corrected line is signed again a new
+  draft is made that names the one it supersedes. The bridge never dismisses
+  or corrects a line itself.
+- More rules (`CopyRule`) go in the config; `schemas/engine-deck-bridge.schema.json`
+  describes it. The router has no auth of its own: mount it with the ship
+  app's dependencies.
+
 ## Not in Phase 1
 
 - Per-officer key signatures (`Signature.method`/`key_id` reserved).
