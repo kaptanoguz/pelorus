@@ -122,28 +122,72 @@ def _covers(cs: PageCountersigned, entries: Sequence[PageEntry]) -> bool:
     }
 
 
+def page_entries(states: Iterable[EntryState], book: Book, day: date, utc_offset_min: int) -> tuple[PageEntry, ...]:
+    """The entries on one page: ``book`` entries dated ``day`` in ship's time,
+    dismissed drafts left out, in time order. Used on board and by the office
+    reading the mirror, so both see the same page."""
+    tz = _tz(utc_offset_min)
+    on_page: list[EntryState] = [
+        s
+        for s in states
+        if s.current.book is book
+        and s.status is not EntryStatus.DISMISSED
+        and s.current.occurred_at.astimezone(tz).date() == day
+    ]
+    on_page.sort(key=lambda s: s.current.occurred_at)  # stable: same time keeps chain order
+    return tuple(
+        PageEntry(
+            entry_id=s.current.entry_id,
+            revision=s.revision,
+            status=s.status,
+            entry_code=s.current.entry_code,
+            title=s.current.title,
+            occurred_at=s.current.occurred_at,
+            sign_hash=current_sign_hash(s),
+        )
+        for s in on_page
+    )
+
+
+def current_sign_hash(s: EntryState) -> str | None:
+    """The signature on the entry as it stands, or None if the current
+    revision is not signed (a draft, or corrected after signing)."""
+    if s.status is EntryStatus.SIGNED and s.signatures and s.signatures[-1].revision == s.revision:
+        return s.signatures[-1].sign_hash
+    return None
+
+
+def page_status(
+    book: Book,
+    day: date,
+    utc_offset_min: int,
+    entries: tuple[PageEntry, ...],
+    history: tuple[PageCountersigned, ...],
+) -> PageStatus:
+    unsigned = tuple(e.entry_id for e in entries if e.status in _UNSIGNED)
+    latest = history[-1] if history else None
+    countersigned = latest is not None and _covers(latest, entries)
+    return PageStatus(
+        book_type=book,
+        date=day,
+        utc_offset_min=utc_offset_min,
+        entries=entries,
+        unsigned=unsigned,
+        countersignatures=history,
+        countersigned=countersigned,
+        stale=latest is not None and not countersigned,
+        can_countersign=bool(entries) and not unsigned and not countersigned,
+    )
+
+
 class CountersignService:
     def __init__(self, logbook: Logbook, auth: AuthService) -> None:
         self.logbook = logbook
         self.auth = auth
 
     def page(self, book: Book, day: date, utc_offset_min: int = 0) -> PageStatus:
-        entries = self._entries(book, day, utc_offset_min)
-        history = self._history(book, day, utc_offset_min)
-        unsigned = tuple(e.entry_id for e in entries if e.status in _UNSIGNED)
-        latest = history[-1] if history else None
-        countersigned = latest is not None and _covers(latest, entries)
-        return PageStatus(
-            book_type=book,
-            date=day,
-            utc_offset_min=utc_offset_min,
-            entries=entries,
-            unsigned=unsigned,
-            countersignatures=history,
-            countersigned=countersigned,
-            stale=latest is not None and not countersigned,
-            can_countersign=bool(entries) and not unsigned and not countersigned,
-        )
+        entries = page_entries(self.logbook.entries(), book, day, utc_offset_min)
+        return page_status(book, day, utc_offset_min, entries, self._history(book, day, utc_offset_min))
 
     def countersign(
         self,
@@ -206,31 +250,6 @@ class CountersignService:
         return self.page(book, day, utc_offset_min)
 
     # --- internals -----------------------------------------------------------
-
-    def _entries(self, book: Book, day: date, utc_offset_min: int) -> tuple[PageEntry, ...]:
-        tz = _tz(utc_offset_min)
-        states: list[EntryState] = [
-            s
-            for s in self.logbook.entries()
-            if s.current.book is book
-            and s.status is not EntryStatus.DISMISSED
-            and s.current.occurred_at.astimezone(tz).date() == day
-        ]
-        states.sort(key=lambda s: s.current.occurred_at)  # stable: same time keeps chain order
-        return tuple(
-            PageEntry(
-                entry_id=s.current.entry_id,
-                revision=s.revision,
-                status=s.status,
-                entry_code=s.current.entry_code,
-                title=s.current.title,
-                occurred_at=s.current.occurred_at,
-                sign_hash=s.signatures[-1].sign_hash
-                if s.status is EntryStatus.SIGNED and s.signatures and s.signatures[-1].revision == s.revision
-                else None,
-            )
-            for s in states
-        )
 
     def _history(self, book: Book, day: date, utc_offset_min: int) -> tuple[PageCountersigned, ...]:
         stream = page_stream_id(self.logbook.vessel_imo, book, day, utc_offset_min)

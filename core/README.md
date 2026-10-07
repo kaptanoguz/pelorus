@@ -145,6 +145,32 @@ ship                                  office (FastAPI, sync.office.create_app)
 while the link is down. Ship and office staff use separate bearer tokens;
 TLS is the reverse proxy's job.
 
+## Office server and fleet log
+
+`pelorus_core.main_office` is the app run in the office: the sync service
+above plus read-only fleet routes for the office dashboard (`office/`).
+
+```
+PELORUS_OFFICE_DATA=/srv/pelorus PELORUS_OFFICE_TOKEN=... PELORUS_FLEET=fleet.json \
+    uvicorn --factory pelorus_core.main_office:app_from_env --port 8090
+```
+
+`fleet.json` lists the vessels: `[{"imo": "9000001", "name": "MV Example", "token": "<ship sync token>"}]`.
+`PELORUS_OFFICE_CORS_ORIGINS` lists the dashboard origins (`*` is refused).
+
+- `GET /v1/fleet/vessels`: the fleet, with each mirror head and when the
+  last ship event arrived.
+- `GET /v1/fleet/vessels/{vessel_id}/logbooks?book_type=&from=&to=&tz=&signed_only=`:
+  one book over at most 31 ship's days, one page per day with its entries
+  and the master's countersignature. `signed_only` (default true) shows only
+  entries signed as they stand; the drafts on a page are still counted.
+
+Both need the office token. The fleet routes open the mirror and the office
+chain with SQLite `mode=ro`, so they cannot change a record. A page's
+countersignature is checked the same way as on board: `valid` only if it
+covers the page as it is now, `stale` after a later correction, `invalid` if
+its hash chain does not check out.
+
 ## Record book code tables
 
 The environmental books use fixed codes, not free text. `pelorus_core/marpol/`
