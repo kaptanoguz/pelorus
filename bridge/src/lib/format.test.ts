@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { formatAge, formatClock, formatHeading, formatLat, formatLon, formatZoneDescription } from "./format";
+
+describe("bridge notation", () => {
+  it("formats positions in degrees and decimal minutes", () => {
+    expect(formatLat(36.512)).toBe("36°30.720′N");
+    expect(formatLon(27.204)).toBe("027°12.240′E");
+    expect(formatLat(-0.5)).toBe("00°30.000′S");
+    expect(formatLon(-122.4194)).toBe("122°25.164′W");
+  });
+
+  it("never prints 60 minutes", () => {
+    expect(formatLat(36.99999999)).toBe("37°00.000′N");
+  });
+
+  it("pads headings to three digits", () => {
+    expect(formatHeading(7.25)).toBe("007.3°");
+    expect(formatHeading(347)).toBe("347.0°");
+  });
+
+  it("gives ship's time and the zone description", () => {
+    const t = new Date("2026-10-07T23:30:05Z");
+    expect(formatClock(t)).toBe("23:30:05");
+    expect(formatClock(t, 180)).toBe("02:30:05");
+    expect(formatZoneDescription(180)).toBe("ZD −3");
+    expect(formatZoneDescription(-300)).toBe("ZD +5");
+    expect(formatZoneDescription(330)).toBe("ZD −5:30");
+    expect(formatZoneDescription(0)).toBe("ZD 0");
+  });
+
+  it("reads ages at a glance", () => {
+    const now = new Date("2026-10-07T12:00:00Z");
+    expect(formatAge("2026-10-07T11:59:20Z", now)).toBe("40 s");
+    expect(formatAge("2026-10-07T11:48:00Z", now)).toBe("12 min");
+    expect(formatAge("2026-10-07T09:00:00Z", now)).toBe("3 h");
+  });
+});

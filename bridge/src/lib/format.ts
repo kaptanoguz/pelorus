@@ -1,0 +1,63 @@
+// Bridge notation: degrees and decimal minutes, three-digit headings, Z for UTC.
+
+const pad = (n: number, width: number) => String(n).padStart(width, "0");
+
+function degMin(value: number, degWidth: number, pos: string, neg: string): string {
+  const hemi = value < 0 ? neg : pos;
+  // Round on thousandths of a minute first, so 59.9996' never prints as 60.000'.
+  const totalMilliMin = Math.round(Math.abs(value) * 60_000);
+  const deg = Math.floor(totalMilliMin / 60_000);
+  const min = (totalMilliMin % 60_000) / 1000;
+  return `${pad(deg, degWidth)}°${min.toFixed(3).padStart(6, "0")}′${hemi}`;
+}
+
+/** 36.512 -> "36°30.720′N" */
+export const formatLat = (lat: number) => degMin(lat, 2, "N", "S");
+
+/** 27.204 -> "027°12.240′E" */
+export const formatLon = (lon: number) => degMin(lon, 3, "E", "W");
+
+/** 7.2 -> "007.2°" */
+export const formatHeading = (deg: number) => `${deg.toFixed(1).padStart(5, "0")}°`;
+
+/** 12.43 -> "12.4 kn" */
+export const formatSpeed = (kn: number) => `${kn.toFixed(1)} kn`;
+
+/** "08:31:05" for the given offset from UTC, in minutes. */
+export function formatClock(date: Date, offsetMin = 0): string {
+  const d = new Date(date.getTime() + offsetMin * 60_000);
+  return `${pad(d.getUTCHours(), 2)}:${pad(d.getUTCMinutes(), 2)}:${pad(d.getUTCSeconds(), 2)}`;
+}
+
+/**
+ * Nautical zone description: the correction from ship's time to UTC, so a
+ * ship at UTC+3 keeps zone -3. Half-hour zones print as -5:30.
+ */
+export function formatZoneDescription(offsetMin: number): string {
+  if (offsetMin === 0) return "ZD 0";
+  const zd = -offsetMin;
+  const sign = zd > 0 ? "+" : "−";
+  const abs = Math.abs(zd);
+  const h = Math.floor(abs / 60);
+  const m = abs % 60;
+  return `ZD ${sign}${h}${m ? `:${pad(m, 2)}` : ""}`;
+}
+
+/** Age of something in words a watch officer reads at a glance: "40 s", "12 min", "3 h". */
+export function formatAge(fromIso: string | number, now: Date): string {
+  const from = typeof fromIso === "number" ? fromIso : Date.parse(fromIso);
+  const s = Math.max(0, Math.round((now.getTime() - from) / 1000));
+  if (s < 90) return `${s} s`;
+  const min = Math.round(s / 60);
+  if (min < 90) return `${min} min`;
+  return `${Math.round(min / 60)} h`;
+}
+
+/** Upper-case words for NMEA statuses, as the snapshot names them. */
+export const NAV_STATUS_LABEL = {
+  captured: "GNSS",
+  no_feed: "NO FEED",
+  no_fix: "NO FIX",
+  invalid_checksum: "BAD CHECKSUM",
+  unavailable: "UNAVAILABLE",
+} as const;

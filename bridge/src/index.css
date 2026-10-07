@@ -1,0 +1,25 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* `html body` outranks the black pre-paint rule in index.html. html is
+     coloured too: with color-scheme dark its default text is white. */
+  html,
+  html body {
+    @apply bg-canvas font-sans text-ink antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  ::selection {
+    @apply bg-accent text-on-accent;
+  }
+
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-accent;
+  }
+
+  * {
+    scrollbar-color: rgb(var(--c-line)) rgb(var(--c-canvas));
+  }
+}
