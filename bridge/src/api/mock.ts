@@ -79,6 +79,8 @@ const DEMO_POLICY: SigningPolicy = {
     annex_vi: ENGINE,
     cargo_record: DECK,
     compass: DECK,
+    radar: DECK,
+    gmdss: DECK,
   },
 };
 

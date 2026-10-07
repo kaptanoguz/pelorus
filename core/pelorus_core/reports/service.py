@@ -17,10 +17,12 @@ from .compass import CompassLayout
 from .deck_log import DeckLogLayout
 from .engine_log import EngineLogLayout
 from .garbage import GarbageLayout
+from .gmdss import GmdssLayout
 from .layout import BookLayout, draw_pdf, paginate
 from .model import ReportData, ReportLine, ReportRequest, VesselParticulars
 from .orb_part_i import OrbPartILayout
 from .orb_part_ii import OrbPartIILayout
+from .radar import RadarLayout
 from .seal import page_seals, verification_url
 
 # Annex VI entries have no layout yet.
@@ -33,6 +35,8 @@ LAYOUTS: Mapping[Book, BookLayout] = {
     Book.BALLAST_WATER: BallastWaterLayout(),
     Book.CARGO_RECORD: CargoRecordLayout(),
     Book.COMPASS: CompassLayout(),
+    Book.RADAR: RadarLayout(),
+    Book.GMDSS: GmdssLayout(),
 }
 
 

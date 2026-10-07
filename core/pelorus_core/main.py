@@ -37,8 +37,8 @@ Settings (environment):
 - ``PELORUS_QUICK_EVENTS``: JSON file replacing the default quick event table.
 - ``PELORUS_VESSEL_NAME`` and ``PELORUS_VERIFY_URL`` (the office server's
   public address printed in each page's QR code): both set, ``/v1/reports``
-  is mounted. ``PELORUS_FLAG``, ``PELORUS_CALL_SIGN`` and
-  ``PELORUS_PORT_OF_REGISTRY`` go into the page header when set.
+  is mounted. ``PELORUS_FLAG``, ``PELORUS_CALL_SIGN``,
+  ``PELORUS_PORT_OF_REGISTRY`` and ``PELORUS_MMSI`` go into the page header when set.
 """
 
 # No `from __future__ import annotations`: FastAPI reads the annotations at runtime.
@@ -201,6 +201,7 @@ def services_from_env(env: dict[str, str] | None = None) -> ShipServices:
             flag=env.get("PELORUS_FLAG") or None,
             call_sign=env.get("PELORUS_CALL_SIGN") or None,
             port_of_registry=env.get("PELORUS_PORT_OF_REGISTRY") or None,
+            mmsi=env.get("PELORUS_MMSI") or None,
         )
         services.verify_base_url = env["PELORUS_VERIFY_URL"]
     return services

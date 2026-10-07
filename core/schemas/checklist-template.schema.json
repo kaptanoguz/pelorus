@@ -12,7 +12,9 @@
         "ballast_water",
         "annex_vi",
         "cargo_record",
-        "compass"
+        "compass",
+        "radar",
+        "gmdss"
       ],
       "title": "Book",
       "type": "string"

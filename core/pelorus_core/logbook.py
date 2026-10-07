@@ -34,6 +34,8 @@ DEFAULT_SIGNING_POLICY: Mapping[Book, frozenset[Rank]] = {
     Book.ANNEX_VI: _ENGINEERS | {Rank.MASTER},
     Book.CARGO_RECORD: _DECK_OFFICERS,
     Book.COMPASS: _DECK_OFFICERS,
+    Book.RADAR: _DECK_OFFICERS,
+    Book.GMDSS: _DECK_OFFICERS,
 }
 
 

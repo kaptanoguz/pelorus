@@ -36,6 +36,8 @@ class Book(StrEnum):
     ANNEX_VI = "annex_vi"
     CARGO_RECORD = "cargo_record"
     COMPASS = "compass"  # compass observation (compass error) book
+    RADAR = "radar"  # radar log: Part I operational log, Part II log of targets
+    GMDSS = "gmdss"  # GMDSS radio log
 
 
 class Origin(StrEnum):

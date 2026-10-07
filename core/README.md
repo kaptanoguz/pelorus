@@ -330,6 +330,9 @@ open("orb-part-i.pdf", "wb").write(report.pdf)
 | Oil Record Book Part II, Cargo Record Book, Ballast Water Record Book | The same coded page (`reports/coded.py`): ORB Part II after MARPOL Annex I App. III Part II, the Cargo Record Book after Annex II App. II (MEPC.118(52)), the BWRB in the coded form of MEPC.369(80), codes A to H. Codes, items and labels come from `marpol/`. |
 | Garbage Record Book | A4 portrait after Annex V App. II (MEPC.277(70)): date/time, position or remarks, category, amount into sea / to reception facility / incinerated, signature. Every page is headed by the category list A to K with the sea-discharge distances from `marpol.garbage.SEA_DISCHARGE`. Part I (A to I) and Part II (cargo residues J, K) never share a page. |
 | Engine Log Book | A4 landscape, one day per page like the deck log: time, event, ME rpm, running hours, engine distance, slip, consumption, remaining on board (the `NOON` figures), then every other field (pressures, temperatures, soundings) by its name and unit under "Readings". IMO prescribes no engine log form. |
+| Compass Observation Book | A4 landscape after the common printed book: date and G.M.T. (always UTC), position, ship's head (gyro, standard, steering), bearing (true, gyro, standard), object, error, variation, deviation, heel, remarks, observer. |
+| Radar Log Book | A4 landscape (`reports/table.py`). Part I operational log: voyage no., date, watch, hours in use, area, weather and visibility, reasons (T, P, WS ... LH, listed in the page header), state of equipment; type of equipment in the page heading and total hours run at the foot. Part II log of targets (`RADAR_TARGET` entries): nature of target, range of echo, sea state, weather, performance monitor reading. The parts never share a page. |
+| GMDSS Radio Log Book | A4 landscape, Turkish and English headers: date and time, station called, calling station, events and notes, frequency or channel, operator. The header shows the MMSI (`PELORUS_MMSI`). Particulars of ship, qualified personnel and the equipment test annex are not printed: they are not in the chain. |
 
 - **On record only when signed.** Each entry prints at its last signed
   revision. Pending, approved-but-unsigned and dismissed drafts are not
@@ -376,7 +379,8 @@ open("orb-part-i.pdf", "wb").write(report.pdf)
 - **Download on board.** `GET /v1/reports/{book}.pdf?from=&to=&tz=` on the
   ship app, behind the station token (it shows record content). Mounted when
   `PELORUS_VESSEL_NAME` and `PELORUS_VERIFY_URL` are set; `PELORUS_FLAG`,
-  `PELORUS_CALL_SIGN` and `PELORUS_PORT_OF_REGISTRY` go into the header.
+  `PELORUS_CALL_SIGN`, `PELORUS_PORT_OF_REGISTRY` and `PELORUS_MMSI` go into the
+  header.
 - A broken hash chain is never exported (`ChainError`).
 - Times print in UTC or in ship's time (`utc_offset_min`), which also sets
   the day boundary.

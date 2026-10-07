@@ -13,7 +13,9 @@ export type Book =
   | "ballast_water"
   | "annex_vi"
   | "cargo_record"
-  | "compass";
+  | "compass"
+  | "radar"
+  | "gmdss";
 
 /** core: models.SourceKind. Shown next to every value. */
 export type SourceKind =

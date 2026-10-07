@@ -1,14 +1,30 @@
 import { useState } from "react";
 import { useBridgeStatus, useLogbookPage } from "../api/queries";
 import type { Book, LogbookPage } from "../api/types";
-import { formatClock, formatLogDate, formatZoneDescription, shipDate } from "../lib/format";
+import {
+  formatClock,
+  formatLogDate,
+  formatZoneDescription,
+  shipDate,
+} from "../lib/format";
 import { useNow } from "../lib/useNow";
 import { CheckIcon, DocIcon } from "./icons";
 import { Panel } from "./Panel";
 import { BOOK_LABEL, PinSignatureModal } from "./PinSignatureModal";
 import { Tag, buttonPrimary, buttonSecondary } from "./ui";
 
-const BOOKS: Book[] = ["deck", "engine", "orb_part_i", "orb_part_ii", "garbage", "ballast_water", "cargo_record", "compass"];
+const BOOKS: Book[] = [
+  "deck",
+  "engine",
+  "orb_part_i",
+  "orb_part_ii",
+  "garbage",
+  "ballast_water",
+  "cargo_record",
+  "compass",
+  "radar",
+  "gmdss",
+];
 
 /**
  * The master's review at the end of the day: one book's page for a ship's
@@ -62,7 +78,10 @@ export function CountersignPanel() {
                 >
                   ‹
                 </button>
-                <span className="font-mono text-sm text-ink" data-testid="countersign-date">
+                <span
+                  className="font-mono text-sm text-ink"
+                  data-testid="countersign-date"
+                >
                   {formatLogDate(date)}
                 </span>
                 <button
@@ -74,7 +93,9 @@ export function CountersignPanel() {
                 >
                   ›
                 </button>
-                <span className="font-mono text-xs text-muted">{formatZoneDescription(offset)}</span>
+                <span className="font-mono text-xs text-muted">
+                  {formatZoneDescription(offset)}
+                </span>
               </div>
             </div>
 
@@ -86,24 +107,34 @@ export function CountersignPanel() {
 
             {page.unsigned.length > 0 && (
               <p className="rounded-xl bg-caution/10 px-4 py-3 text-sm text-caution">
-                {page.unsigned.length} {page.unsigned.length === 1 ? "entry is" : "entries are"} not signed yet. The page
-                can be countersigned once the officer in charge has signed them.
+                {page.unsigned.length}{" "}
+                {page.unsigned.length === 1 ? "entry is" : "entries are"} not
+                signed yet. The page can be countersigned once the officer in
+                charge has signed them.
               </p>
             )}
 
             {latest && (
               <div className="flex flex-col gap-1 rounded-xl border border-line px-4 py-3">
                 <span className="flex flex-wrap items-center gap-2">
-                  {page.countersigned ? <Tag tone="ok">Countersigned</Tag> : <Tag tone="caution">Out of date</Tag>}
+                  {page.countersigned ? (
+                    <Tag tone="ok">Countersigned</Tag>
+                  ) : (
+                    <Tag tone="caution">Out of date</Tag>
+                  )}
                   <span className="text-sm text-ink">
-                    {latest.master_name}, {formatLogDate(latest.signed_at.slice(0, 10))}{" "}
+                    {latest.master_name},{" "}
+                    {formatLogDate(latest.signed_at.slice(0, 10))}{" "}
                     {formatClock(new Date(latest.signed_at)).slice(0, 5)}Z
                   </span>
                 </span>
-                <span className="font-mono text-xs text-muted">{latest.sign_hash.slice(0, 16)}</span>
+                <span className="font-mono text-xs text-muted">
+                  {latest.sign_hash.slice(0, 16)}
+                </span>
                 {page.stale && (
                   <span className="text-xs text-caution">
-                    The page changed after the countersignature (a correction or a new entry). Countersign it again.
+                    The page changed after the countersignature (a correction or
+                    a new entry). Countersign it again.
                   </span>
                 )}
               </div>
@@ -119,7 +150,12 @@ export function CountersignPanel() {
               Countersign day
             </button>
 
-            {opened && <PinSignatureModal page={opened} onClose={() => setOpened(null)} />}
+            {opened && (
+              <PinSignatureModal
+                page={opened}
+                onClose={() => setOpened(null)}
+              />
+            )}
           </div>
         );
       }}

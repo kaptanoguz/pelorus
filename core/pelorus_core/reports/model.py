@@ -56,6 +56,7 @@ class VesselParticulars(Model):
     flag: str | None = None
     call_sign: str | None = None
     port_of_registry: str | None = None
+    mmsi: str | None = Field(default=None, pattern=r"^\d{9}$", description="Printed on the GMDSS radio log.")
 
 
 class LineValue(Model):
