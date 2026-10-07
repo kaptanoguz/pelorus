@@ -2,39 +2,46 @@ import type { ReactNode } from "react";
 import { ErrorBoundary } from "./ErrorBoundary";
 
 interface Props {
+  /** Vessel, navigation and health cards. */
   statusBar: ReactNode;
   /** Checklists assigned to this watch. */
   tasks: ReactNode;
   /** Pending entries waiting for the officer. */
   queue: ReactNode;
-  /** Context-sensitive quick events. */
+  /** Context-sensitive quick actions. */
   quickEvents: ReactNode;
-  /** Optional one-line notice above the panels (e.g. demo data). */
-  notice?: ReactNode;
+  /** Recent activity feed. */
+  activity: ReactNode;
+  /** Operational notes. */
+  notes: ReactNode;
 }
 
 /**
- * Bridge screen: status bar on top, then tasks | pending queue | quick events.
- * Three columns on a landscape tablet or bridge PC, stacked on a narrow
- * screen. Each region scrolls on its own and fails on its own.
+ * Dashboard body: status row, then watch tasks | pending approvals | quick
+ * actions, then recent activity | operational notes. Columns from 1280 px,
+ * stacked below. Each region fails on its own, so a broken card never
+ * blanks the bridge screen.
  */
-export function DashboardLayout({ statusBar, tasks, queue, quickEvents, notice }: Props) {
+export function DashboardLayout({ statusBar, tasks, queue, quickEvents, activity, notes }: Props) {
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas text-ink lg:h-dvh">
-      <ErrorBoundary label="Status bar">{statusBar}</ErrorBoundary>
-      {notice}
-      <main className="grid flex-1 grid-cols-1 gap-px bg-line lg:min-h-0 lg:grid-cols-[minmax(17rem,1fr)_minmax(0,2fr)_minmax(15rem,1fr)]">
+    <div className="flex flex-col gap-4 lg:gap-5">
+      <Region label="Status">{statusBar}</Region>
+      <div className="grid grid-cols-1 gap-4 lg:gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,0.95fr)]">
         <Region label="Watch tasks">{tasks}</Region>
-        <Region label="Pending entries">{queue}</Region>
-        <Region label="Quick events">{quickEvents}</Region>
-      </main>
+        <Region label="Pending approvals">{queue}</Region>
+        <Region label="Quick actions">{quickEvents}</Region>
+      </div>
+      <div className="grid grid-cols-1 gap-4 lg:gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <Region label="Recent activity">{activity}</Region>
+        <Region label="Operational notes">{notes}</Region>
+      </div>
     </div>
   );
 }
 
 function Region({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <section aria-label={label} className="flex min-h-0 flex-col bg-canvas lg:overflow-y-auto">
+    <section aria-label={label} className="min-w-0">
       <ErrorBoundary label={label}>{children}</ErrorBoundary>
     </section>
   );

@@ -115,6 +115,8 @@ export interface QueuedEntry {
   revision: number;
   current: LogEntry;
   approved_by?: string | null;
+  dismissed_by?: string | null;
+  dismissed_reason?: string | null;
 }
 
 /** Sign request. The PIN goes to the ship server, which checks it against the signer's role (RBAC). */
@@ -141,6 +143,10 @@ export interface AssignedChecklist {
     items: Record<string, ItemStatus>;
   } | null;
   item_count: number;
+  /** Display tags, from the template. */
+  category: string;
+  priority: "high" | "medium" | "low";
+  description: string;
 }
 
 /**
@@ -157,6 +163,9 @@ export interface SyncStatus {
 export interface Vessel {
   name: string;
   imo: string;
+  /** Flag state, ISO 3166 alpha-3. */
+  flag: string;
+  vessel_type: string;
   /** Ship's time zone set by the master, in minutes east of UTC. Not the PC's time zone. */
   ship_time_offset_min: number;
 }
@@ -176,4 +185,22 @@ export interface SuggestedEvent {
   label: string;
   book: Book;
   reason: string;
+}
+
+/** A line in the recent activity feed: what happened on board, newest first. */
+export interface ActivityItem {
+  id: string;
+  at: string;
+  text: string;
+  /** Tag shown on the right, e.g. DECK, NAVIGATION, SYSTEM. */
+  tag: string;
+  tone: "ok" | "caution" | "alarm";
+}
+
+/** A free-text operational note (master's or OOW's), not a log entry. */
+export interface OperationalNote {
+  id: string;
+  title: string;
+  at: string;
+  text: string;
 }

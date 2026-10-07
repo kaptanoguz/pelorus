@@ -35,7 +35,7 @@ describe("panels with the ship server down", () => {
       </QueryClientProvider>,
     );
     await screen.findByText("Hourly position");
-    expect(screen.getAllByText("· NMEA 0183").length).toBeGreaterThan(0);
-    expect(screen.getByText("· checklist")).toBeTruthy();
+    expect(screen.getAllByText("NMEA 0183").length).toBeGreaterThan(0);
+    expect(screen.getByText("Checklist")).toBeTruthy();
   });
 });

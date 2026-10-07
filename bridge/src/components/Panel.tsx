@@ -2,9 +2,11 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { formatAge, formatClock } from "../lib/format";
 import { useNow } from "../lib/useNow";
+import { Card, CardHeader } from "./ui";
 
 interface Props<T> {
   title: string;
+  icon: ReactNode;
   query: UseQueryResult<T>;
   count?: (data: T) => number;
   children: (data: T) => ReactNode;
@@ -12,31 +14,29 @@ interface Props<T> {
 }
 
 /**
- * Panel header, plus the three states every panel has: loading, data, and
- * "ship server unreachable" where the last data stays on screen with its age.
+ * A dashboard card bound to one query, with the three states every card
+ * has: loading, data, and "ship server unreachable" where the last data
+ * stays on screen with its age.
  */
-export function Panel<T>({ title, query, count, children, footnote }: Props<T>) {
+export function Panel<T>({ title, icon, query, count, children, footnote }: Props<T>) {
   const now = useNow();
   const { data, isError, isPending, dataUpdatedAt } = query;
 
   return (
-    <div className="flex flex-col">
-      <div className="sticky top-0 flex items-baseline justify-between border-b border-line bg-surface px-4 py-3">
-        <h2 className="text-xs font-medium uppercase tracking-[0.14em] text-muted">{title}</h2>
-        {data !== undefined && count && <span className="font-mono text-sm text-muted">{count(data)}</span>}
-      </div>
+    <Card className="flex h-full flex-col">
+      <CardHeader icon={icon} title={title} count={data !== undefined && count ? count(data) : undefined} />
 
       {isError && (
-        <p role="status" className="border-b border-line px-4 py-2 text-sm text-caution">
+        <p role="status" className="mx-5 mb-3 rounded-lg bg-caution/10 px-3 py-2 text-sm text-caution">
           {data !== undefined
             ? `Ship server unreachable. Showing data from ${formatClock(new Date(dataUpdatedAt))}Z (${formatAge(dataUpdatedAt, now)} ago).`
             : "Ship server unreachable. Nothing cached yet."}
         </p>
       )}
 
-      {isPending && !isError && <p className="px-4 py-3 text-sm text-muted">Loading…</p>}
-      {data !== undefined && children(data)}
-      {footnote && <p className="px-4 py-3 text-xs leading-relaxed text-muted">{footnote}</p>}
-    </div>
+      {isPending && !isError && <p className="px-5 pb-5 text-sm text-muted">Loading…</p>}
+      {data !== undefined && <div className="flex flex-1 flex-col px-3 pb-3">{children(data)}</div>}
+      {footnote && <p className="px-5 pb-4 text-xs leading-relaxed text-muted">{footnote}</p>}
+    </Card>
   );
 }
