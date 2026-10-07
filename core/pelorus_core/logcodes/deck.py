@@ -4,7 +4,7 @@ IMO prescribes no code table for the deck log; these are Pelorus's own codes,
 like the quick events (SBE, POB, EOSP). The table: the watch (hourly
 position, handover, composition), manoeuvring (anchoring, pilot, tugs,
 berthing, canal transit, draft), operations (cargo, notices to the port,
-passage plan, time zone change), safety (drills, tests and inspections),
+passage plan, time zone change, vessel status), safety (drills, tests and inspections),
 incidents, visits and inspections, ECDIS safety settings. Deck codes outside
 this table (SBE, EOSP, checklist completion lines, the engine noon line)
 stay free.
@@ -68,6 +68,7 @@ WATCH_COMPOSITION_REASONS = (
     "Return to normal",
     "Other",
 )
+VESSEL_STATUSES = ("At sea", "At anchor", "Alongside", "Drifting", "In canal / river transit", "Other")
 ECDIS_PARAMETERS = ("Safety contour", "Safety depth", "Shallow contour", "Deep contour", "Cross-track limit", "Other")
 
 
@@ -328,6 +329,18 @@ DECK_LOG: tuple[EntryTemplate, ...] = (
             "to_offset_h": FieldSpec(
                 label="New zone, hours from UTC", kind=FieldKind.NUMBER, unit="h", minimum=-14, maximum=14
             ),
+            "latitude": _lat(),
+            "longitude": _lon(),
+        },
+    ),
+    EntryTemplate(
+        book=Book.DECK,
+        entry_code="VESSEL_STATUS",
+        title="Vessel status",
+        source=SOURCE,
+        fields={
+            "status": FieldSpec(label="Status", kind=FieldKind.CHOICE, choices=VESSEL_STATUSES),
+            "place": FieldSpec(label="Port, berth or anchorage", kind=FieldKind.TEXT, required=False),
             "latitude": _lat(),
             "longitude": _lon(),
         },
