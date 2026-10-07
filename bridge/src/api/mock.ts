@@ -19,6 +19,7 @@ import { newRequestId } from "../lib/requestId";
 import { ShipServerUnreachable, SignRefused, type BridgeApi } from "./client";
 import { DEMO_LOG_CODES } from "./demoLogCodes";
 import type {
+  RobOverview,
   ActivityItem,
   AssignedChecklist,
   ChecklistRun,
@@ -265,6 +266,35 @@ const DEMO_CHECKLISTS: DemoChecklist[] = [
 // --- Demo orders (text is invented; not the master's) -----------------------------------------------------
 
 const DEMO_ORDER_BASE = { issued_by: "demo-master", issued_by_name: "Master (demo)", issued_by_rank: "master" as const };
+
+const demoReading = (id: string, rob: number, hoursAgo: number, t: number | null = null) => ({
+  reading_id: id, measured_at: new Date(Date.now() - hoursAgo * 3_600_000).toISOString(), sounding_cm: null, rob_m3: rob,
+  rob_t: t, source: "entered" as const, reason: "daily" as const, note: null, recorded_by_name: "Demo officer",
+  recorded_by_rank: "chief_engineer", supersedes: null, superseded_by: null,
+});
+
+/** Demo tanks: invented figures, labelled in the UI. Nothing here comes from a sounding. */
+const DEMO_TANK_ROB: RobOverview = {
+  tanks: [
+    { tank_id: "HFO1P", name: "HFO service tank P", product: "hfo", capacity_m3: 160, has_sounding_table: false, density_t_m3: 0.99,
+      latest: demoReading("d1", 38.2, 2, 37.8), previous: demoReading("d0", 51.7, 26, 51.2),
+      change: { since_hours: 24, change_m3: -13.5, consumed_m3: 13.5, gained_m3: 0 }, fill_percent: 23.9, level: "low", age_hours: 2 },
+    { tank_id: "MDO1", name: "MDO tank", product: "mdo", capacity_m3: 40, has_sounding_table: false, density_t_m3: null,
+      latest: demoReading("d2", 31, 2), previous: demoReading("d3", 31.4, 26),
+      change: { since_hours: 24, change_m3: -0.4, consumed_m3: 0.4, gained_m3: 0 }, fill_percent: 77.5, level: "ok", age_hours: 2 },
+    { tank_id: "FW1", name: "Fresh water tank", product: "fresh_water", capacity_m3: 100, has_sounding_table: false, density_t_m3: null,
+      latest: null, previous: null, change: null, fill_percent: null, level: "unknown", age_hours: null },
+  ],
+  products: [
+    { product: "hfo", rob_m3: 38.2, rob_t: 37.8, capacity_m3: 160, tanks_without_reading: 0, level: "low" },
+    { product: "mdo", rob_m3: 31, rob_t: null, capacity_m3: 40, tanks_without_reading: 0, level: "ok" },
+    { product: "fresh_water", rob_m3: 0, rob_t: null, capacity_m3: 100, tanks_without_reading: 1, level: "unknown" },
+  ],
+  alerts: [
+    { code: "low", severity: "warning", tank_id: "HFO1P", product: "hfo", message: "HFO service tank P: 38.2 m3 left" },
+    { code: "stale_reading", severity: "warning", tank_id: "FW1", product: "fresh_water", message: "Fresh water tank: never sounded" },
+  ],
+};
 
 function demoOrders(now: Date): OrderStatus[] {
   const at = (hoursAgo: number) => new Date(now.getTime() - hoursAgo * 3_600_000).toISOString();
@@ -561,6 +591,11 @@ export const mockBridgeApi: BridgeApi = {
   getCrew: () => respond(() => DEMO_CREW),
 
   getSigningPolicy: () => respond(() => DEMO_POLICY),
+  getTankRob: () => respond(() => DEMO_TANK_ROB),
+  recordTankSounding: () =>
+    respond(() => {
+      throw new SignRefused("Demo data: recording a sounding needs the ship server. Nothing was recorded.");
+    }),
   getLicenseStatus: () =>
     respond(() => ({
       state: "active" as const,

@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import type { Officer } from "../api/types";
-import { BookIcon, ChartIcon, CompassIcon, DocIcon, GearIcon, HomeIcon, PelorusMark, TaskIcon } from "./icons";
+import { BookIcon, ChartIcon, CompassIcon, DocIcon, GearIcon, HomeIcon, PelorusMark, TankIcon, TaskIcon } from "./icons";
 import { useViewStore, type View } from "../state/viewStore";
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV: { label: string; icon: ReactNode; ready: boolean; view?: View }[] = [
   { label: "Home", icon: <HomeIcon />, ready: true, view: "home" },
   { label: "Orders", icon: <DocIcon />, ready: true, view: "orders" },
+  { label: "Tanks", icon: <TankIcon />, ready: true, view: "tanks" },
   { label: "Voyage", icon: <CompassIcon />, ready: false },
   { label: "Logbook", icon: <BookIcon />, ready: false },
   { label: "Tasks", icon: <TaskIcon />, ready: false },

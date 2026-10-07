@@ -3,6 +3,7 @@
 It mounts the ship-side routers and nothing else:
 
 - ``auth.api``: crew accounts and ``POST /v1/entries/{id}/sign`` (PIN, role)
+- ``tank_soundings``: tank ROB readings and alerts under ``/v1/tank-soundings``
 - ``entries_api``: the approval queue, approve and dismiss
 - ``validation``: ``POST /v1/entries/{id}/validate`` and
   ``GET /v1/validation/missing-watches``; approve and sign answer 422 on
@@ -44,6 +45,8 @@ Settings (environment):
 - ``PELORUS_QUICK_EVENTS``: JSON file replacing the default quick event table.
 - ``PELORUS_LOG_CODES``: JSON file replacing the deck and engine log code table
   of the manual entry form (``logcodes``).
+- ``PELORUS_ROB_TANKS``: JSON file describing the fuel, fresh water and ballast tanks for
+  ``/v1/tank-soundings`` (``tank_soundings.RobConfig``). Unset, there are no tanks to sound.
 - ``PELORUS_LICENSE_FILE``: the signed ``license.key`` (default ``license.key`` next to
   ``PELORUS_DB``); ``PELORUS_HOST_ROOT``: where the machine's ``/etc/machine-id`` and
   ``/sys`` are read for the hardware id (``/``). Without a valid licence the server
@@ -90,6 +93,8 @@ from .orders import create_router as orders_router
 from .quick_events import DEFAULT_QUICK_EVENTS, QuickEvent, load_quick_events
 from .quick_events import create_router as quick_events_router
 from .store import SqliteEventStore
+from .tank_soundings import RobConfig, TankSoundingService, load_rob_config
+from .tank_soundings import create_router as tank_soundings_router
 from .validation import ValidationService
 from .validation import create_router as validation_router
 
@@ -134,6 +139,7 @@ class ShipServices:
     snapshot_provider: Callable[[], NmeaSnapshot] = no_nmea_feed
     particulars: Any = None  # reports.VesselParticulars; with verify_base_url, mounts /v1/reports
     verify_base_url: str | None = None
+    rob_config: RobConfig = field(default_factory=RobConfig)
     license: LicenseGuard | None = None  # None: not enforced (library and test use); app_from_env always sets it
     closers: list[Any] = field(default_factory=list)
 
@@ -186,6 +192,9 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
     app.include_router(validation_router(validation))
     app.include_router(countersign_router(CountersignService(services.logbook, services.auth)))
     app.include_router(orders_router(OrderService(services.logbook, services.auth)))
+    app.include_router(
+        tank_soundings_router(TankSoundingService(services.logbook, services.rob_config), services.directory)
+    )
     app.include_router(
         quick_events_router(services.logbook, services.directory, services.quick_events, services.snapshot_provider)
     )
@@ -240,6 +249,8 @@ def services_from_env(env: dict[str, str] | None = None) -> ShipServices:
         services.quick_events = load_quick_events(env["PELORUS_QUICK_EVENTS"])
     if env.get("PELORUS_LOG_CODES"):
         services.log_codes = load_log_codes(env["PELORUS_LOG_CODES"])
+    if env.get("PELORUS_ROB_TANKS"):
+        services.rob_config = load_rob_config(env["PELORUS_ROB_TANKS"])
     if env.get("PELORUS_CHECKLISTS"):
         services.checklists = load_templates(env["PELORUS_CHECKLISTS"])
     problems = template_problems(dict(services.checklists), services.log_codes)

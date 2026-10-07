@@ -1,0 +1,19 @@
+{
+  "tanks": [
+    {
+      "tank_id": "HFO1P", "name": "HFO service tank P", "product": "hfo", "capacity_m3": 160, "density_t_m3": 0.99,
+      "sounding_table": [
+        {"sounding_cm": 0, "volume_m3": 0},
+        {"sounding_cm": 100, "volume_m3": 50},
+        {"sounding_cm": 200, "volume_m3": 150}
+      ],
+      "warn_below_m3": 40, "critical_below_m3": 20
+    },
+    {"tank_id": "MDO1", "name": "MDO tank", "product": "mdo", "capacity_m3": 40, "density_t_m3": 0.89, "warn_below_m3": 10, "critical_below_m3": 5},
+    {"tank_id": "FW1", "name": "Fresh water tank", "product": "fresh_water", "capacity_m3": 100, "warn_below_m3": 15},
+    {"tank_id": "WB1P", "name": "Ballast tank 1 P", "product": "ballast", "capacity_m3": 500}
+  ],
+  "reserves": {"hfo": {"warn_below_m3": 100, "critical_below_m3": 60}},
+  "unexplained_gain_m3": 0.5,
+  "stale_after_hours": 30
+}

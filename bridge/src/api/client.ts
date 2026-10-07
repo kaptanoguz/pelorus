@@ -9,6 +9,9 @@ import type {
   CrewMember,
   FormBook,
   LicenseStatus,
+  RobOverview,
+  TankSoundingRequest,
+  TankStatus,
   LogCode,
   LogbookPage,
   ManualEntryRequest,
@@ -70,6 +73,10 @@ export interface BridgeApi {
   /** Crew enrolled on board. Names, ranks and roles only. */
   getCrew(): Promise<CrewMember[]>;
   getSigningPolicy(): Promise<SigningPolicy>;
+  /** Tank ROB per tank, product totals and alerts (core tank_soundings.py). */
+  getTankRob(): Promise<RobOverview>;
+  /** Record a sounding. Never queued offline: the ship server checks it against the tank. */
+  recordTankSounding(req: TankSoundingRequest): Promise<TankStatus>;
   /** Licence state of the ship server. Read-only mode closes new records and signatures, never reading or PDF export. */
   getLicenseStatus(): Promise<LicenseStatus>;
   /** One book's page for a ship's date (YYYY-MM-DD) in the given zone: its entries and the master's countersignatures. */
