@@ -1,0 +1,51 @@
+name: pelorus
+
+services:
+  backend:
+    build:
+      context: ../core
+      dockerfile: ../deploy/backend.Dockerfile
+    image: pelorus/ship-server:local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PELORUS_DB: /data/pelorus-ship.sqlite
+    volumes:
+      - ship-data:/data
+    networks: [internal]
+
+  frontend:
+    build:
+      context: ../bridge
+      dockerfile: ../deploy/frontend.Dockerfile
+    image: pelorus/bridge-ui:local
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    networks: [internal]
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on:
+      backend: { condition: service_healthy }
+      frontend: { condition: service_healthy }
+    ports:
+      - "443:443"
+    environment:
+      PELORUS_HOSTS: ${PELORUS_HOSTS:-pelorus.local}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [internal, lan]
+
+networks:
+  internal:
+    internal: true
+  lan: {}
+
+volumes:
+  ship-data:
+  caddy-data:
+  caddy-config:

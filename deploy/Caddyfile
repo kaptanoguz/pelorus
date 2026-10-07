@@ -1,0 +1,39 @@
+{
+	# LAN without internet: no ACME, no port 80, certificates from Caddy's own CA.
+	auto_https disable_redirects
+	skip_install_trust
+	admin off
+	pki {
+		ca local {
+			name "Pelorus Ship CA"
+		}
+	}
+}
+
+{$PELORUS_HOSTS:pelorus.local} {
+	tls internal
+
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		-Server
+	}
+
+	@api path /v1/* /engine-deck/* /health
+	handle @api {
+		reverse_proxy backend:8080
+	}
+
+	handle {
+		reverse_proxy frontend:8080
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
