@@ -76,11 +76,14 @@
     },
     "NmeaSnapshot": {
       "additionalProperties": false,
-      "description": "Navigation and machinery data at the moment the draft was opened.\n\nRequired on every LogEntry. When no feed is available the snapshot says so\nwith ``status='unavailable'`` and a reason, so the absence is on record too.\nSensor data only fills the draft; it is not the official record.",
+      "description": "Navigation and machinery data at the moment the draft was opened.\n\nRequired on every LogEntry. When there is no usable data the snapshot says\nwhy instead of carrying old values, so the absence is on record too:\n``no_feed`` (nothing received), ``no_fix`` (receiver reports no GNSS fix),\n``invalid_checksum`` (the latest position sentence was corrupt) or\n``unavailable`` (no listener configured, or any other reason).\nSensor data only fills the draft; it is not the official record.",
       "properties": {
         "status": {
           "enum": [
             "captured",
+            "no_feed",
+            "no_fix",
+            "invalid_checksum",
             "unavailable"
           ],
           "title": "Status",

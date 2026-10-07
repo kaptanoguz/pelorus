@@ -76,12 +76,46 @@ The PendingLogQueue (`Logbook.pending_queue()`) is a view over the event log,
 so a queue row can never drift from the record. The officer presses Approve
 to put the line in the deck or engine log, and signs to lock it.
 
+## NMEA listener
+
+`pelorus_core.nmea` reads the ship's navigation feed and gives the checklist
+engine and the draft entry their `nmea_snapshot`:
+
+```python
+from pelorus_core.nmea import NavState, NmeaListener, UdpSource
+
+nav = NavState(feed="nmea0183://udp:10110")
+NmeaListener(nav, [UdpSource(10110)]).start()
+engine = ChecklistEngine(logbook, templates, snapshot_provider=nav.snapshot)
+```
+
+- Inputs: NMEA 0183 over UDP, TCP or serial (`pip install -e ".[serial]"`),
+  and Signal K delta lines over TCP. Built on asyncio: `await listener.run()`
+  in an async app, or `listener.start()` to run it in a background thread.
+- Sentences: RMC, GGA, ZDA, VTG, HDT, THS, MWD, MWV (true), DPT, DBT, any talker.
+- NMEA 2000 arrives through a gateway, not the CAN bus: either a gateway that
+  converts PGNs to 0183 sentences, or a Signal K server fed by an NMEA 2000
+  gateway (`--signalk host:8375`).
+- Proof of absence: an old value never stands in for a missing one. Position
+  is used for 5 s, other values for 10 s. Without a usable position the
+  snapshot status says why: `no_feed` (nothing received, silent feed or no
+  position sentence), `no_fix` (RMC V, GGA quality 0 or dead reckoning) or
+  `invalid_checksum` (the latest RMC/GGA was corrupt). A corrupt sentence
+  also drops every value it would have refreshed.
+- Clock drift: `gps_utc` comes from RMC (status A), or ZDA / Signal K time
+  while a fix is held, so `system_clock_offset_s` is measured on every
+  snapshot. Without a fix the last measured offset and its time are kept.
+- The lines each value came from are kept in `raw_sentences`.
+- Sensor data only fills the draft. The listener never writes to the log.
+
+To check a feed on board: `python -m pelorus_core.nmea --udp 10110` prints
+the snapshot a draft would get every 5 s.
+
 ## Not in Phase 1
 
 - Ship/office sync transport (the envelope, idempotency keys and origin rule are in place).
 - Per-officer key signatures (`Signature.method`/`key_id` reserved).
 - Inspector PDF with SHA-256 seal and verification QR, and the master's page countersignature.
-- NMEA 0183/2000 and Signal K listeners (the engine takes any `snapshot_provider`).
 - MARPOL code tables (ORB codes A–I, Garbage categories, BWRB codes) as entry templates.
 
 The design follows the electronic record principles in MEPC.312(74). Type
