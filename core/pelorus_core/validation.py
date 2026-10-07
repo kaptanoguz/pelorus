@@ -28,7 +28,7 @@ the deck or engine log.
 
 # No `from __future__ import annotations`: FastAPI reads the annotations at runtime.
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import date as Date
 from datetime import datetime, time, timedelta, timezone
 from enum import StrEnum
@@ -405,22 +405,31 @@ class ValidationService:
     ) -> list[MissingWatch]:
         """Watches of the ship's day with no entry (dismissed drafts do not count).
         Watches not yet over at ``now`` are left out."""
-        tz = timezone(timedelta(minutes=utc_offset_min))
-        now = now or self.logbook.clock()
-        midnight = datetime.combine(day, time(0), tzinfo=tz)
         entries = [s.current for s in self.logbook.entries() if s.status is not EntryStatus.DISMISSED]
-        out = []
-        for book in books:
-            times = [e.occurred_at for e in entries if e.book is book]
-            for start_h, end_h in WATCHES:
-                start, end = midnight + timedelta(hours=start_h), midnight + timedelta(hours=end_h)
-                if end > now:
-                    continue
-                if not any(start <= t < end for t in times):
-                    out.append(
-                        MissingWatch(book=book, watch=f"{start_h:02d}-{end_h:02d}", starts_at=start, ends_at=end)
-                    )
-        return out
+        times: dict[Book, list[datetime]] = {b: [e.occurred_at for e in entries if e.book is b] for b in books}
+        return find_missing_watches(times, day, utc_offset_min, now or self.logbook.clock())
+
+
+def find_missing_watches(
+    times: Mapping[Book, Iterable[datetime]], day: Date, utc_offset_min: int, now: datetime
+) -> list[MissingWatch]:
+    """The one missing-watch rule, shared by the ship (``ValidationService``) and
+    the office (``fleet.FleetReader``). ``times`` holds the ``occurred_at`` of the
+    entries that count, per book to check. The ship's day is midnight to midnight
+    at ``utc_offset_min``; the expected watches are ``WATCHES``. Watches not over
+    at ``now`` are left out."""
+    tz = timezone(timedelta(minutes=utc_offset_min))
+    midnight = datetime.combine(day, time(0), tzinfo=tz)
+    out = []
+    for book, at in times.items():
+        at = list(at)
+        for start_h, end_h in WATCHES:
+            start, end = midnight + timedelta(hours=start_h), midnight + timedelta(hours=end_h)
+            if end > now:
+                continue
+            if not any(start <= t < end for t in at):
+                out.append(MissingWatch(book=book, watch=f"{start_h:02d}-{end_h:02d}", starts_at=start, ends_at=end))
+    return out
 
 
 def validation_error(e: ValidationFailed) -> Exception:

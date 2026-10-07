@@ -102,9 +102,37 @@ export interface LogbookQuery {
   signedOnly: boolean;
 }
 
+export interface MissingWatchAlert {
+  book: Book;
+  watch: string; // "04-08", ship's time
+  starts_at: string;
+  ends_at: string;
+  ship_date: string; // YYYY-MM-DD, ship's date
+  /** The watch ended after the last event the ship synced: the entry may only be unsynced. */
+  after_last_sync: boolean;
+}
+
+export interface FleetMissingWatches {
+  vessel_id: string;
+  start: string;
+  end: string;
+  utc_offset_min: number;
+  mirror_head: ChainHead;
+  last_received_at: string | null;
+  alerts: MissingWatchAlert[];
+}
+
+export interface MissingWatchQuery {
+  vesselId: string;
+  from: string; // YYYY-MM-DD, ship's date
+  to: string;
+  utcOffsetMin: number;
+}
+
 export interface FleetApi {
   getVessels(): Promise<FleetVessel[]>;
   getLogbook(q: LogbookQuery): Promise<FleetLogbook>;
+  getMissingWatches(q: MissingWatchQuery): Promise<FleetMissingWatches>;
 }
 
 export class OfficeApiError extends Error {
@@ -150,6 +178,12 @@ export function httpFleetApi(baseUrl: string, token: string, fetcher: typeof fet
         signed_only: String(q.signedOnly),
       });
       return get<FleetLogbook>(`/v1/fleet/vessels/${encodeURIComponent(q.vesselId)}/logbooks?${params}`);
+    },
+    getMissingWatches: (q) => {
+      const params = new URLSearchParams({ from: q.from, to: q.to, tz: String(q.utcOffsetMin) });
+      params.append("book", "deck");
+      params.append("book", "engine");
+      return get<FleetMissingWatches>(`/v1/fleet/vessels/${encodeURIComponent(q.vesselId)}/missing-watches?${params}`);
     },
   };
 }
