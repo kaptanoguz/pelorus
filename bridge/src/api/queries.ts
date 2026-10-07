@@ -4,6 +4,7 @@ import type { BridgeApi } from "./client";
 import { httpEntriesApi } from "./http";
 import { mockBridgeApi } from "./mock";
 import type {
+  AcknowledgeOrderRequest,
   Book,
   ChecklistRun,
   CountersignRequest,
@@ -239,3 +240,23 @@ export const useRecentActivity = () =>
 
 export const useOperationalNotes = () =>
   useQuery({ queryKey: ["notes"], queryFn: () => bridgeApi.getOperationalNotes(), refetchInterval: 60_000 });
+
+export const ordersKey = ["orders"] as const;
+
+export const useOrders = () => useQuery({ queryKey: ordersKey, queryFn: () => bridgeApi.getOrders(), refetchInterval: 10_000 });
+
+/** An officer signs "read". Like signing, never queued offline: it must reach the ship server and be checked there. */
+export function useAcknowledgeOrder() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (req: AcknowledgeOrderRequest) => bridgeApi.acknowledgeOrder(req),
+    retry: false,
+    networkMode: "always",
+    onSuccess: (status) => {
+      client.setQueryData<import("./types").OrderStatus[]>(ordersKey, (list) =>
+        list?.map((o) => (o.order.order_id === status.order.order_id ? status : o)),
+      );
+      return client.invalidateQueries({ queryKey: ordersKey });
+    },
+  });
+}

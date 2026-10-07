@@ -29,6 +29,7 @@ import type {
   NmeaSnapshot,
   Officer,
   OperationalNote,
+  OrderStatus,
   QueuedEntry,
   SigningPolicy,
   SuggestedEvent,
@@ -87,6 +88,8 @@ const DEMO_POLICY: SigningPolicy = {
 };
 
 export const DEMO_SIGN_REFUSED = "Demo data: signing needs the ship server. Nothing was signed.";
+export const DEMO_ORDER_REFUSED = "Demo data: signing that you have read an order needs the ship server. Nothing was signed.";
+const DEMO_OFFSET_MIN = 180;
 export const DEMO_COUNTERSIGN_REFUSED = "Demo data: countersigning needs the ship server. Nothing was countersigned.";
 const START = Date.now();
 const START_LAT = 36.512;
@@ -258,6 +261,70 @@ const DEMO_CHECKLISTS: DemoChecklist[] = [
     ],
   },
 ];
+
+// --- Demo orders (text is invented; not the master's) -----------------------------------------------------
+
+const DEMO_ORDER_BASE = { issued_by: "demo-master", issued_by_name: "Master (demo)", issued_by_rank: "master" as const };
+
+function demoOrders(now: Date): OrderStatus[] {
+  const at = (hoursAgo: number) => new Date(now.getTime() - hoursAgo * 3_600_000).toISOString();
+  const tonight = new Date(now.getTime() + DEMO_OFFSET_MIN * 60_000).toISOString().slice(0, 10);
+  const h = (c: string) => c.repeat(64);
+  const pendingOow = { officer_id: DEMO_OFFICER.officer_id, officer_name: DEMO_OFFICER.name };
+  return [
+    {
+      order: {
+        ...DEMO_ORDER_BASE,
+        order_id: "demo-order-night",
+        kind: "night",
+        title: "Night order (demo)",
+        text: "Demo text.\nCall me if the CPA of any vessel is less than 2 nm, or if in any doubt.\nKeep the bridge door closed and the lookout posted.",
+        valid_on: tonight,
+        supersedes: null,
+        issued_at: at(2),
+        sign_hash: h("a"),
+      },
+      superseded_by: null,
+      acknowledgements: [],
+      pending: [pendingOow],
+      fully_acknowledged: false,
+    },
+    {
+      order: {
+        ...DEMO_ORDER_BASE,
+        order_id: "demo-order-standing",
+        kind: "master_standing",
+        title: "Master's standing orders (demo)",
+        text: "Demo text.\n1. Call the Master at once if restricted visibility is expected.\n2. Keep a safe speed. Do not rely on a single position source.",
+        valid_on: null,
+        supersedes: "demo-order-standing-old",
+        issued_at: at(30),
+        sign_hash: h("b"),
+      },
+      superseded_by: null,
+      acknowledgements: [],
+      pending: [pendingOow],
+      fully_acknowledged: false,
+    },
+    {
+      order: {
+        ...DEMO_ORDER_BASE,
+        order_id: "demo-order-standing-old",
+        kind: "master_standing",
+        title: "Master's standing orders (demo)",
+        text: "Demo text. Earlier wording.",
+        valid_on: null,
+        supersedes: null,
+        issued_at: at(400),
+        sign_hash: h("c"),
+      },
+      superseded_by: "demo-order-standing",
+      acknowledgements: [],
+      pending: [],
+      fully_acknowledged: false,
+    },
+  ];
+}
 
 const runs = new Map<string, ChecklistRun>();
 
@@ -482,6 +549,13 @@ export const mockBridgeApi: BridgeApi = {
   countersignPage: () =>
     respond(() => {
       throw new SignRefused(DEMO_COUNTERSIGN_REFUSED);
+    }),
+
+  getOrders: () => respond(() => demoOrders(new Date())),
+
+  acknowledgeOrder: () =>
+    respond(() => {
+      throw new SignRefused(DEMO_ORDER_REFUSED);
     }),
 
   getCrew: () => respond(() => DEMO_CREW),

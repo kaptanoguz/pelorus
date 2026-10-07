@@ -2,7 +2,7 @@
 // the entry queue, approve, dismiss, sign, the crew list for the signer
 // picker, the quick event buttons with POST /v1/entries, and the master's
 // page countersignature under /v1/logbooks, and the manual entry form
-// (/v1/log-codes, /v1/entries/manual), and the checklists (/v1/checklists). Errors arrive as {"detail": {"error": kind, "message", ...}}.
+// (/v1/log-codes, /v1/entries/manual), and the checklists (/v1/checklists), and the master's orders (/v1/orders). Errors arrive as {"detail": {"error": kind, "message", ...}}.
 
 import {
   AccountLocked,
@@ -14,6 +14,7 @@ import {
   type BridgeApi,
 } from "./client";
 import type {
+  AcknowledgeOrderRequest,
   Book,
   AssignedChecklist,
   ChecklistRun,
@@ -24,6 +25,7 @@ import type {
   LogbookPage,
   ManualEntryRequest,
   QuickEntryRequest,
+  OrderStatus,
   QueuedEntry,
   SignRequest,
   SigningPolicy,
@@ -54,6 +56,8 @@ export type ShipEntriesApi = Pick<
   | "markChecklistItemNotApplicable"
   | "completeChecklist"
   | "abandonChecklist"
+  | "getOrders"
+  | "acknowledgeOrder"
 >;
 
 const TIMEOUT_MS = 10_000;
@@ -132,5 +136,8 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
       call<ChecklistRun>("POST", `${run(runId)}/items/${encodeURIComponent(itemId)}/not-applicable`, { officer_id: officerId, reason }),
     completeChecklist: (runId, officerId) => call<ChecklistRun>("POST", `${run(runId)}/complete`, { officer_id: officerId }),
     abandonChecklist: (runId, officerId, reason) => call<ChecklistRun>("POST", `${run(runId)}/abandon`, { officer_id: officerId, reason }),
+    getOrders: () => call<OrderStatus[]>("GET", "/v1/orders"),
+    acknowledgeOrder: ({ order_id, ...body }: AcknowledgeOrderRequest) =>
+      call<OrderStatus>("POST", `/v1/orders/${encodeURIComponent(order_id)}/acknowledge`, body),
   };
 }
