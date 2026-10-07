@@ -1,0 +1,314 @@
+"""Inspector PDF layouts for the engine log, ORB Part II, Garbage Record Book,
+Ballast Water Record Book and Cargo Record Book: the same pagination, page
+seals, QR links, corrections and signature blocks as the deck log and ORB I."""
+
+from __future__ import annotations
+
+import io
+import os
+from datetime import UTC, date, datetime, timedelta
+from uuid import uuid4
+
+import pytest
+
+pytest.importorskip("reportlab")
+pypdf = pytest.importorskip("pypdf")
+
+from pelorus_core.logbook import Logbook  # noqa: E402
+from pelorus_core.marpol import MARPOL_CODES, EntryTemplate, FieldKind  # noqa: E402
+from pelorus_core.models import Book, FieldValue, LogEntry, Officer, Rank  # noqa: E402
+from pelorus_core.reports import LAYOUTS, ReportRequest, render_report, verify_page  # noqa: E402
+
+from .conftest import IMO  # noqa: E402
+from .test_reports import EXPORTED, MASTER, SHIP, VERIFY, flat, fv, text_of  # noqa: E402
+
+DAY = datetime(2026, 10, 7, 0, 0, tzinfo=UTC)
+DUTY = Officer(officer_id="2E-DEMIR", name="A. Demir", rank=Rank.SECOND_ENGINEER)
+
+# One code per book to print a corrected, re-signed line; its first required quantity is corrected.
+CORRECTED = {
+    Book.ORB_PART_II: "A",
+    Book.CARGO_RECORD: "I",
+    Book.BALLAST_WATER: "A",
+    Book.GARBAGE: "DISCHARGE_RECEPTION",
+}
+# Codes whose operation rules need values a generic fill does not give.
+SKIP = {
+    Book.ORB_PART_II: {"H", "I"},
+    Book.CARGO_RECORD: {"F", "H"},
+    Book.BALLAST_WATER: {"C1"},
+    Book.GARBAGE: {"DISCHARGE_SEA", "INCINERATION"},
+}
+CODED = (Book.ORB_PART_II, Book.CARGO_RECORD, Book.BALLAST_WATER)
+MARPOL_BOOKS = (*CODED, Book.GARBAGE)
+
+
+def filled(tpl: EntryTemplate, hour: int) -> dict[str, FieldValue]:
+    """Every field with a plausible value of its kind."""
+    out: dict[str, FieldValue] = {}
+    for name, spec in tpl.fields.items():
+        v: object = {
+            FieldKind.QUANTITY: 12.5,
+            FieldKind.TEXT: f"{spec.label[:20]} text",
+            FieldKind.TIME: (DAY + timedelta(hours=hour)).isoformat(),
+            FieldKind.FLAG: True,
+            FieldKind.LOCATION: "Rotterdam",
+            FieldKind.POSITION: "40°10.0'N 027°30.0'E",
+        }.get(spec.kind)
+        if spec.kind is FieldKind.CHOICE:
+            v = spec.choices[0]
+        out[name] = fv(v, spec.unit)
+    return out
+
+
+def request(book: Book, end: date = date(2026, 10, 8)) -> ReportRequest:
+    return ReportRequest(vessel_imo=IMO, book=book, start=date(2026, 10, 7), end=end)
+
+
+def render(store, book: Book, **kw):
+    return render_report(store.read_all(), request(book, **kw), SHIP, VERIFY, master=MASTER, exported_at=EXPORTED)
+
+
+def pages_of(store, book: Book) -> list[str]:
+    return [flat(p) for p in text_of(render(store, book).pdf)]
+
+
+@pytest.fixture
+def books(logbook: Logbook, snapshot, second_officer, chief_engineer):
+    """Every code of the four MARPOL/BWM books signed three times, plus one corrected line
+    per book; and two days of engine log with a corrected noon line."""
+
+    def signed(e: LogEntry, officer: Officer) -> LogEntry:
+        logbook.create(e, e.author_id)
+        logbook.approve(e.entry_id, officer)
+        logbook.sign(e.entry_id, officer)
+        return e
+
+    corrected = {}
+    for book in MARPOL_BOOKS:
+        officer = second_officer if book in (Book.ORB_PART_II, Book.CARGO_RECORD) else chief_engineer
+        # Three rounds so every book runs over more than one page.
+        for n, tpl in enumerate(MARPOL_CODES.for_book(book) * 3):
+            if tpl.entry_code in SKIP.get(book, ()):
+                continue
+            fields = filled(tpl, n % 24)
+            if book is Book.GARBAGE:
+                fields["category"] = fv("J" if n == 3 else "B")
+            remarks = "" if tpl.fields else "General remark for the record"
+            e = tpl.draft(
+                entry_id=uuid4(),
+                vessel_imo=IMO,
+                occurred_at=DAY + timedelta(hours=n % 24),
+                author_id=officer.officer_id,
+                nmea_snapshot=snapshot,
+                fields=fields,
+                remarks=remarks,
+            )
+            signed(e, officer)
+            if tpl.entry_code == CORRECTED[book] and book not in corrected:
+                key = next(k for k, s in tpl.fields.items() if s.unit == "m3" and s.required)
+                logbook.correct(e.entry_id, f"fields.{key}", 13.75, "Figure re-checked", officer.officer_id)
+                logbook.sign(e.entry_id, officer)
+                corrected[book] = tpl.fields[key].label
+
+    def engine(at: datetime, code: str, title: str, **fields: FieldValue) -> LogEntry:
+        return LogEntry(
+            entry_id=uuid4(),
+            vessel_imo=IMO,
+            book=Book.ENGINE,
+            entry_code=code,
+            title=title,
+            occurred_at=at,
+            fields=fields,
+            author_id=DUTY.officer_id,
+            nmea_snapshot=snapshot,
+        )
+
+    for h in range(0, 24, 2):
+        signed(
+            engine(
+                DAY + timedelta(hours=h),
+                "WATCH_READINGS",
+                "Watch readings",
+                me_rpm_avg=fv(84.0, "rpm"),
+                lo_inlet_pressure_bar=fv(4.2, "bar"),
+                jcw_outlet_temp_c=fv(81.0, "C"),
+            ),
+            DUTY,
+        )
+    noon = signed(
+        engine(
+            DAY + timedelta(hours=12),
+            "NOON",
+            "Noon figures",
+            me_rpm_avg=fv(84.2, "rpm"),
+            me_running_h=fv(24.0, "h"),
+            engine_distance_nm=fv(292.0, "nm"),
+            slip_pct=fv(4.1, "%"),
+            vlsfo_consumed_t=fv(24.1, "t"),
+            vlsfo_rob_t=fv(612.7, "t"),
+            fw_rob_t=fv(140.0, "t"),
+        ),
+        chief_engineer,
+    )
+    logbook.correct(noon.entry_id, "fields.vlsfo_consumed_t", 24.6, "Flow meter re-read", "CE-KAYA")
+    logbook.sign(noon.entry_id, chief_engineer)
+    signed(engine(DAY + timedelta(days=1, hours=8), "ME_STOPPED", "Main engine stopped"), DUTY)
+    corrected[Book.ENGINE] = "vlsfo"
+    return corrected
+
+
+# --- every new book ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("book", [Book.ENGINE, *MARPOL_BOOKS])
+def test_every_page_is_sealed_chained_and_verifiable(store, books, book):
+    report = render(store, book)
+    pages = text_of(report.pdf)
+    assert len(pages) == len(report.seals) == len(report.urls) >= 2
+    assert len(set(report.seals)) == len(report.seals)
+    for n, (page, seal, url) in enumerate(zip(pages, report.seals, report.urls, strict=True), start=1):
+        assert seal in page.replace("\n", "").replace(" ", "")
+        assert f"Page {n} of {len(pages)}" in page
+        assert url.startswith(f"{VERIFY}/v1/vessels/{IMO}/reports/verify?book={book.value}&")
+        if n > 1:
+            assert f"Previous page seal {report.seals[n - 2][:16]}" in flat(page)
+    assert pypdf.PdfReader(io.BytesIO(report.pdf)).metadata.keywords.split() == report.seals
+
+    req = request(book).model_copy(update={"through_sequence": report.data.through.sequence})
+    for n, seal in enumerate(report.seals, start=1):
+        assert verify_page(store.read_all(), req, n, seal)
+    assert not verify_page(store.read_all(), req, 1, report.seals[-1])
+
+
+@pytest.mark.parametrize("book", [Book.ENGINE, *MARPOL_BOOKS])
+def test_qr_code_on_every_page(store, books, book):
+    report = render(store, book)
+    for page, url in zip(pypdf.PdfReader(io.BytesIO(report.pdf)).pages, report.urls, strict=True):
+        assert f"Verify:{url}" in "".join(page.extract_text().split())
+        assert len(page.get_contents().get_data()) > 5_000  # the QR modules are drawn as vector squares
+
+
+@pytest.mark.parametrize("book", MARPOL_BOOKS)
+def test_correction_is_struck_through_with_reason(store, books, book):
+    text = " ".join(pages_of(store, book))
+    assert f"{books[book]} was 12.5 m³, now 13.75 m³" in text
+    assert "Reason: Figure re-checked" in text
+    assert "Re-signed:" in text
+
+
+@pytest.mark.parametrize("book", [Book.ENGINE, *MARPOL_BOOKS])
+def test_no_approval_claims(store, books, book):
+    text = " ".join(pages_of(store, book)).lower()
+    for claim in ("class approved", "flag approved", "type approved", "imo approved", "replaces paper"):
+        assert claim not in text
+
+
+@pytest.mark.parametrize("book", MARPOL_BOOKS)
+def test_marpol_books_are_portrait_with_master_page_signature(store, books, book):
+    report = render(store, book)
+    reader = pypdf.PdfReader(io.BytesIO(report.pdf))
+    assert all(float(p.mediabox.height) > float(p.mediabox.width) for p in reader.pages)
+    for page in pages_of(store, book):
+        assert "Signature of master" in page and "Name Oğuz Şahin" in page
+        assert "Officers in charge who signed on this page:" in page
+        assert "designed in line with" in page and "MEPC.312(74)" in page
+
+
+@pytest.mark.parametrize("book", CODED)
+def test_coded_books_print_letter_item_and_label_from_the_code_table(store, books, book):
+    text = " ".join(pages_of(store, book))
+    for label in ("Date", "Code (letter)", "Item (number)", "Record of operations / signature of officer in charge"):
+        assert label in text
+    for tpl in MARPOL_CODES.for_book(book):
+        if tpl.entry_code in SKIP.get(book, ()):
+            continue
+        assert tpl.title in text, tpl.entry_code
+        for spec in tpl.fields.values():
+            assert f"{spec.label}:" in text, (tpl.entry_code, spec.label)
+        items = [s.item for s in tpl.fields.values() if s.item]
+        if items:
+            assert f"{items[0]} {tpl.fields[next(k for k, s in tpl.fields.items() if s.item)].label}:" in text
+    assert "General remark for the record" in text
+
+
+def test_bwrb_uses_the_mepc_369_80_codes(store, books):
+    text = " ".join(pages_of(store, Book.BALLAST_WATER))
+    assert "MEPC.369(80)" in text
+    assert "A.1 Start" in text and "G.3 Identity of tank(s)" in text
+
+
+# --- garbage ---------------------------------------------------------------------------
+
+
+def test_garbage_category_matrix_heads_every_page(store, books):
+    for page in pages_of(store, Book.GARBAGE):
+        assert "Garbage categories" in page
+        for name in ("A Plastics", "B Food wastes", "I E-waste", "J Cargo residues (non-HME)", "K Cargo residues"):
+            assert name in page
+        assert "Discharge into sea outside special areas" in page and "≥ 3 nm" in page
+
+
+def test_garbage_part_ii_cargo_residues_on_its_own_pages_after_part_i(store, books):
+    pages = pages_of(store, Book.GARBAGE)
+    parts = ["Part II" in p for p in pages]
+    assert parts == sorted(parts) and parts[-1] and not parts[0]
+    assert all("Part I: all garbage" in p for p, part2 in zip(pages, parts, strict=True) if not part2)
+
+
+def test_garbage_amount_goes_in_its_operation_column(store, books):
+    report = render(store, Book.GARBAGE)
+    text = " ".join(flat(p) for p in text_of(report.pdf))
+    assert "To reception facility m³" in text and "Into sea m³" in text and "Incinerated m³" in text
+    assert "Accidental or other exceptional discharge or loss" in text
+    assert "Estimated amount lost: 12.5 m³" in text
+
+
+# --- engine log --------------------------------------------------------------------------
+
+
+def test_engine_log_is_landscape_one_day_per_page(store, books):
+    report = render(store, Book.ENGINE)
+    reader = pypdf.PdfReader(io.BytesIO(report.pdf))
+    assert all(float(p.mediabox.width) > float(p.mediabox.height) for p in reader.pages)
+    pages = [flat(p) for p in text_of(report.pdf)]
+    assert "Thursday 08 October 2026" in pages[-1] and "Main engine stopped" in pages[-1]
+    assert all("Main engine stopped" not in p for p in pages[:-1])
+
+
+def test_engine_log_columns_and_readings_by_name(store, books):
+    text = flat(text_of(render(store, Book.ENGINE).pdf)[0])
+    for head in ("ME rpm", "ME run h", "Eng. dist. nm", "Slip %", "Consumed", "Remaining on board", "Readings"):
+        assert head in text
+    assert "lo inlet pressure bar: 4.2 bar" in text
+    assert "jcw outlet temp c: 81 C" in text
+    assert "VLSFO 612.7 t" in text and "FW 140 t" in text
+
+
+def test_engine_log_correction_struck_through(store, books):
+    text = flat(text_of(render(store, Book.ENGINE).pdf)[0])
+    assert "VLSFO 24.1 t 24.6 t" in text
+    assert "vlsfo consumed t was 24.1 t, now 24.6 t" in text
+    assert "Reason: Flow meter re-read" in text
+
+
+def test_engine_signature_block_duty_engineer_chief_engineer_and_master(store, books):
+    for page in pages_of(store, Book.ENGINE):
+        assert "Engineer of the watch (signed electronically)" in page
+        assert "Chief Engineer: Signature" in page
+        assert "Master: Oğuz Şahin" in page
+    assert "A. Demir (Second Engineer)" in pages_of(store, Book.ENGINE)[0]
+
+
+@pytest.mark.parametrize("book", list(LAYOUTS))
+def test_layout_columns_fill_the_page_width(book):
+    layout = LAYOUTS[book]
+    assert sum(layout.col_widths) == pytest.approx(layout.width)
+
+
+@pytest.mark.skipif(not os.environ.get("PELORUS_SAMPLE_DIR"), reason="set PELORUS_SAMPLE_DIR to write sample PDFs")
+def test_write_sample_pdfs(store, books):
+    out = os.environ["PELORUS_SAMPLE_DIR"]
+    for book in (Book.ENGINE, *MARPOL_BOOKS):
+        with open(os.path.join(out, f"{book.value.replace('_', '-')}-sample.pdf"), "wb") as f:
+            f.write(render(store, book).pdf)

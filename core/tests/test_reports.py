@@ -386,7 +386,7 @@ def test_no_approval_claims_in_the_export(store, orb):
 
 
 def test_books_without_a_layout_are_refused(store):
-    request = ReportRequest(vessel_imo=IMO, book=Book.GARBAGE, start=date(2026, 10, 7), end=date(2026, 10, 7))
+    request = ReportRequest(vessel_imo=IMO, book=Book.ANNEX_VI, start=date(2026, 10, 7), end=date(2026, 10, 7))
     with pytest.raises(ExportError, match="no inspector layout"):
         render(store, request)
 

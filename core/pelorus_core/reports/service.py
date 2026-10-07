@@ -9,16 +9,27 @@ from datetime import UTC, datetime
 
 from ..events import EventEnvelope
 from ..models import Book, Officer
+from .bwrb import BallastWaterLayout
+from .cargo_record import CargoRecordLayout
 from .collect import ExportError, collect
 from .deck_log import DeckLogLayout
+from .engine_log import EngineLogLayout
+from .garbage import GarbageLayout
 from .layout import BookLayout, draw_pdf, paginate
 from .model import ReportData, ReportLine, ReportRequest, VesselParticulars
 from .orb_part_i import OrbPartILayout
+from .orb_part_ii import OrbPartIILayout
 from .seal import page_seals, verification_url
 
+# Annex VI entries have no layout yet.
 LAYOUTS: Mapping[Book, BookLayout] = {
     Book.DECK: DeckLogLayout(),
+    Book.ENGINE: EngineLogLayout(),
     Book.ORB_PART_I: OrbPartILayout(),
+    Book.ORB_PART_II: OrbPartIILayout(),
+    Book.GARBAGE: GarbageLayout(),
+    Book.BALLAST_WATER: BallastWaterLayout(),
+    Book.CARGO_RECORD: CargoRecordLayout(),
 }
 
 

@@ -1,7 +1,7 @@
 """Page layout shared by every book: fonts, value formatting, pagination and
 the page frame (header, body, signature block, seal footer with QR).
 
-A book layout (``deck_log.py``, ``orb_part_i.py``) only says how its column
+A book layout (``deck_log.py``, ``coded.py``, ...) only says how its column
 header, one line and the page-end signature block look. Pages are filled
 here by measuring each line, so the page split is decided before anything
 is drawn and the seals can be computed over exactly what each page shows.
@@ -222,6 +222,10 @@ class BookLayout:
     def page_heading(self, lines: Sequence[ReportLine], data: ReportData) -> str:
         return ""
 
+    def ordered(self, lines: Sequence[ReportLine]) -> Sequence[ReportLine]:
+        """Print order. Time order by default; a book with parts (Garbage I and II) groups them."""
+        return lines
+
 
 class LayoutError(Exception):
     pass
@@ -360,7 +364,7 @@ def paginate(layout: BookLayout, data: ReportData) -> list[list[ReportLine]]:
     current: list[ReportLine] = []
     used = 0.0
     key: object = object()
-    for line in data.lines:
+    for line in layout.ordered(data.lines):
         h = _height(layout.line_flowable(line, data), layout.width)
         k = layout.break_key(line, data)
         sig = _height(layout.signature_block([*current, line], data, None), layout.width)

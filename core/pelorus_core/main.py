@@ -8,6 +8,8 @@ It mounts the ship-side routers and nothing else:
   which opens a pending draft with the navigation snapshot
 - ``bridge.api``: the engine-deck bridge under ``/engine-deck``, behind the
   station token (below)
+- ``reports.api``: inspector PDF download under ``/v1/reports``, behind the
+  station token, when the vessel particulars and the verify address are set
 
 The office sync server (``sync.office.create_app``) is a separate app run in
 the office; it is not mounted here.
@@ -31,6 +33,10 @@ Settings (environment):
   ``serial:/dev/ttyUSB0:4800``. Unset, every draft records the snapshot as
   ``unavailable`` with that reason; no value is ever made up.
 - ``PELORUS_QUICK_EVENTS``: JSON file replacing the default quick event table.
+- ``PELORUS_VESSEL_NAME`` and ``PELORUS_VERIFY_URL`` (the office server's
+  public address printed in each page's QR code): both set, ``/v1/reports``
+  is mounted. ``PELORUS_FLAG``, ``PELORUS_CALL_SIGN`` and
+  ``PELORUS_PORT_OF_REGISTRY`` go into the page header when set.
 """
 
 # No `from __future__ import annotations`: FastAPI reads the annotations at runtime.
@@ -93,6 +99,8 @@ class ShipServices:
     bridge: EngineDeckBridge | None = None
     quick_events: Sequence[QuickEvent] = DEFAULT_QUICK_EVENTS
     snapshot_provider: Callable[[], NmeaSnapshot] = no_nmea_feed
+    particulars: Any = None  # reports.VesselParticulars; with verify_base_url, mounts /v1/reports
+    verify_base_url: str | None = None
     closers: list[Any] = field(default_factory=list)
 
 
@@ -140,6 +148,14 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
     )
     if services.bridge is not None:
         app.include_router(engine_deck_router(services.bridge), dependencies=[Depends(require_station)])
+    if services.particulars is not None and services.verify_base_url:
+        from .reports.api import create_router as reports_router
+
+        # Report PDFs show record content: station token, never public.
+        app.include_router(
+            reports_router(services.logbook.store.read_all, services.particulars, services.verify_base_url),
+            dependencies=[Depends(require_station)],
+        )
 
     return app
 
@@ -166,6 +182,17 @@ def services_from_env(env: dict[str, str] | None = None) -> ShipServices:
         services.quick_events = load_quick_events(env["PELORUS_QUICK_EVENTS"])
     if env.get("PELORUS_NMEA"):
         services.snapshot_provider = _start_nmea(env["PELORUS_NMEA"], services.closers)
+    if env.get("PELORUS_VESSEL_NAME") and env.get("PELORUS_VERIFY_URL"):
+        from .reports import VesselParticulars
+
+        services.particulars = VesselParticulars(
+            name=env["PELORUS_VESSEL_NAME"],
+            imo=imo,
+            flag=env.get("PELORUS_FLAG") or None,
+            call_sign=env.get("PELORUS_CALL_SIGN") or None,
+            port_of_registry=env.get("PELORUS_PORT_OF_REGISTRY") or None,
+        )
+        services.verify_base_url = env["PELORUS_VERIFY_URL"]
     return services
 
 

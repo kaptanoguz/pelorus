@@ -111,10 +111,12 @@ class DeckLogLayout(BookLayout):
     pagesize = landscape(A4)
     book_title = "DECK LOG BOOK"
     form_note = "No IMO form is prescribed for the deck log; layout follows the common printed deck log."
+    columns: tuple[tuple[str, float | None], ...] = _COLS
+    watch_officer = "Officer of the watch (signed electronically)"
 
     def __init__(self) -> None:
-        fixed = sum(w for _, w in _COLS if w)
-        self.col_widths = [(w if w else self.width / mm - fixed) * mm for _, w in _COLS]
+        fixed = sum(w for _, w in self.columns if w)
+        self.col_widths = [(w if w else self.width / mm - fixed) * mm for _, w in self.columns]
 
     def _style(self, header: bool = False) -> TableStyle:
         cmds = [
@@ -130,7 +132,7 @@ class DeckLogLayout(BookLayout):
         return TableStyle(cmds)
 
     def column_header(self) -> Flowable:
-        t = Table([[para(esc(name), HEAD) for name, _ in _COLS]], colWidths=self.col_widths)
+        t = Table([[para(esc(name), HEAD) for name, _ in self.columns]], colWidths=self.col_widths)
         t.setStyle(self._style(header=True))
         return t
 
@@ -156,7 +158,7 @@ class DeckLogLayout(BookLayout):
         sea = " / ".join(x for x in (cell(SEA), cell(SWELL)) if x)
 
         other = [v for v in line.fields if v.key not in COLUMN_KEYS]
-        remarks = [f"{esc(label(v.key))}: {value_html(v, _tz_fmt(v, tz, day))}" for v in other]
+        remarks = [f"{esc(label(v.key))}: {value_html(v, tz_fmt(v, tz, day))}" for v in other]
         if line.remarks.value or line.remarks.struck:
             remarks.append(value_html(line.remarks))
         notes = footnotes(line, data, label)
@@ -196,6 +198,10 @@ class DeckLogLayout(BookLayout):
         return "Date " + lines[0].when.astimezone(data.request.tz).strftime("%A %d %B %Y")
 
     def signature_block(self, lines: Sequence[ReportLine], data: ReportData, master: Officer | None) -> Flowable:
+        return self.watch_block(lines, data, [sign_line("Master", master)])
+
+    def watch_block(self, lines: Sequence[ReportLine], data: ReportData, closing: Sequence[str]) -> Flowable:
+        """Who signed in each watch, then the page-foot signature lines (``closing``)."""
         tz = data.request.tz
         by_watch: list[list[str]] = [[] for _ in WATCHES]
         for ln in lines:
@@ -207,35 +213,30 @@ class DeckLogLayout(BookLayout):
         col = (self.width - 34 * mm) / len(WATCHES)
         rows = [
             [para("Watch", HEAD)] + [para(w, HEAD) for w in WATCHES],
-            [para("Officer of the watch (signed electronically)", SMALL)]
-            + [para(esc(", ".join(n)) if n else "—", SMALL) for n in by_watch],
-            [
-                para(
-                    "Master: "
-                    + (f"<b>{esc(master.name)}</b>" if master else "")
-                    + " &nbsp; Signature ____________________________ &nbsp; Date ______________",
-                    BODY,
-                )
-            ]
-            + [""] * (len(WATCHES) - 1)
-            + [""],
+            [para(esc(self.watch_officer), SMALL)] + [para(esc(", ".join(n)) if n else "—", SMALL) for n in by_watch],
         ]
+        rows += [[para(c, BODY)] + [""] * len(WATCHES) for c in closing]
         t = Table(rows, colWidths=[34 * mm] + [col] * len(WATCHES))
-        t.setStyle(
-            TableStyle(
-                [
-                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                    ("GRID", (0, 0), (-1, 1), 0.4, RULE),
-                    ("BOX", (0, 0), (-1, -1), 0.6, INK),
-                    ("SPAN", (0, 2), (-1, 2)),
-                    ("TOPPADDING", (0, 2), (-1, 2), 6),
-                    ("BOTTOMPADDING", (0, 2), (-1, 2), 6),
-                    ("TEXTCOLOR", (0, 0), (-1, -1), GREY),
-                ]
-            )
-        )
+        cmds = [
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("GRID", (0, 0), (-1, 1), 0.4, RULE),
+            ("BOX", (0, 0), (-1, -1), 0.6, INK),
+            ("TOPPADDING", (0, 2), (-1, -1), 6),
+            ("BOTTOMPADDING", (0, 2), (-1, -1), 6),
+            ("TEXTCOLOR", (0, 0), (-1, -1), GREY),
+        ]
+        cmds += [("SPAN", (0, r), (-1, r)) for r in range(2, len(rows))]
+        t.setStyle(TableStyle(cmds))
         return t
 
 
-def _tz_fmt(v: LineValue, tz, day):
+def sign_line(role: str, officer: Officer | None) -> str:
+    return (
+        f"{esc(role)}: "
+        + (f"<b>{esc(officer.name)}</b>" if officer else "")
+        + " &nbsp; Signature ____________________________ &nbsp; Date ______________"
+    )
+
+
+def tz_fmt(v: LineValue, tz, day):
     return lambda x: fmt_scalar(x, v.unit, tz, day)
