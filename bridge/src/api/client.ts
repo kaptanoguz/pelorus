@@ -8,6 +8,9 @@ import type {
   CountersignRequest,
   CrewMember,
   FormBook,
+  FormOptions,
+  Voyage,
+  VoyagePlanRequest,
   IssueOrderRequest,
   SensorFieldRequest,
   LicenseStatus,
@@ -56,6 +59,12 @@ export interface BridgeApi {
   createQuickEntry(req: QuickEntryRequest): Promise<QueuedEntry>;
   /** The deck or engine log codes and fields for the manual entry form (Pelorus codes, not IMO codes). */
   getLogCodes(book: FormBook): Promise<LogCode[]>;
+  /** Pick lists (ports, tanks, crew) and the voyage plan's suggestion for one code's form. */
+  getFormOptions(book: FormBook, entryCode: string): Promise<FormOptions>;
+  /** The voyage plan with its steps, and the next step. */
+  getVoyage(): Promise<Voyage>;
+  /** Set the voyage plan (a deck officer or the master). The earlier plan stays in the chain. */
+  setVoyage(req: VoyagePlanRequest): Promise<Voyage>;
   /** Manual entry form -> a PENDING draft. Mandatory fields are checked at approval. Never queued offline. */
   createManualEntry(req: ManualEntryRequest): Promise<QueuedEntry>;
   /** Every rule check on the ship server (core validation.py). Approve and sign answer 422 on the same issues. */

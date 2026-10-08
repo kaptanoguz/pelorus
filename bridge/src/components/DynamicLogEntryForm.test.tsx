@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mockBridgeApi, resetMockQueue } from "../api/mock";
 import { makeQueryClient } from "../api/queries";
 import type { LogField } from "../api/types";
+import { useViewStore } from "../state/viewStore";
 import { useWatchStore } from "../state/watchStore";
 import { DynamicLogEntryForm, toValue } from "./DynamicLogEntryForm";
 
@@ -22,7 +23,10 @@ const manualDrafts = async () =>
 const authorReady = () => waitFor(() => expect((field(/Entered by/) as HTMLSelectElement).value).toBe("demo-2o"));
 const field = (label: RegExp) => screen.getByLabelText(label) as HTMLInputElement | HTMLSelectElement;
 
-beforeEach(() => useWatchStore.setState({ officerId: "demo-2o" }));
+beforeEach(() => {
+  useWatchStore.setState({ officerId: "demo-2o" });
+  useViewStore.setState({ book: "deck" });
+});
 afterEach(() => resetMockQueue());
 
 describe("manual entry form", () => {
@@ -51,7 +55,8 @@ describe("manual entry form", () => {
   it("switches to the engine log codes and offers only crew who keep that book", async () => {
     await renderForm();
     await screen.findByLabelText("Entry");
-    fireEvent.click(screen.getByRole("button", { name: "Engine log" }));
+    fireEvent.change(screen.getByLabelText("Book"), { target: { value: "engine" } });
+    fireEvent.click(await screen.findByRole("button", { name: "New entry" }));
     await waitFor(() => expect((field(/^Entry$/) as HTMLSelectElement).value).toBe("ER_WATCH_HANDOVER"));
     fireEvent.change(field(/^Entry$/), { target: { value: "FO_CHANGEOVER" } });
     expect(field(/^Sulphur content of the new fuel \(% m\/m\) \*/)).toBeTruthy();
@@ -67,6 +72,17 @@ describe("manual entry form", () => {
     expect(draft!.current.entry_code).toBe("FO_CHANGEOVER");
     expect(draft!.current.fields.to_fuel!.value).toBe("MGO");
     expect(draft!.current.fields.sulphur_pct).toMatchObject({ value: 0.08, unit: "% m/m" });
+  });
+
+  it("follows the chosen book: the Oil Record Book form does not keep the deck and engine log under it", async () => {
+    await renderForm();
+    await screen.findByLabelText("Entry");
+    fireEvent.change(screen.getByLabelText("Book"), { target: { value: "orb_part_i" } });
+    expect(await screen.findByText(/Manual entry: Oil Record Book Part I/)).toBeTruthy();
+    expect(screen.queryByLabelText("Entry")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Deck log" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Engine log" })).toBeNull();
+    expect(useViewStore.getState().book).toBe("orb_part_i");
   });
 
   it("refuses a number field that is not a number before sending", async () => {

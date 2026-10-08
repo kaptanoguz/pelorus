@@ -341,8 +341,8 @@ export interface QuickEntryRequest {
   request_id: string;
 }
 
-/** The books with a manual entry form (core logcodes.FORM_BOOKS). */
-export type FormBook = Extract<Book, "deck" | "engine">;
+/** Every book has a manual entry form: deck, engine, compass, radar and GMDSS from the Pelorus table, the MARPOL books from MARPOL_CODES. */
+export type FormBook = Book;
 
 /** core: marpol.template.FieldKind */
 export type LogFieldKind = "quantity" | "number" | "text" | "choice" | "time" | "flag" | "location" | "position";
@@ -559,4 +559,47 @@ export interface SensorFieldRequest {
   revision: number;
   officer_id: string;
   value: number;
+}
+
+/** GET /v1/form-options: a pick list for one field of a manual entry form (core form_options.py). */
+export interface FieldOptions {
+  source: "ports" | "tanks" | "crew" | "choices";
+  options: string[];
+  /** Several values may be picked; they are sent joined by ", ". */
+  multi: boolean;
+  /** Wider list for "not in the plan" (the cargo form only). */
+  all_options: string[];
+  default: string | null;
+}
+
+export interface FormOptions {
+  fields: Record<string, FieldOptions>;
+  hint: string | null;
+}
+
+/** core: events.VoyagePort. */
+export interface VoyagePort {
+  name: string;
+  purposes: ("load" | "discharge" | "bunker" | "other")[];
+}
+
+export interface VoyageStep {
+  port: string;
+  purpose: VoyagePort["purposes"][number];
+  direction: string | null;
+  status: "pending" | "in_progress" | "done";
+}
+
+/** GET /v1/voyage: the plan, its steps and the first one not done. */
+export interface Voyage {
+  plan: { voyage_no: string | null; ports: VoyagePort[]; planned_by_name: string; planned_at: string } | null;
+  steps: VoyageStep[];
+  next: VoyageStep | null;
+}
+
+/** PUT /v1/voyage. */
+export interface VoyagePlanRequest {
+  officer_id: string;
+  voyage_no: string | null;
+  ports: VoyagePort[];
 }

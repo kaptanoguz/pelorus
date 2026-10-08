@@ -8,11 +8,13 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ShipServerUnreachable } from "../api/client";
-import { useCreateManualEntry, useCrew, useLogCodes, useSigningPolicy } from "../api/queries";
-import type { FormBook, LogCode, LogField, Scalar } from "../api/types";
+import { useCreateManualEntry, useCrew, useFormOptions, useLogCodes, useSigningPolicy } from "../api/queries";
+import type { FieldOptions, FormBook, LogCode, LogField, Scalar } from "../api/types";
 import { formatClock } from "../lib/format";
 import { newRequestId } from "../lib/requestId";
 import { useWatchOfficer } from "../state/useWatchOfficer";
+import { useViewStore } from "../state/viewStore";
+import { BOOKS } from "./CountersignPanel";
 import { DocIcon } from "./icons";
 import { Panel } from "./Panel";
 import { BOOK_LABEL } from "./PinSignatureModal";
@@ -44,62 +46,67 @@ function utcIso(local: string): string | undefined {
   return local ? new Date(`${local}:00Z`).toISOString() : undefined;
 }
 
-interface Props {
-  /** The books this station offers; the first is selected. */
-  books?: FormBook[];
-}
-
-export function DynamicLogEntryForm({ books = ["deck", "engine"] }: Props) {
-  const [book, setBook] = useState<FormBook>(books[0] ?? "deck");
+/**
+ * The manual entry panel follows the book chosen on the screen (the same choice as the countersignature card and
+ * the logbook table): open the Oil Record Book and the form offers the Oil Record Book's codes, nothing else.
+ */
+export function DynamicLogEntryForm() {
+  const book = useViewStore((s) => s.book);
+  const setBook = useViewStore((s) => s.setBook);
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState<string | null>(null);
   const query = useLogCodes(book);
   return (
     <Panel
-      title="Manual entry"
+      title={`Manual entry: ${BOOK_LABEL[book]}`}
       icon={<DocIcon />}
       query={query}
-      footnote="Opens a pending draft. Fields marked NMEA are filled from the sensors when left empty; the officer checks and signs the line. Codes are Pelorus codes, not IMO codes."
+      footnote="Opens a pending draft. Fields marked NMEA are filled from the sensors when left empty; ports, tanks and names can be picked from what the ship already knows. The officer checks and signs the line. Codes are Pelorus codes, not IMO codes."
     >
-      {(codes) =>
-        !open ? (
-          <div className="flex flex-col gap-3 px-2">
-            {opened && (
-              <p role="status" className="rounded-lg bg-ok/10 px-3 py-2 text-sm text-ok">
-                {opened}
-              </p>
-            )}
-            <button
-              type="button"
-              onClick={() => {
+      {(codes) => (
+        <div className="flex flex-col gap-3 px-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="sr-only" htmlFor="entry-book">
+              Book
+            </label>
+            <select
+              id="entry-book"
+              value={book}
+              onChange={(ev) => {
+                setBook(ev.target.value as FormBook);
+                setOpen(false);
                 setOpened(null);
-                setOpen(true);
               }}
-              className={`${buttonPrimary} self-start`}
+              className={`${INPUT} max-w-xs`}
             >
-              New entry
-            </button>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4 px-2">
-            {books.length > 1 && (
-              <div role="group" aria-label="Book" className="grid grid-cols-2 gap-2">
-                {books.map((b) => (
-                  <button
-                    key={b}
-                    type="button"
-                    aria-pressed={book === b}
-                    onClick={() => setBook(b)}
-                    className={`min-h-touch rounded-xl border px-3 text-sm font-semibold ${
-                      book === b ? "border-accent bg-accent/15 text-accent" : "border-line bg-raised text-ink"
-                    }`}
-                  >
-                    {BOOK_LABEL[b]}
-                  </button>
-                ))}
-              </div>
+              {BOOKS.map((b) => (
+                <option key={b} value={b}>
+                  {BOOK_LABEL[b]}
+                </option>
+              ))}
+            </select>
+            {!open && (
+              <button
+                type="button"
+                disabled={codes.length === 0}
+                onClick={() => {
+                  setOpened(null);
+                  setOpen(true);
+                }}
+                className={buttonPrimary}
+              >
+                New entry
+              </button>
             )}
-            {/* Keyed by book: switching book starts a new form, never carries values across. */}
+          </div>
+          {opened && (
+            <p role="status" className="rounded-lg bg-ok/10 px-3 py-2 text-sm text-ok">
+              {opened}
+            </p>
+          )}
+          {codes.length === 0 && <p className="text-sm text-muted">No entry codes for this book on the ship server.</p>}
+          {open && (
+            // Keyed by book: switching book starts a new form, never carries values across.
             <EntryForm
               key={book}
               book={book}
@@ -110,9 +117,9 @@ export function DynamicLogEntryForm({ books = ["deck", "engine"] }: Props) {
                 setOpen(false);
               }}
             />
-          </div>
-        )
-      }
+          )}
+        </div>
+      )}
     </Panel>
   );
 }
@@ -141,6 +148,10 @@ export function EntryForm({ book, codes, initialCode, initialValues, onCancel, o
   const policy = useSigningPolicy();
   const watchOfficer = useWatchOfficer();
   const create = useCreateManualEntry();
+  const optionsQuery = useFormOptions(book, code?.entry_code ?? "");
+  const pickLists = optionsQuery.data?.fields;
+  // "Not in the plan": the cargo form offers the planned value first; this widens it to every port and direction.
+  const [widen, setWiden] = useState(false);
   // A submit that got no answer keeps its request_id, so submitting again cannot open a second draft.
   const unanswered = useRef<string | null>(null);
 
@@ -156,11 +167,23 @@ export function EntryForm({ book, codes, initialCode, initialValues, onCancel, o
     setAuthorId(preferred?.user_id ?? null);
   }, [authors, authorId, watchOfficer]);
 
+  // The plan's suggestion fills the field once, until the officer touches it.
+  useEffect(() => {
+    if (!pickLists) return;
+    setValues((old) => {
+      const next = { ...old };
+      for (const [name, o] of Object.entries(pickLists)) if (o.default && next[name] === undefined) next[name] = o.default;
+      return next;
+    });
+  }, [pickLists]);
+
   if (!code) return <p className="text-sm text-muted">No {BOOK_LABEL[book].toLowerCase()} codes on the ship server.</p>;
+  const canWiden = Object.values(pickLists ?? {}).some((o) => o.all_options.length > 0);
 
   const changeCode = (next: string) => {
     setCodeId(next);
     setValues({});
+    setWiden(false);
     setNotice(null);
     unanswered.current = null;
   };
@@ -245,9 +268,28 @@ export function EntryForm({ book, codes, initialCode, initialValues, onCancel, o
         <input id="log-time" type="datetime-local" value={time} onChange={(ev) => setTime(ev.target.value)} className={INPUT} />
       </Row>
 
+      {optionsQuery.data?.hint && (
+        <p role="note" className="rounded-lg bg-info/10 px-3 py-2 text-sm text-ink">
+          {optionsQuery.data.hint}
+        </p>
+      )}
+      {canWiden && (
+        <label className="flex items-center gap-3 text-sm text-ink">
+          <input type="checkbox" checked={widen} onChange={(ev) => setWiden(ev.target.checked)} className="h-5 w-5 accent-accent" />
+          Not in the voyage plan (offer every port and direction)
+        </label>
+      )}
+
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {code.fields.map((f) => (
-          <FieldInput key={f.name} field={f} value={values[f.name] ?? ""} onChange={(v) => setValues((old) => ({ ...old, [f.name]: v }))} />
+          <FieldInput
+            key={f.name}
+            field={f}
+            value={values[f.name] ?? ""}
+            pick={pickLists?.[f.name]}
+            widen={widen}
+            onChange={(v) => setValues((old) => ({ ...old, [f.name]: v }))}
+          />
         ))}
       </div>
 
@@ -293,12 +335,80 @@ function Row({ id, label, children }: { id: string; label: string; children: Rea
   );
 }
 
-function FieldInput({ field, value, onChange }: { field: LogField; value: string; onChange: (v: string) => void }) {
+/** The values of a pick list a field can take: the planned ones, or every one when "not in the plan" is ticked. */
+function listFor(pick: FieldOptions, widen: boolean): string[] {
+  return widen && pick.all_options.length > 0 ? pick.all_options : pick.options;
+}
+
+/** A field with a pick list: choose from what the ship knows, or type another value. Several picks join with ", ". */
+function Picker({ id, pick, widen, value, onChange }: { id: string; pick: FieldOptions; widen: boolean; value: string; onChange: (v: string) => void }) {
+  const list = listFor(pick, widen);
+  const [other, setOther] = useState(false);
+  if (pick.multi) {
+    const chosen = value.split(",").map((x) => x.trim()).filter(Boolean);
+    const toggle = (o: string) => onChange((chosen.includes(o) ? chosen.filter((c) => c !== o) : [...chosen, o]).join(", "));
+    const extra = chosen.filter((c) => !list.includes(c));
+    return (
+      <div id={id} role="group" className="flex flex-col gap-2">
+        <div className="flex flex-wrap gap-2">
+          {list.map((o) => (
+            <button
+              key={o}
+              type="button"
+              aria-pressed={chosen.includes(o)}
+              onClick={() => toggle(o)}
+              className={`min-h-touch rounded-xl border px-3 text-sm ${chosen.includes(o) ? "border-accent bg-accent/15 text-accent" : "border-line bg-raised text-ink"}`}
+            >
+              {o}
+            </button>
+          ))}
+        </div>
+        <input
+          aria-label="Other"
+          placeholder="Other (type, comma between several)"
+          value={extra.join(", ")}
+          onChange={(ev) => onChange([...chosen.filter((c) => list.includes(c)), ...ev.target.value.split(",").map((x) => x.trim()).filter(Boolean)].join(", "))}
+          className={INPUT}
+        />
+      </div>
+    );
+  }
+  const custom = other || (value !== "" && !list.includes(value));
+  return (
+    <div className="flex flex-col gap-2">
+      <select
+        id={id}
+        value={custom ? "__other" : value}
+        onChange={(ev) => {
+          const isOther = ev.target.value === "__other";
+          setOther(isOther);
+          onChange(isOther ? "" : ev.target.value);
+        }}
+        className={INPUT}
+      >
+        <option value="">—</option>
+        {list.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+        {pick.source !== "choices" && <option value="__other">Other…</option>}
+      </select>
+      {custom && pick.source !== "choices" && (
+        <input aria-label="Other value" autoFocus value={value} onChange={(ev) => onChange(ev.target.value)} className={INPUT} />
+      )}
+    </div>
+  );
+}
+
+function FieldInput({ field, value, pick, widen, onChange }: { field: LogField; value: string; pick?: FieldOptions; widen: boolean; onChange: (v: string) => void }) {
   const id = `log-field-${field.name}`;
   const label = `${field.label}${field.unit ? ` (${field.unit})` : ""}${field.required ? " *" : ""}`;
   const hint = field.nmea ? "NMEA if empty" : undefined;
   let input: ReactNode;
-  if (field.kind === "choice" || field.kind === "flag") {
+  if (pick && (field.kind === "text" || field.kind === "location" || field.kind === "choice")) {
+    input = <Picker id={id} pick={pick} widen={widen} value={value} onChange={onChange} />;
+  } else if (field.kind === "choice" || field.kind === "flag") {
     const options = field.kind === "flag" ? ["yes", "no"] : field.choices;
     input = (
       <select id={id} value={value} onChange={(ev) => onChange(ev.target.value)} className={INPUT}>

@@ -770,6 +770,13 @@ export const mockBridgeApi: BridgeApi = {
       return entry;
     }),
 
+  getFormOptions: () => respond(() => ({ fields: {}, hint: null })),
+  getVoyage: () => respond(() => ({ plan: null, steps: [], next: null })),
+  setVoyage: () =>
+    respond(() => {
+      throw new SignRefused("Demo data: the voyage plan is kept on the ship server.");
+    }),
+
   getLogCodes: (book) => respond(() => DEMO_LOG_CODES.filter((c) => c.book === book)),
 
   createManualEntry: ({ book, entry_code, officer_id, request_id, occurred_at, fields, remarks }) =>

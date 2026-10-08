@@ -21,6 +21,7 @@ export const BOOKS: Book[] = [
   "orb_part_ii",
   "garbage",
   "ballast_water",
+  "annex_vi",
   "cargo_record",
   "compass",
   "radar",

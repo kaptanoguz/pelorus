@@ -35,6 +35,7 @@ BERTHING_OPERATIONS = ("First line ashore", "All fast", "Singled up", "Last line
 ALONGSIDE = ("Port side to", "Starboard side to", "Stern to", "Moored to buoys")
 TUG_OPERATIONS = ("Made fast", "Cast off")
 CANAL_OPERATIONS = ("Entered", "Left", "Anchored / waiting", "Transit completed")
+CARGO_DIRECTIONS = ("Loading", "Discharging")
 CARGO_OPERATIONS = ("Cargo operation commenced", "Cargo operation completed", "Hatches opened", "Hatches closed")
 DRILL_TYPES = ("Fire", "Abandon ship", "Man overboard", "Security", "Enclosed space rescue", "Other")
 SAFETY_TESTS = (
@@ -288,6 +289,10 @@ DECK_LOG: tuple[EntryTemplate, ...] = (
         title="Cargo operation",
         source=SOURCE,
         fields={
+            "direction": FieldSpec(
+                label="Loading or discharging", kind=FieldKind.CHOICE, choices=CARGO_DIRECTIONS, required=False
+            ),
+            "port": FieldSpec(label="Port", kind=FieldKind.LOCATION, required=False),
             "operation": FieldSpec(label="Event", kind=FieldKind.CHOICE, choices=CARGO_OPERATIONS),
             "hatches": FieldSpec(label="Hatch or tank numbers", kind=FieldKind.TEXT, required=False),
             "cargo": FieldSpec(label="Cargo", kind=FieldKind.TEXT, required=False),

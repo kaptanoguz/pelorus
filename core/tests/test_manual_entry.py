@@ -77,12 +77,13 @@ def test_form_lists_the_codes_of_each_book(client):
     assert fields["sulphur_pct"]["required"] and fields["sulphur_pct"]["unit"] == "% m/m"
     assert fields["to_fuel"]["kind"] == "choice" and "VLSFO" in fields["to_fuel"]["choices"]
     assert fields["latitude"]["nmea"] == "latitude"
-    assert client.get("/v1/log-codes", params={"book": "orb_part_i"}).status_code == 404
+    assert client.get("/v1/log-codes", params={"book": "annex_vi"}).status_code == 200
+    assert client.get("/v1/log-codes", params={"book": "orb_part_i"}).status_code == 200
 
 
-def test_log_code_table_is_for_deck_and_engine_only():
+def test_log_code_table_is_for_the_free_code_books_only():
     orb = EntryTemplate(book=Book.ORB_PART_I, entry_code="X", title="X", source="s")
-    with pytest.raises(ValueError, match="deck and engine"):
+    with pytest.raises(ValueError, match="deck, engine, compass, radar and GMDSS"):
         log_code_table([orb])
     bad = EntryTemplate(
         book=Book.DECK,
