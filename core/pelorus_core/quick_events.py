@@ -59,11 +59,15 @@ class QuickEvent(Model):
     title: str | None = None
     fields: dict[str, FieldBinding] = Field(default_factory=dict)
     disabled_reason: str | None = None
+    opens_form: str | None = Field(
+        default=None,
+        description="Deck log code whose manual entry form this button opens (the draft needs more than a click).",
+    )
 
     @model_validator(mode="after")
     def _valid(self) -> "QuickEvent":
-        if self.disabled_reason is None and not (self.entry_code and self.title):
-            raise ValueError(f"{self.event_code}: an enabled quick event needs entry_code and title")
+        if self.disabled_reason is None and not self.opens_form and not (self.entry_code and self.title):
+            raise ValueError(f"{self.event_code}: an enabled quick event needs entry_code and title, or opens_form")
         for b in self.fields.values():
             if b.source == "item_note":
                 raise ValueError(f"{self.event_code}: a quick event has no checklist note to bind")
@@ -105,16 +109,16 @@ DEFAULT_QUICK_EVENTS: tuple[QuickEvent, ...] = (
     QuickEvent(
         event_code="BUNKER_OPERATION",
         label="Bunker operation",
-        reason="Oil Record Book Part I",
-        book=Book.ORB_PART_I,
-        disabled_reason="Bunkering is entered by the engine department in ORB Part I; not opened from the bridge.",
+        reason="Deck log: bunkering commenced / completed",
+        book=Book.DECK,
+        opens_form="BUNKER_OPS",
     ),
     QuickEvent(
         event_code="SAFETY_DRILL",
         label="Safety drill",
         reason="Fire / abandon ship / MOB",
         book=Book.DECK,
-        disabled_reason="The drill type has to be chosen first; this button does not open a draft yet.",
+        opens_form="DRILL",
     ),
 )
 
@@ -137,6 +141,7 @@ class QuickEventView(BaseModel):
     entry_code: str | None
     enabled: bool
     disabled_reason: str | None
+    opens_form: str | None = None
 
 
 class QuickEntryBody(BaseModel):
@@ -195,6 +200,8 @@ def create_router(
             raise _err(404, "unknown_event", f"no quick event {body.quick_event}")
         if not ev.enabled:
             raise _err(409, "disabled", ev.disabled_reason or "this quick event is disabled")
+        if ev.opens_form:
+            raise _err(409, "form_required", f"{ev.label} needs details: open the {ev.opens_form} manual entry form")
         cred = directory.get(body.officer_id)
         if cred is None or not cred.member.active:
             raise _err(404, "unknown_user", f"no active crew member {body.officer_id}")

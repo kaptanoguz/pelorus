@@ -327,6 +327,8 @@ export interface SuggestedEvent {
   /** False: shown but opens nothing; `disabled_reason` says why. */
   enabled: boolean;
   disabled_reason: string | null;
+  /** Set: the button opens the manual entry form for this deck log code instead of a draft (bunkering, drills). */
+  opens_form?: string | null;
 }
 
 /**
@@ -534,4 +536,27 @@ export interface TankSoundingRequest {
   reason: SoundingReason;
   note?: string;
   supersedes?: string;
+}
+
+/** POST /v1/orders. The master's PIN is checked on the ship server; `supersedes` replaces an earlier order of the same kind. */
+export interface IssueOrderRequest {
+  kind: OrderKind;
+  title: string;
+  text: string;
+  master_id: string;
+  pin: string;
+  /** Night orders: the ship's date (YYYY-MM-DD) the night starts. */
+  valid_on?: string;
+  supersedes?: string;
+  /** Idempotency key: a retry of the same press returns 409 order_exists, never a second order. */
+  order_id: string;
+}
+
+/** PATCH /v1/entries/{id}/fields/{name}: a draft value read off the instrument when the NMEA feed gave none. */
+export interface SensorFieldRequest {
+  entry_id: string;
+  field: string;
+  revision: number;
+  officer_id: string;
+  value: number;
 }

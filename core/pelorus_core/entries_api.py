@@ -25,7 +25,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .auth.crew import CrewDirectory
 from .logbook import Logbook, NotAuthorized
-from .models import Officer
+from .models import Officer, SourceKind
 from .projection import EntryState, EntryStatus, InvalidTransition
 from .validation import ValidationFailed, ValidationService, validation_error
 
@@ -45,6 +45,27 @@ class DismissBody(BaseModel):
     revision: int = Field(ge=1)
     officer_id: str = Field(min_length=1)
     reason: str = Field(min_length=3)
+
+
+class SensorFieldBody(BaseModel):
+    """A value the officer reads off the instrument when the NMEA feed gave none."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    revision: int = Field(ge=1)
+    officer_id: str = Field(min_length=1)
+    value: float
+
+
+# Range of the navigation fields a draft takes from the NMEA snapshot.
+SENSOR_RANGES: dict[str, tuple[float, float]] = {
+    "latitude": (-90, 90),
+    "longitude": (-180, 180),
+    "sog": (0, 100),
+    "cog": (0, 360),
+    "heading": (0, 360),
+}
+_SENSOR_SOURCES = {SourceKind.NMEA0183, SourceKind.NMEA2000, SourceKind.SIGNALK}
 
 
 def _err(status: int, kind: str, message: str) -> Exception:
@@ -103,5 +124,44 @@ def create_router(logbook: Logbook, directory: CrewDirectory, validation: Valida
     def dismiss(entry_id: UUID, body: DismissBody) -> EntryState:
         who = officer(body.officer_id)
         return act(entry_id, body.revision, lambda: logbook.dismiss(entry_id, who, body.reason))
+
+    @router.patch("/{entry_id}/fields/{name}", response_model=EntryState)
+    def set_sensor_field(entry_id: UUID, name: str, body: SensorFieldBody) -> EntryState:
+        """Manual fallback for a draft field the NMEA feed did not fill.
+
+        Writes a correction (a new revision of the draft, source ``officer``);
+        the draft's NMEA snapshot is left as captured, so the record still
+        shows that the sensor gave nothing. Only a PENDING draft, and only a
+        field that names an NMEA value and has none.
+        """
+        who = officer(body.officer_id)
+        try:
+            state = logbook.state(entry_id)
+        except KeyError as e:
+            raise _err(404, "unknown_entry", f"no entry {entry_id}") from e
+        if who.rank not in logbook.signing_policy.get(state.current.book, frozenset()):
+            raise _err(403, "not_authorized", f"{who.rank} does not keep the {state.current.book} log")
+        if state.status is not EntryStatus.PENDING:
+            raise _err(409, "invalid_transition", "only a pending draft can be filled in")
+        current = state.current.fields.get(name)
+        if name not in SENSOR_RANGES or current is None or current.source not in _SENSOR_SOURCES:
+            raise _err(422, "invalid", f"{name} is not a sensor field of this draft")
+        if current.value is not None:
+            raise _err(409, "has_sensor_value", f"{name} already has a sensor value")
+        low, high = SENSOR_RANGES[name]
+        if not (low <= body.value <= high):
+            raise _err(422, "invalid", f"{name} must be between {low:g} and {high:g}")
+        return act(
+            entry_id,
+            body.revision,
+            lambda: logbook.correct(
+                entry_id,
+                f"fields.{name}",
+                body.value,
+                "Entered by hand: no value from the NMEA feed",
+                who.officer_id,
+                amended_unit=current.unit,
+            ),
+        )
 
     return router

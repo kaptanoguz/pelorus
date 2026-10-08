@@ -71,6 +71,11 @@ class ChangePinBody(_Body):
     authorized_by: Credentials | None = None
 
 
+class RenameBody(_Body):
+    pin: str
+    name: str = Field(min_length=1, max_length=80)
+
+
 class SigningPolicy(BaseModel):
     role_ranks: dict[Role, list[Rank]]
     book_roles: dict[Book, list[Role]]
@@ -139,6 +144,13 @@ def create_router(auth: AuthService, signing: SigningService, validation: Valida
             return _guard(
                 lambda: auth.update_member(user_id, _creds(body.authorized_by), body.roles, body.active)  # type: ignore[arg-type]
             )
+        except KeyError as e:
+            raise _err(404, "unknown_user", f"no crew member {user_id}") from e
+
+    @router.post("/auth/crew/{user_id}/name", response_model=CrewMember)
+    def rename(user_id: str, body: RenameBody) -> CrewMember:
+        try:
+            return _guard(lambda: auth.rename(user_id, body.pin, body.name))
         except KeyError as e:
             raise _err(404, "unknown_user", f"no crew member {user_id}") from e
 

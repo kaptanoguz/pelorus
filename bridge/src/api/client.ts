@@ -8,6 +8,8 @@ import type {
   CountersignRequest,
   CrewMember,
   FormBook,
+  IssueOrderRequest,
+  SensorFieldRequest,
   LicenseStatus,
   RobOverview,
   TankSoundingRequest,
@@ -29,10 +31,9 @@ import type {
 /**
  * What the bridge UI needs from the ship server.
  *
- * The entry queue, approve, dismiss, sign and the crew list come from the
- * ship server (core/pelorus_core/main.py) through ./http.ts when
- * VITE_SHIP_API_URL is set, and so do the quick event buttons. Status,
- * activity and notes have no ship route yet and stay on the demo layer (./mock.ts).
+ * Everything below comes from the ship server (core/pelorus_core/main.py)
+ * through ./http.ts when VITE_SHIP_API_URL is set, status, activity and notes
+ * included. Without it the whole interface is the demo layer (./mock.ts).
  * Components only ever see this interface through the hooks in ./queries.ts.
  */
 export interface BridgeApi {
@@ -93,6 +94,14 @@ export interface BridgeApi {
    * 409 `superseded` / `already_acknowledged` arrive as SignRefused.
    */
   acknowledgeOrder(req: AcknowledgeOrderRequest): Promise<OrderStatus>;
+  /** The master issues a standing or night order with their PIN (core OrderIssued). A new text replaces the old one. */
+  issueOrder(req: IssueOrderRequest): Promise<OrderStatus>;
+  /** Manual fallback for a draft field the NMEA feed left empty. A new revision of the draft, source "officer". */
+  setSensorField(req: SensorFieldRequest): Promise<QueuedEntry>;
+  /** A member corrects their own name; their PIN is checked. */
+  renameMember(userId: string, pin: string, name: string): Promise<CrewMember>;
+  /** A member changes their own PIN with the current one. */
+  changePin(userId: string, currentPin: string, newPin: string): Promise<void>;
 }
 
 /** 409 stale_revision / stale_page: the entry or page changed after it was opened. Nothing was written. */

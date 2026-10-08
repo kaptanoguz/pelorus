@@ -160,8 +160,10 @@ def test_refusals(make_client):
     assert r.status_code == 404 and r.json()["detail"]["error"] == "unknown_user"
     r = press(client, officer=CHIEF.user_id)  # an engineer does not keep the deck log
     assert r.status_code == 403 and r.json()["detail"]["error"] == "not_authorized"
-    r = press(client, "BUNKER_OPERATION")
-    assert r.status_code == 409 and r.json()["detail"]["error"] == "disabled"
+    r = press(client, "BUNKER_OPERATION")  # needs the form: details first
+    assert r.status_code == 409 and r.json()["detail"]["error"] == "form_required"
+    r = press(client, "SAFETY_DRILL")
+    assert r.status_code == 409 and r.json()["detail"]["error"] == "form_required"
     r = client.post("/v1/entries", json={"quick_event": "PILOT_ON_BOARD", "officer_id": OOW.user_id})
     assert r.status_code == 422
     assert client.get("/v1/entries/queue").json() == []
@@ -188,9 +190,11 @@ def test_quick_event_list(make_client):
         "entry_code": "POB",
         "enabled": True,
         "disabled_reason": None,
+        "opens_form": None,
     }
-    assert not events["BUNKER_OPERATION"]["enabled"] and events["BUNKER_OPERATION"]["disabled_reason"]
-    assert not events["SAFETY_DRILL"]["enabled"]
+    # Bunker and drill need details, so their buttons open the deck form for that code.
+    assert events["BUNKER_OPERATION"]["enabled"] and events["BUNKER_OPERATION"]["opens_form"] == "BUNKER_OPS"
+    assert events["SAFETY_DRILL"]["enabled"] and events["SAFETY_DRILL"]["opens_form"] == "DRILL"
 
 
 def test_table_is_configurable(tmp_path, make_client):

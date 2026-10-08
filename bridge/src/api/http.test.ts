@@ -102,14 +102,16 @@ describe("makeBridgeApi", () => {
     expect(makeBridgeApi(undefined)).toBe(mockBridgeApi);
   });
 
-  it("sends entries and crew to the ship server, keeps the rest on demo data", () => {
+  it("sends every call to the ship server, status included", () => {
     const api = makeBridgeApi("http://ship");
     expect(api.isDemo).toBe(false);
     expect(api.signEntry).not.toBe(mockBridgeApi.signEntry);
     expect(api.getCrew).not.toBe(mockBridgeApi.getCrew);
     expect(api.createQuickEntry).not.toBe(mockBridgeApi.createQuickEntry);
     expect(api.getSuggestedEvents).not.toBe(mockBridgeApi.getSuggestedEvents);
-    expect(api.getStatus).toBe(mockBridgeApi.getStatus);
+    expect(api.getStatus).not.toBe(mockBridgeApi.getStatus);
+    expect(api.getRecentActivity).not.toBe(mockBridgeApi.getRecentActivity);
+    expect(api.getOperationalNotes).not.toBe(mockBridgeApi.getOperationalNotes);
   });
 
   it("reads a page and posts the master's countersignature", async () => {
@@ -153,5 +155,21 @@ describe("tank soundings", () => {
     expect(url).toBe("http://ship:8080/v1/tank-soundings");
     expect(init.method).toBe("POST");
     expect(JSON.parse(init.body)).toEqual({ officer_id: "ce", tank_id: "MDO1", rob_m3: 20, reason: "daily" });
+  });
+
+  it("issues an order, fills a sensor field and changes a name and a PIN", async () => {
+    const fetcher = reply(200, {});
+    const api = httpEntriesApi("http://ship", fetcher);
+    const order = { kind: "night" as const, title: "Night", text: "Call me", master_id: "m", pin: "1234", order_id: "o1" };
+    await api.issueOrder(order);
+    await api.setSensorField({ entry_id: "e1", field: "latitude", revision: 1, officer_id: "o", value: 40.5 });
+    await api.renameMember("u1", "1234", "New Name");
+    const calls = vi.mocked(fetcher).mock.calls;
+    expect(calls[0]![0]).toBe("http://ship/v1/orders");
+    expect(JSON.parse(calls[0]![1]!.body as string)).toEqual(order);
+    expect(calls[1]![0]).toBe("http://ship/v1/entries/e1/fields/latitude");
+    expect(calls[1]![1]!.method).toBe("PATCH");
+    expect(JSON.parse(calls[1]![1]!.body as string)).toEqual({ revision: 1, officer_id: "o", value: 40.5 });
+    expect(calls[2]![0]).toBe("http://ship/v1/auth/crew/u1/name");
   });
 });

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatShipDateTime,
+  parseCoordinate,
   formatAge,
   formatClock,
   formatHeading,
@@ -57,5 +59,29 @@ describe("record book dates", () => {
     expect(shipDate(t, 180)).toBe("2026-10-08");
     expect(shipDate(t, 180, -1)).toBe("2026-10-07");
     expect(shipDate(new Date("2026-10-07T02:00:00Z"), -300)).toBe("2026-10-06");
+  });
+});
+
+describe("ship date and time", () => {
+  it("prints an instant in ship's time", () => {
+    expect(formatShipDateTime("2026-10-08T20:14:00Z", 180)).toBe("08-Oct-2026 23:14 LT");
+    expect(formatShipDateTime("2026-10-07T22:30:00Z", 180)).toBe("08-Oct-2026 01:30 LT");
+  });
+});
+
+describe("typed coordinates", () => {
+  it("reads decimal degrees and degrees with decimal minutes", () => {
+    expect(parseCoordinate("40.9712", "lat")).toBe(40.9712);
+    expect(parseCoordinate("-40,5", "lat")).toBe(-40.5);
+    expect(parseCoordinate("40 30 N", "lat")).toBe(40.5);
+    expect(parseCoordinate("40°30'S", "lat")).toBe(-40.5);
+    expect(parseCoordinate("29 30 W", "lon")).toBe(-29.5);
+  });
+  it("refuses what is not a coordinate", () => {
+    expect(parseCoordinate("", "lat")).toBeNull();
+    expect(parseCoordinate("95", "lat")).toBeNull();
+    expect(parseCoordinate("40 30 E", "lat")).toBeNull();
+    expect(parseCoordinate("40 75 N", "lat")).toBeNull();
+    expect(parseCoordinate("abc", "lon")).toBeNull();
   });
 });

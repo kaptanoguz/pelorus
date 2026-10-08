@@ -42,6 +42,7 @@ services:
       - "443:443"
     environment:
       PELORUS_HOSTS: ${PELORUS_HOSTS:-pelorus.local}
+      PELORUS_DEFAULT_SNI: ${PELORUS_DEFAULT_SNI:-pelorus.local}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

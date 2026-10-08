@@ -74,3 +74,35 @@ export function formatLogDate(isoDate: string): string {
 export function shipDate(date: Date, offsetMin: number, days = 0): string {
   return new Date(date.getTime() + offsetMin * 60_000 + days * 86_400_000).toISOString().slice(0, 10);
 }
+
+const MONTHS_TITLE = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** An instant in ship's time: "08-Oct-2026 23:14 LT" (`offsetMin` east of UTC, the ship's own offset). */
+export function formatShipDateTime(iso: string | number, offsetMin: number): string {
+  const d = new Date((typeof iso === "number" ? iso : Date.parse(iso)) + offsetMin * 60_000);
+  return `${pad(d.getUTCDate(), 2)}-${MONTHS_TITLE[d.getUTCMonth()]}-${d.getUTCFullYear()} ${pad(d.getUTCHours(), 2)}:${pad(d.getUTCMinutes(), 2)} LT`;
+}
+
+/**
+ * Typed latitude or longitude -> decimal degrees, or null when it is not one.
+ * Accepts "40.9712", "-40.9712", "40 58.27 N" and "40°58.27'N" (degrees, decimal minutes, hemisphere).
+ */
+export function parseCoordinate(text: string, axis: "lat" | "lon"): number | null {
+  const t = text.trim().toUpperCase().replace(",", ".");
+  if (t === "") return null;
+  const limit = axis === "lat" ? 90 : 180;
+  const plain = /^[-+]?\d+(\.\d+)?$/.exec(t);
+  if (plain) {
+    const v = Number(t);
+    return Math.abs(v) <= limit ? v : null;
+  }
+  const dm = /^(\d{1,3})\s*[ °]\s*(\d{1,2}(?:\.\d+)?)\s*'?\s*([NSEW])$/.exec(t);
+  if (!dm) return null;
+  const hemi = dm[3]!;
+  if (!(axis === "lat" ? "NS" : "EW").includes(hemi)) return null;
+  const minutes = Number(dm[2]);
+  if (minutes >= 60) return null;
+  const v = Number(dm[1]) + minutes / 60;
+  if (v > limit) return null;
+  return hemi === "S" || hemi === "W" ? -v : v;
+}

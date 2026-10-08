@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { ShipServerUnreachable, SignRefused } from "../api/client";
-import { bridgeApi, useCrew, useRecordTankSounding, useTankRob } from "../api/queries";
+import { bridgeApi, useBridgeStatus, useCrew, useRecordTankSounding, useTankRob } from "../api/queries";
 import type { RobLevel, SoundingReason, TankProduct, TankStatus } from "../api/types";
-import { formatAge } from "../lib/format";
+import { formatAge, formatShipDateTime } from "../lib/format";
 import { useNow } from "../lib/useNow";
 import { useWatchStore } from "../state/watchStore";
 import { TankIcon } from "./icons";
@@ -157,6 +157,7 @@ function SoundModal({ tank, onClose }: { tank: TankStatus; onClose: () => void }
 export function TankRobView() {
   const now = useNow();
   const q = useTankRob();
+  const offset = useBridgeStatus().data?.vessel.ship_time_offset_min ?? 0;
   const [sounding, setSounding] = useState<string | null>(null);
   const data = q.data;
   const target = data?.tanks.find((t) => t.tank_id === sounding) ?? null;
@@ -248,7 +249,8 @@ export function TankRobView() {
                   <div className="text-sm text-muted">
                     {t.latest ? (
                       <>
-                        {formatAge(t.latest.measured_at, now)} ago
+                        <span className="font-mono text-ink">{formatShipDateTime(t.latest.measured_at, offset)}</span>
+                        <span className="block text-xs">{formatAge(t.latest.measured_at, now)} ago</span>
                         <span className="block text-xs">
                           {t.latest.recorded_by_name}
                           {t.latest.sounding_cm !== null ? ` · ${t.latest.sounding_cm} cm` : ""} · {REASON_LABEL[t.latest.reason]}

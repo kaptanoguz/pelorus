@@ -5,11 +5,13 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { ShipServerUnreachable } from "../api/client";
-import { useCreateQuickEntry, useSuggestedEvents } from "../api/queries";
+import { useCreateQuickEntry, useLogCodes, useSuggestedEvents } from "../api/queries";
 import type { SuggestedEvent } from "../api/types";
 import { formatClock } from "../lib/format";
 import { newRequestId } from "../lib/requestId";
 import { useWatchOfficer } from "../state/useWatchOfficer";
+import { EntryForm } from "./DynamicLogEntryForm";
+import { ModalFrame } from "./ui";
 import { BoltIcon, ChevronIcon, DrillIcon, EngineIcon, FlagIcon, FuelIcon, PilotIcon } from "./icons";
 import { Panel } from "./Panel";
 
@@ -20,6 +22,38 @@ const QUICK_ICON: Record<string, ReactNode> = {
   BUNKER_OPERATION: <FuelIcon size={28} />,
   SAFETY_DRILL: <DrillIcon size={28} />,
 };
+
+/** What a button with `opens_form` fills in before the form is shown. */
+const FORM_DEFAULTS: Record<string, Record<string, string>> = {
+  BUNKER_OPS: { operation: "Bunkering commenced" },
+};
+
+function QuickFormModal({ ev, onClose, onOpened }: { ev: SuggestedEvent; onClose: () => void; onOpened: (text: string) => void }) {
+  const codes = useLogCodes("deck");
+  return (
+    <ModalFrame labelledBy="quick-form-title" wide>
+      <h2 id="quick-form-title" className="text-sm font-semibold uppercase tracking-[0.06em] text-accent">
+        {ev.label}
+      </h2>
+      {codes.isPending && <p className="text-sm text-muted">Loading…</p>}
+      {codes.isError && (
+        <p role="alert" className="text-sm font-medium text-alarm">
+          Ship server unreachable. The form cannot be opened now.
+        </p>
+      )}
+      {codes.data && (
+        <EntryForm
+          book="deck"
+          codes={codes.data.filter((c) => c.entry_code === ev.opens_form)}
+          initialCode={ev.opens_form ?? undefined}
+          initialValues={FORM_DEFAULTS[ev.opens_form ?? ""]}
+          onCancel={onClose}
+          onOpened={onOpened}
+        />
+      )}
+    </ModalFrame>
+  );
+}
 
 type Notice = { tone: "ok" | "alarm"; text: string };
 
@@ -33,10 +67,16 @@ export function QuickEventsPanel() {
   // cannot open a second draft if the first one did reach the server.
   const unanswered = useRef(new Map<string, string>());
   const [running, setRunning] = useState<string | null>(null);
+  const [form, setForm] = useState<SuggestedEvent | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
 
   async function press(ev: SuggestedEvent) {
     if (busy.current || !ev.enabled) return;
+    if (ev.opens_form) {
+      setNotice(null);
+      setForm(ev);
+      return;
+    }
     if (!officer) {
       setNotice({ tone: "alarm", text: "Choose the officer on watch under Pending approvals first. The draft is opened in their name." });
       return;
@@ -80,6 +120,16 @@ export function QuickEventsPanel() {
             >
               {notice.text}
             </p>
+          )}
+          {form && (
+            <QuickFormModal
+              ev={form}
+              onClose={() => setForm(null)}
+              onOpened={(text) => {
+                setForm(null);
+                setNotice({ tone: "ok", text });
+              }}
+            />
           )}
           {events.map((ev) => {
             const isRunning = running === ev.event_code;

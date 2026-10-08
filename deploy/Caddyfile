@@ -3,6 +3,8 @@
 	auto_https disable_redirects
 	skip_install_trust
 	admin off
+	# A client that opens the server by IP sends no name Caddy knows (Docker NAT hides the address): serve this certificate.
+	default_sni {$PELORUS_DEFAULT_SNI:pelorus.local}
 	pki {
 		ca local {
 			name "Pelorus Ship CA"

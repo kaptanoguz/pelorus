@@ -5,6 +5,8 @@ import { DashboardLayout } from "./components/DashboardLayout";
 import { LicenseBanner } from "./components/LicenseBanner";
 import { DynamicLogEntryForm } from "./components/DynamicLogEntryForm";
 import { OperationalNotesPanel, PendingQueuePanel, RecentActivityPanel, TasksPanel } from "./components/panels";
+import { LogbookPageTable } from "./components/LogbookPageTable";
+import { LogbookView, ReportsView, SettingsView, TasksView, VoyageView } from "./components/ScreenViews";
 import { OrdersView } from "./components/OrdersView";
 import { TankRobView } from "./components/TankRobView";
 import { QuickEventsPanel } from "./components/QuickEventsPanel";
@@ -35,12 +37,12 @@ export function App() {
       officer={officer}
       notice={
         <>
-        <LicenseBanner />
-        <p className="border-b border-line bg-caution/10 px-5 py-1.5 text-xs text-caution">
-          {bridgeApi.isDemo
-            ? "Demo data. The bridge screen is not connected to the ship server; nothing here comes from a sensor or the log, and nothing can be signed."
-            : "Demo data except pending approvals, quick actions, manual entry, the countersignature and the orders. Status, checklists, activity and notes are not yet read from the ship server."}
-        </p>
+          <LicenseBanner />
+          {bridgeApi.isDemo && (
+            <p className="border-b border-line bg-caution/10 px-5 py-1.5 text-xs text-caution">
+              Demo data. This screen is not connected to a ship server; nothing here comes from a sensor or the log, and nothing can be signed.
+            </p>
+          )}
         </>
       }
     >
@@ -48,6 +50,16 @@ export function App() {
         <OrdersView />
       ) : view === "tanks" ? (
         <TankRobView />
+      ) : view === "voyage" ? (
+        <VoyageView />
+      ) : view === "logbook" ? (
+        <LogbookView />
+      ) : view === "tasks" ? (
+        <TasksView />
+      ) : view === "reports" ? (
+        <ReportsView />
+      ) : view === "settings" ? (
+        <SettingsView />
       ) : (
         <DashboardLayout
           statusBar={<StatusRow />}
@@ -58,6 +70,7 @@ export function App() {
           activity={<RecentActivityPanel />}
           notes={<OperationalNotesPanel />}
           countersign={<CountersignPanel />}
+          logbook={<LogbookPageTable />}
         />
       )}
     </AppShell>

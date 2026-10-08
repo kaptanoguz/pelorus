@@ -2,7 +2,7 @@
 // the entry queue, approve, dismiss, sign, the crew list for the signer
 // picker, the quick event buttons with POST /v1/entries, and the master's
 // page countersignature under /v1/logbooks, and the manual entry form
-// (/v1/log-codes, /v1/entries/manual), and the checklists (/v1/checklists), and the master's orders (/v1/orders). Errors arrive as {"detail": {"error": kind, "message", ...}}.
+// (/v1/log-codes, /v1/entries/manual), and the checklists (/v1/checklists), and the master's orders (/v1/orders), and status, activity and notes. Errors arrive as {"detail": {"error": kind, "message", ...}}.
 
 import {
   AccountLocked,
@@ -21,6 +21,11 @@ import type {
   CountersignRequest,
   CrewMember,
   FormBook,
+  IssueOrderRequest,
+  SensorFieldRequest,
+  BridgeStatus,
+  ActivityItem,
+  OperationalNote,
   LicenseStatus,
   LogCode,
   RobOverview,
@@ -64,6 +69,13 @@ export type ShipEntriesApi = Pick<
   | "abandonChecklist"
   | "getOrders"
   | "acknowledgeOrder"
+  | "issueOrder"
+  | "setSensorField"
+  | "renameMember"
+  | "changePin"
+  | "getStatus"
+  | "getRecentActivity"
+  | "getOperationalNotes"
 >;
 
 const TIMEOUT_MS = 10_000;
@@ -92,7 +104,7 @@ function toError(status: number, body: unknown): Error {
 export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) => fetch(...a)): ShipEntriesApi {
   const root = baseUrl.replace(/\/+$/, "");
 
-  async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+  async function call<T>(method: "GET" | "POST" | "PATCH", path: string, body?: unknown): Promise<T> {
     let res: Response;
     try {
       res = await fetcher(`${root}${path}`, {
@@ -104,6 +116,7 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
     } catch {
       throw new ShipServerUnreachable();
     }
+    if (res.status === 204) return undefined as T;
     const data: unknown = await res.json().catch(() => null);
     if (!res.ok) throw toError(res.status, data);
     return data as T;
@@ -148,5 +161,18 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
     getOrders: () => call<OrderStatus[]>("GET", "/v1/orders"),
     acknowledgeOrder: ({ order_id, ...body }: AcknowledgeOrderRequest) =>
       call<OrderStatus>("POST", `/v1/orders/${encodeURIComponent(order_id)}/acknowledge`, body),
+    issueOrder: (req: IssueOrderRequest) => call<OrderStatus>("POST", "/v1/orders", req),
+    setSensorField: ({ entry_id, field, revision, officer_id, value }: SensorFieldRequest) =>
+      call<QueuedEntry>("PATCH", `/v1/entries/${encodeURIComponent(entry_id)}/fields/${encodeURIComponent(field)}`, {
+        revision,
+        officer_id,
+        value,
+      }),
+    renameMember: (userId, pin, name) => call<CrewMember>("POST", `/v1/auth/crew/${encodeURIComponent(userId)}/name`, { pin, name }),
+    changePin: (userId, currentPin, newPin) =>
+      call<void>("POST", `/v1/auth/crew/${encodeURIComponent(userId)}/pin`, { current_pin: currentPin, new_pin: newPin }),
+    getStatus: () => call<BridgeStatus>("GET", "/v1/status"),
+    getRecentActivity: () => call<ActivityItem[]>("GET", "/v1/activity"),
+    getOperationalNotes: () => call<OperationalNote[]>("GET", "/v1/notes"),
   };
 }
