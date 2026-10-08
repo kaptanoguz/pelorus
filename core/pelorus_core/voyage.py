@@ -13,7 +13,7 @@ port planned, the next step is the discharge at C.
 Routes:
 
 - ``GET /v1/voyage``: the plan, its steps with their status and the next step
-- ``PUT /v1/voyage``: set the plan. 403 ``not_authorized`` (the officer does not keep the deck log),
+- ``PUT /v1/voyage``: set the plan (optional manual ``departure_at``, ``eta_at`` with zone, ``distance_nm``; nothing is computed). 403 ``not_authorized`` (the officer does not keep the deck log),
   404 ``unknown_user``, 422 for a plan without ports
 """
 
@@ -24,7 +24,7 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID, uuid4, uuid5
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from .auth.crew import CrewDirectory
 from .events import NewEvent, VoyagePlanned, VoyagePort
@@ -46,6 +46,9 @@ class PlanView(BaseModel):
     ports: list[VoyagePort]
     planned_by_name: str
     planned_at: datetime
+    departure_at: datetime | None = None
+    eta_at: datetime | None = None
+    distance_nm: float | None = None
 
 
 class StepView(BaseModel):
@@ -67,6 +70,9 @@ class PlanBody(BaseModel):
     officer_id: str = Field(min_length=1)
     voyage_no: str | None = Field(default=None, max_length=40)
     ports: list[VoyagePort] = Field(min_length=1, max_length=40)
+    departure_at: AwareDatetime | None = None
+    eta_at: AwareDatetime | None = None
+    distance_nm: float | None = Field(default=None, ge=0, le=30000)
 
 
 def _norm(name: object) -> str:
@@ -85,7 +91,16 @@ class VoyageService:
                 plan = env.payload
         return plan
 
-    def set_plan(self, officer_id: str, officer_name: str, voyage_no: str | None, ports: Sequence[VoyagePort]) -> None:
+    def set_plan(
+        self,
+        officer_id: str,
+        officer_name: str,
+        voyage_no: str | None,
+        ports: Sequence[VoyagePort],
+        departure_at: datetime | None = None,
+        eta_at: datetime | None = None,
+        distance_nm: float | None = None,
+    ) -> None:
         cleaned = []
         for p in ports:
             name = " ".join(p.name.split())
@@ -93,6 +108,8 @@ class VoyageService:
                 cleaned.append(VoyagePort(name=name, purposes=tuple(dict.fromkeys(p.purposes))))
         if not cleaned:
             raise ValueError("a voyage plan needs at least one port")
+        if departure_at and eta_at and eta_at < departure_at:
+            raise ValueError("the ETA is before the departure")
         version = self.logbook.store.stream_version(self.stream_id)
         at = self.logbook.clock()
         self.logbook.store.append(
@@ -110,6 +127,9 @@ class VoyageService:
                     planned_by=officer_id,
                     planned_by_name=officer_name,
                     planned_at=at,
+                    departure_at=departure_at,
+                    eta_at=eta_at,
+                    distance_nm=distance_nm,
                 ),
             ),
             version,
@@ -148,6 +168,9 @@ class VoyageService:
                 ports=list(plan.ports),
                 planned_by_name=plan.planned_by_name,
                 planned_at=plan.planned_at,
+                departure_at=plan.departure_at,
+                eta_at=plan.eta_at,
+                distance_nm=plan.distance_nm,
             ),
             steps=steps,
             next=nxt,
@@ -178,7 +201,9 @@ def create_router(service: VoyageService, directory: CrewDirectory) -> Any:
         if officer.rank not in service.logbook.signing_policy.get(Book.DECK, frozenset()):
             raise _err(403, "not_authorized", f"{officer.rank} does not keep the deck log")
         try:
-            service.set_plan(officer.officer_id, officer.name, body.voyage_no, body.ports)
+            service.set_plan(
+                officer.officer_id, officer.name, body.voyage_no, body.ports, body.departure_at, body.eta_at, body.distance_nm
+            )
         except ValueError as e:
             raise _err(422, "invalid", str(e)) from e
         return service.view()

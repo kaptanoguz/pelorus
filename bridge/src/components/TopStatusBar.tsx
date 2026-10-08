@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { BridgeStatus, NmeaSnapshot } from "../api/types";
+import type { BridgeStatus, NmeaSnapshot, Voyage } from "../api/types";
 import {
   NAV_STATUS_LABEL,
   formatAge,
@@ -7,6 +7,7 @@ import {
   formatHeading,
   formatLat,
   formatLon,
+  formatShipDateTime,
   formatZoneDescription,
 } from "../lib/format";
 import { ClockIcon, FlagIcon, GaugeIcon, HaltIcon, HeadingIcon, LinkOffIcon, PinIcon, ShipSketch } from "./icons";
@@ -22,6 +23,8 @@ export interface TopStatusBarProps {
   serverReachable: boolean;
   /** Navigation older than this is not shown as current. */
   navStaleMs: number;
+  /** The voyage plan, for the ETA. Undefined while it is loading. */
+  voyage?: Voyage | null;
 }
 
 /** PC clock vs GNSS UTC beyond this is flagged. */
@@ -83,6 +86,17 @@ function VesselCard({ status }: { status: BridgeStatus | undefined }) {
         {v && <span className="text-sm text-muted">{v.vessel_type}</span>}
       </div>
     </Card>
+  );
+}
+
+/** The ETA the officer typed into the voyage plan. Never calculated here. */
+function EtaMetric({ voyage, offsetMin }: { voyage: Voyage | null | undefined; offsetMin: number }) {
+  const eta = voyage?.plan?.eta_at;
+  const sub = voyage === undefined ? "Loading the plan" : !voyage?.plan ? "No voyage plan entered" : eta ? (voyage.plan.voyage_no ? `Voyage ${voyage.plan.voyage_no}` : "Voyage plan") : "ETA not entered in the plan";
+  return (
+    <Metric icon={<FlagIcon size={18} />} label="ETA" sub={sub}>
+      {eta ? <span className="text-base">{formatShipDateTime(eta, offsetMin)}</span> : <Blank />}
+    </Metric>
   );
 }
 
@@ -152,9 +166,7 @@ function NavCard(props: TopStatusBarProps & { navOff: { label: string; detail: s
         {nav?.heading_deg != null ? formatHeading(nav.heading_deg) : <Blank />}
       </Metric>
 
-      <Metric icon={<FlagIcon size={18} />} label="ETA" sub="No voyage plan">
-        <Blank />
-      </Metric>
+      <EtaMetric voyage={props.voyage} offsetMin={vessel?.ship_time_offset_min ?? 0} />
     </Card>
   );
 }

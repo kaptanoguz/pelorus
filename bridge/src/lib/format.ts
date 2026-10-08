@@ -106,3 +106,20 @@ export function parseCoordinate(text: string, axis: "lat" | "lon"): number | nul
   if (v > limit) return null;
   return hemi === "S" || hemi === "W" ? -v : v;
 }
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** "2026-10-10T06:00" typed in ship's time (`offsetMin` east of UTC) -> the instant as an ISO string with offset. */
+export function shipLocalToIso(local: string, offsetMin: number): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(local);
+  if (!m) return null;
+  const [y, mo, d, h, mi] = m.slice(1).map(Number) as [number, number, number, number, number];
+  const utc = Date.UTC(y, mo - 1, d, h, mi) - offsetMin * 60_000;
+  return Number.isNaN(utc) ? null : new Date(utc).toISOString();
+}
+
+/** An instant -> "2026-10-10T06:00" in ship's time, for a datetime-local field. */
+export function isoToShipLocal(iso: string, offsetMin: number): string {
+  const d = new Date(Date.parse(iso) + offsetMin * 60_000);
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}T${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+}

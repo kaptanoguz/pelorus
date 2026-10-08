@@ -2,7 +2,7 @@
 // VITE_SHIP_API_URL is set, and so do the checklists (a card opens ./ChecklistDialog.tsx). Quick actions are
 // in ./QuickEventsPanel.tsx.
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   useApproveEntry,
   useAssignedChecklists,
@@ -21,11 +21,11 @@ import type { AssignedChecklist, FieldValue, Officer, QueuedEntry, SourceKind } 
 import { formatClock, parseCoordinate } from "../lib/format";
 import { ChecklistDialog } from "./ChecklistDialog";
 import { DismissDialog } from "./DismissDialog";
-import { CheckIcon, ClockIcon, DocIcon, InboxIcon, ListIcon } from "./icons";
+import { CheckIcon, ClockIcon, DocIcon, InboxIcon, ListIcon, XIcon } from "./icons";
 import { Panel } from "./Panel";
 import { PinSignatureModal, RANK_LABEL } from "./PinSignatureModal";
 import { LATE_REASON_MIN, ValidationAlert } from "./ValidationAlert";
-import { ProgressRing, Tag, buttonPrimary, buttonSecondary, type Tone } from "./ui";
+import { ModalFrame, ProgressRing, Tag, buttonPrimary, buttonSecondary, type Tone } from "./ui";
 
 const SOURCE_LABEL: Record<SourceKind, string> = {
   officer: "Officer",
@@ -451,6 +451,68 @@ export function PendingQueuePanel() {
               officerId: officer.officer_id,
               reason,
             })
+          }
+        />
+      )}
+    </>
+  );
+}
+
+/**
+ * One waiting line in a dialog, opened from the logbook page: the same card as under Pending approvals (type in a
+ * missing sensor value, approve, sign with the PIN, dismiss). It closes itself when the line is signed or dismissed.
+ */
+export function EntryActionModal({ entryId, onClose }: { entryId: string; onClose: () => void }) {
+  const query = usePendingEntries();
+  const officer = useWatchOfficer();
+  const dismiss = useDismissEntry();
+  const [signing, setSigning] = useState<QueuedEntry | null>(null);
+  const [dismissing, setDismissing] = useState<QueuedEntry | null>(null);
+  const entry = query.data?.find((e) => e.current.entry_id === entryId);
+  const seen = useRef(false);
+  useEffect(() => {
+    if (entry) seen.current = true;
+    // It was waiting here and now is not: signed or dismissed. Nothing left to do in the dialog.
+    else if (seen.current && query.isSuccess && !signing && !dismissing) onClose();
+  }, [entry, query.isSuccess, signing, dismissing, onClose]);
+
+  return (
+    <>
+      <ModalFrame labelledBy="entry-action-title" large>
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="entry-action-title" className="text-sm font-semibold uppercase tracking-[0.06em] text-ink">
+            Entry waiting for approval or signature
+          </h2>
+          <button type="button" aria-label="Close" onClick={onClose} className="rounded-lg p-2 text-muted hover:text-ink">
+            <XIcon size={20} />
+          </button>
+        </div>
+        <WatchOfficerPicker />
+        {entry ? (
+          <ul>
+            <PendingCard entry={entry} officer={officer} onSign={setSigning} onDismiss={setDismissing} />
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">
+            {query.isPending ? "Loading…" : "This line is not waiting here: it is signed, dismissed, or corrected after signing."}
+          </p>
+        )}
+      </ModalFrame>
+      {signing && (
+        <PinSignatureModal
+          entryId={signing.current.entry_id}
+          currentRevision={signing.revision}
+          entry={signing.current}
+          defaultSignerId={officer?.officer_id}
+          onClose={() => setSigning(null)}
+        />
+      )}
+      {dismissing && officer && (
+        <DismissDialog
+          entry={dismissing}
+          onClose={() => setDismissing(null)}
+          onDismiss={(reason) =>
+            dismiss.mutateAsync({ entryId: dismissing.current.entry_id, revision: dismissing.revision, officerId: officer.officer_id, reason })
           }
         />
       )}

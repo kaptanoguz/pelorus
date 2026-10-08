@@ -16,7 +16,7 @@ from enum import StrEnum
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, Field, model_serializer, model_validator
+from pydantic import AwareDatetime, Field, SerializerFunctionWrapHandler, model_serializer, model_validator
 
 from .models import SHA256_HEX, Book, CorrectionEvent, LogEntry, Model, Origin, Rank, Signature, SignerRole
 
@@ -291,6 +291,19 @@ class VoyagePlanned(Model):
     planned_by: str = Field(min_length=1)
     planned_by_name: str = Field(min_length=1)
     planned_at: AwareDatetime
+    # Added later. All manual: nothing is computed. They are left out of the serialised event while empty, so a
+    # plan written before they existed hashes exactly as it did (the chain re-dumps every event to verify it).
+    departure_at: AwareDatetime | None = None
+    eta_at: AwareDatetime | None = None
+    distance_nm: float | None = Field(default=None, ge=0, le=30000)
+
+    @model_serializer(mode="wrap")
+    def _omit_empty_schedule(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        for k in ("departure_at", "eta_at", "distance_nm"):
+            if data.get(k) is None:
+                data.pop(k, None)
+        return data
 
 
 LogEvent = LogCreated | LogApproved | LogDismissed | LogCorrectionRequested | LogSigned

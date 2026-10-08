@@ -642,7 +642,16 @@ export interface VoyageStep {
 
 /** GET /v1/voyage: the plan, its steps and the first one not done. */
 export interface Voyage {
-  plan: { voyage_no: string | null; ports: VoyagePort[]; planned_by_name: string; planned_at: string } | null;
+  plan: {
+    voyage_no: string | null;
+    ports: VoyagePort[];
+    planned_by_name: string;
+    planned_at: string;
+    /** Typed by the officer; nothing is computed. Plans written before these existed have none. */
+    departure_at?: string | null;
+    eta_at?: string | null;
+    distance_nm?: number | null;
+  } | null;
   steps: VoyageStep[];
   next: VoyageStep | null;
 }
@@ -652,4 +661,7 @@ export interface VoyagePlanRequest {
   officer_id: string;
   voyage_no: string | null;
   ports: VoyagePort[];
+  departure_at?: string | null;
+  eta_at?: string | null;
+  distance_nm?: number | null;
 }
