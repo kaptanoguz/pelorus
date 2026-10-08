@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { BridgeStatus } from "../api/types";
-import { TopStatusBar, type TopStatusBarProps } from "./TopStatusBar";
+import { TopStatusBar, nextEta, type TopStatusBarProps } from "./TopStatusBar";
 
 const now = new Date("2026-10-07T08:31:05Z");
 
@@ -103,5 +103,25 @@ describe("TopStatusBar", () => {
     const plan = { voyage_no: null, ports: [], planned_by_name: "X", planned_at: now.toISOString() };
     const b = render(<TopStatusBar {...props({ voyage: { plan, steps: [], next: null } })} />);
     expect(b.container.textContent).toContain("ETA not entered in the plan");
+  });
+});
+
+describe("nextEta", () => {
+  const plan = (ports: { name: string; eta_at?: string }[], eta_at?: string) => ({
+    plan: { voyage_no: null, ports: ports.map((p) => ({ ...p, purposes: ["load" as const] })), planned_by_name: "X", planned_at: "2026-10-01T00:00:00Z", eta_at },
+    steps: [],
+    next: null,
+  });
+  const now = new Date("2026-10-12T00:00:00Z");
+
+  it("is the next port whose ETA is still ahead", () => {
+    const v = plan([{ name: "A", eta_at: "2026-10-10T00:00:00Z" }, { name: "B", eta_at: "2026-10-13T00:00:00Z" }, { name: "C", eta_at: "2026-10-15T00:00:00Z" }], "2026-10-16T00:00:00Z");
+    expect(nextEta(v, now)).toEqual({ at: "2026-10-13T00:00:00Z", port: "B" });
+  });
+
+  it("falls back to the voyage ETA, and to nothing", () => {
+    expect(nextEta(plan([{ name: "A" }], "2026-10-16T00:00:00Z"), now)).toEqual({ at: "2026-10-16T00:00:00Z", port: null });
+    expect(nextEta(plan([{ name: "A" }]), now)).toBeNull();
+    expect(nextEta(null, now)).toBeNull();
   });
 });

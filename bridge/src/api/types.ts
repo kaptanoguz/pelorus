@@ -631,6 +631,9 @@ export interface FormOptions {
 export interface VoyagePort {
   name: string;
   purposes: ("load" | "discharge" | "bunker" | "other")[];
+  /** Typed per port (arrival, departure); nothing is computed. Plans written before these existed have none. */
+  eta_at?: string | null;
+  etd_at?: string | null;
 }
 
 export interface VoyageStep {
@@ -638,6 +641,8 @@ export interface VoyageStep {
   purpose: VoyagePort["purposes"][number];
   direction: string | null;
   status: "pending" | "in_progress" | "done";
+  eta_at?: string | null;
+  etd_at?: string | null;
 }
 
 /** GET /v1/voyage: the plan, its steps and the first one not done. */

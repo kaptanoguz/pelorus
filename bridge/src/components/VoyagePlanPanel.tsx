@@ -33,7 +33,8 @@ export function VoyagePlanPanel() {
   const officer = useWatchOfficer();
   const [editing, setEditing] = useState(false);
   const [voyageNo, setVoyageNo] = useState("");
-  const [ports, setPorts] = useState<VoyagePort[]>([]);
+  type PortRow = { name: string; purposes: VoyagePort["purposes"]; eta: string; etd: string };
+  const [ports, setPorts] = useState<PortRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const status = useBridgeStatus().data;
   const offset = status?.vessel.ship_time_offset_min ?? 0;
@@ -48,11 +49,20 @@ export function VoyagePlanPanel() {
     setEta(plan?.eta_at ? isoToShipLocal(plan.eta_at, offset) : "");
     setDistance(plan?.distance_nm != null ? String(plan.distance_nm) : "");
     setVoyageNo(plan?.voyage_no ?? "");
-    setPorts(plan?.ports.length ? plan.ports.map((p) => ({ ...p })) : [{ name: "", purposes: ["load"] }]);
+    setPorts(
+      plan?.ports.length
+        ? plan.ports.map((p) => ({
+            name: p.name,
+            purposes: [...p.purposes],
+            eta: p.eta_at ? isoToShipLocal(p.eta_at, offset) : "",
+            etd: p.etd_at ? isoToShipLocal(p.etd_at, offset) : "",
+          }))
+        : [{ name: "", purposes: ["load"], eta: "", etd: "" }],
+    );
     setError(null);
     setEditing(true);
   };
-  const patch = (i: number, p: Partial<VoyagePort>) => setPorts((old) => old.map((x, j) => (j === i ? { ...x, ...p } : x)));
+  const patch = (i: number, p: Partial<PortRow>) => setPorts((old) => old.map((x, j) => (j === i ? { ...x, ...p } : x)));
   const move = (i: number, d: -1 | 1) =>
     setPorts((old) => {
       const j = i + d;
@@ -64,9 +74,25 @@ export function VoyagePlanPanel() {
 
   const submit = async () => {
     if (!officer) return setError("Choose the officer on watch first (account button, top right).");
-    const clean = ports.map((p) => ({ ...p, name: p.name.trim() })).filter((p) => p.name);
-    if (clean.length === 0) return setError("Add at least one port.");
-    if (clean.some((p) => p.purposes.length === 0)) return setError("Every port needs at least one purpose.");
+    const rows = ports.map((p) => ({ ...p, name: p.name.trim() })).filter((p) => p.name);
+    if (rows.length === 0) return setError("Add at least one port.");
+    if (rows.some((p) => p.purposes.length === 0)) return setError("Every port needs at least one purpose.");
+    const clean: VoyagePort[] = [];
+    let prevDeparts: string | null = null;
+    let prevName = "";
+    for (const p of rows) {
+      const arr = p.eta ? shipLocalToIso(p.eta, offset) : null;
+      const dep = p.etd ? shipLocalToIso(p.etd, offset) : null;
+      if (p.eta && !arr) return setError(`${p.name}: enter the ETA as a date and time.`);
+      if (p.etd && !dep) return setError(`${p.name}: enter the departure as a date and time.`);
+      if (arr && dep && dep < arr) return setError(`${p.name}: the departure is before the ETA.`);
+      if (arr && prevDeparts && arr < prevDeparts) return setError(`${p.name}: the ETA is before the departure from ${prevName}.`);
+      clean.push({ name: p.name, purposes: p.purposes, eta_at: arr, etd_at: dep });
+      if (dep) {
+        prevDeparts = dep;
+        prevName = p.name;
+      }
+    }
     const dep = departure ? shipLocalToIso(departure, offset) : null;
     const arr = eta ? shipLocalToIso(eta, offset) : null;
     const nm = distance.trim() === "" ? null : Number(distance.replace(",", "."));
@@ -150,6 +176,16 @@ export function VoyagePlanPanel() {
                     ✕
                   </button>
                 </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+                    ETA (arrival)
+                    <input aria-label={`ETA at port ${i + 1}`} type="datetime-local" value={p.eta} onChange={(ev) => patch(i, { eta: ev.target.value })} className={INPUT} />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+                    Departure
+                    <input aria-label={`Departure from port ${i + 1}`} type="datetime-local" value={p.etd} onChange={(ev) => patch(i, { etd: ev.target.value })} className={INPUT} />
+                  </label>
+                </div>
                 <div role="group" aria-label={`Purpose at port ${i + 1}`} className="flex flex-wrap gap-2">
                   {PURPOSES.map((x) => {
                     const on = p.purposes.includes(x.value);
@@ -168,7 +204,7 @@ export function VoyagePlanPanel() {
                 </div>
               </div>
             ))}
-            <button type="button" onClick={() => setPorts((old) => [...old, { name: "", purposes: ["discharge"] }])} className={`${buttonSecondary} self-start`}>
+            <button type="button" onClick={() => setPorts((old) => [...old, { name: "", purposes: ["discharge"], eta: "", etd: "" }])} className={`${buttonSecondary} self-start`}>
               Add port
             </button>
             {error && (
@@ -214,6 +250,13 @@ export function VoyagePlanPanel() {
                       <span className="text-muted">{PURPOSES.find((p) => p.value === s.purpose)?.label}</span>
                       {s.direction && <Tag tone={STATUS_TONE[s.status]}>{STATUS_LABEL[s.status]}</Tag>}
                       {v.next === s && <Tag tone="accent">Next</Tag>}
+                      {(s.eta_at || s.etd_at) && (
+                        <span className="ml-auto font-mono text-xs text-muted">
+                          {s.eta_at && `ETA ${formatShipDateTime(s.eta_at, offset)}`}
+                          {s.eta_at && s.etd_at && " · "}
+                          {s.etd_at && `Dep ${formatShipDateTime(s.etd_at, offset)}`}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ol>
