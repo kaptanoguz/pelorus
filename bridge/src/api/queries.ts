@@ -9,6 +9,7 @@ import type {
   ChecklistRun,
   CountersignRequest,
   FormBook,
+  VoyagePlanRequest,
   IssueOrderRequest,
   SensorFieldRequest,
   ManualEntryRequest,
@@ -215,7 +216,11 @@ export function useCreateManualEntry() {
     mutationFn: (req: ManualEntryRequest) => bridgeApi.createManualEntry(req),
     retry: false,
     networkMode: "always",
-    onSuccess: (entry) => showDraft(client, entry),
+    onSuccess: (entry) => {
+      void client.invalidateQueries({ queryKey: voyageKey });
+      void client.invalidateQueries({ queryKey: ["form-options"] });
+      return showDraft(client, entry);
+    },
   });
 }
 
@@ -318,5 +323,32 @@ export function useChangePin() {
     mutationFn: (v: { userId: string; currentPin: string; newPin: string }) => bridgeApi.changePin(v.userId, v.currentPin, v.newPin),
     retry: false,
     networkMode: "always",
+  });
+}
+
+/** Pick lists and the voyage suggestion for one code's form. Re-read often: they follow the entries just made. */
+export const useFormOptions = (book: FormBook, entryCode: string) =>
+  useQuery({
+    enabled: entryCode !== "",
+    queryKey: ["form-options", book, entryCode],
+    queryFn: () => bridgeApi.getFormOptions(book, entryCode),
+    staleTime: 0,
+    retry: false,
+  });
+
+export const voyageKey = ["voyage"] as const;
+
+export const useVoyage = () => useQuery({ queryKey: voyageKey, queryFn: () => bridgeApi.getVoyage(), refetchInterval: 15_000 });
+
+export function useSetVoyage() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (req: VoyagePlanRequest) => bridgeApi.setVoyage(req),
+    retry: false,
+    networkMode: "always",
+    onSuccess: (v) => {
+      client.setQueryData(voyageKey, v);
+      return client.invalidateQueries({ queryKey: ["form-options"] });
+    },
   });
 }

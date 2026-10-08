@@ -6,6 +6,8 @@ import { formatLogDate, formatShipDateTime, formatZoneDescription, shipDate } fr
 import { useNow } from "../lib/useNow";
 import { useViewStore } from "../state/viewStore";
 import { BOOKS, CountersignPanel } from "./CountersignPanel";
+import { DynamicLogEntryForm } from "./DynamicLogEntryForm";
+import { VoyagePlanPanel } from "./VoyagePlanPanel";
 import { LogbookPageTable } from "./LogbookPageTable";
 import { OperationalNotesPanel, PendingQueuePanel, RecentActivityPanel, TasksPanel } from "./panels";
 import { BOOK_LABEL, RANK_LABEL } from "./PinSignatureModal";
@@ -52,6 +54,7 @@ export function VoyageView() {
           </dl>
         </Card>
       )}
+      <VoyagePlanPanel />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <RecentActivityPanel />
         <OperationalNotesPanel />
@@ -69,6 +72,7 @@ export function LogbookView() {
         <LogbookPageTable withControls />
         <CountersignPanel />
       </div>
+      <DynamicLogEntryForm />
     </div>
   );
 }

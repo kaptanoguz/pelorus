@@ -12,7 +12,8 @@ value the officer types always wins over the sensor.
 
 Routes:
 
-- ``GET /v1/log-codes?book=deck|engine``: the codes and fields for the form
+- ``GET /v1/log-codes?book=``: the codes and fields for the form (any book with a code table)
+- ``GET /v1/form-options?book=&entry_code=``: pick lists for the form's fields (see ``form_options``)
 - ``POST /v1/entries/manual``: open the draft. ``request_id`` is the
   client's idempotency key, as for quick events. Errors use the
   ``{"error": <kind>, "message": ...}`` shape: 404 ``unknown_code`` /
@@ -31,8 +32,9 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from .auth.crew import CrewDirectory
 from .checklist import FieldBinding, bind_field
+from .form_options import FormOptions, FormOptionsService
 from .logbook import Logbook
-from .logcodes import FORM_BOOKS, LOG_CODES
+from .logcodes import LOG_CODES
 from .marpol.template import CodeTable, EntryTemplate, FieldKind
 from .models import Book, FieldValue, NmeaSnapshot, OriginRef, Scalar, SourceKind
 from .projection import EntryState
@@ -131,10 +133,22 @@ def create_router(
     directory: CrewDirectory,
     snapshot_provider: Callable[[], NmeaSnapshot],
     codes: CodeTable = LOG_CODES,
+    marpol: CodeTable | None = None,
+    options: FormOptionsService | None = None,
 ) -> Any:
     from fastapi import APIRouter, Response
 
     router = APIRouter(prefix="/v1", tags=["manual entry"])
+
+    def templates(book: Book) -> list[EntryTemplate]:
+        return [*codes.for_book(book), *(marpol.for_book(book) if marpol else [])]
+
+    def template(book: Book, entry_code: str) -> EntryTemplate | None:
+        if (book, entry_code) in codes:
+            return codes.get(book, entry_code)
+        if marpol is not None and (book, entry_code) in marpol:
+            return marpol.get(book, entry_code)
+        return None
 
     def snapshot() -> NmeaSnapshot:
         try:
@@ -159,15 +173,25 @@ def create_router(
 
     @router.get("/log-codes", response_model=list[LogCodeView])
     def log_codes(book: Book) -> list[LogCodeView]:
-        if book not in FORM_BOOKS:
+        found = templates(book)
+        if not found:
             raise _err(404, "unknown_book", f"no manual entry form for the {book} book")
-        return [code_view(t) for t in codes.for_book(book)]
+        return [code_view(t) for t in found]
+
+    @router.get("/form-options", response_model=FormOptions)
+    def form_options(book: Book, entry_code: str) -> FormOptions:
+        tpl = template(book, entry_code)
+        if tpl is None:
+            raise _err(404, "unknown_code", f"no {book} code {entry_code}")
+        if options is None:
+            return FormOptions(fields={})
+        return options.for_code(book, entry_code, list(tpl.fields))
 
     @router.post("/entries/manual", response_model=EntryState, status_code=201)
     def create_entry(body: ManualEntryBody, response: Response) -> EntryState:
-        if (body.book, body.entry_code) not in codes:
+        tpl = template(body.book, body.entry_code)
+        if tpl is None:
             raise _err(404, "unknown_code", f"no {body.book} code {body.entry_code}")
-        tpl = codes.get(body.book, body.entry_code)
         cred = directory.get(body.officer_id)
         if cred is None or not cred.member.active:
             raise _err(404, "unknown_user", f"no active crew member {body.officer_id}")

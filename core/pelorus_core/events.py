@@ -271,6 +271,28 @@ class TankSounded(Model):
     recorded_by_rank: Rank
 
 
+# --- Voyage plan stream (stream_id = one per vessel) ---------------------------
+
+
+class VoyagePort(Model):
+    """A port of the voyage with what the ship does there. The plan only drives the entry forms' suggestions."""
+
+    name: str = Field(min_length=1, max_length=120)
+    purposes: tuple[Literal["load", "discharge", "bunker", "other"], ...] = Field(min_length=1)
+
+
+class VoyagePlanned(Model):
+    """The master or a deck officer sets the voyage plan: the ports in order and what is done at each.
+    A later event replaces the plan; the earlier ones stay in the chain."""
+
+    event_type: Literal["VoyagePlanned"] = "VoyagePlanned"
+    voyage_no: str | None = Field(default=None, max_length=40)
+    ports: tuple[VoyagePort, ...] = Field(min_length=1, max_length=40)
+    planned_by: str = Field(min_length=1)
+    planned_by_name: str = Field(min_length=1)
+    planned_at: AwareDatetime
+
+
 LogEvent = LogCreated | LogApproved | LogDismissed | LogCorrectionRequested | LogSigned
 ChecklistEvent = (
     ChecklistStarted | ChecklistItemCompleted | ChecklistItemNotApplicable | ChecklistCompleted | ChecklistAbandoned
@@ -278,7 +300,10 @@ ChecklistEvent = (
 PageEvent = PageCountersigned
 OrderEvent = OrderIssued | OrderAcknowledged
 TankEvent = TankSounded
-Payload = Annotated[LogEvent | ChecklistEvent | PageEvent | OrderEvent | TankEvent, Field(discriminator="event_type")]
+VoyageEvent = VoyagePlanned
+Payload = Annotated[
+    LogEvent | ChecklistEvent | PageEvent | OrderEvent | TankEvent | VoyageEvent, Field(discriminator="event_type")
+]
 
 
 class NewEvent(Model):

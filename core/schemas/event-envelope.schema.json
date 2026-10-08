@@ -1548,6 +1548,95 @@
       ],
       "title": "TankSounded",
       "type": "object"
+    },
+    "VoyagePlanned": {
+      "additionalProperties": false,
+      "description": "The master or a deck officer sets the voyage plan: the ports in order and what is done at each.\nA later event replaces the plan; the earlier ones stay in the chain.",
+      "properties": {
+        "event_type": {
+          "const": "VoyagePlanned",
+          "default": "VoyagePlanned",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "voyage_no": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Voyage No"
+        },
+        "ports": {
+          "items": {
+            "$ref": "#/$defs/VoyagePort"
+          },
+          "maxItems": 40,
+          "minItems": 1,
+          "title": "Ports",
+          "type": "array"
+        },
+        "planned_by": {
+          "minLength": 1,
+          "title": "Planned By",
+          "type": "string"
+        },
+        "planned_by_name": {
+          "minLength": 1,
+          "title": "Planned By Name",
+          "type": "string"
+        },
+        "planned_at": {
+          "format": "date-time",
+          "title": "Planned At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ports",
+        "planned_by",
+        "planned_by_name",
+        "planned_at"
+      ],
+      "title": "VoyagePlanned",
+      "type": "object"
+    },
+    "VoyagePort": {
+      "additionalProperties": false,
+      "description": "A port of the voyage with what the ship does there. The plan only drives the entry forms' suggestions.",
+      "properties": {
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "purposes": {
+          "items": {
+            "enum": [
+              "load",
+              "discharge",
+              "bunker",
+              "other"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Purposes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "purposes"
+      ],
+      "title": "VoyagePort",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -1611,7 +1700,8 @@
           "OrderAcknowledged": "#/$defs/OrderAcknowledged",
           "OrderIssued": "#/$defs/OrderIssued",
           "PageCountersigned": "#/$defs/PageCountersigned",
-          "TankSounded": "#/$defs/TankSounded"
+          "TankSounded": "#/$defs/TankSounded",
+          "VoyagePlanned": "#/$defs/VoyagePlanned"
         },
         "propertyName": "event_type"
       },
@@ -1657,6 +1747,9 @@
         },
         {
           "$ref": "#/$defs/TankSounded"
+        },
+        {
+          "$ref": "#/$defs/VoyagePlanned"
         }
       ],
       "title": "Payload"

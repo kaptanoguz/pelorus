@@ -84,6 +84,7 @@ from .checklist_api import load_templates, template_problems
 from .countersign import CountersignService
 from .countersign import create_router as countersign_router
 from .entries_api import create_router as entries_router
+from .form_options import FormOptionsService
 from .license_api import ReadOnlyMiddleware
 from .license_api import create_router as license_router
 from .license_validator import LicenseGuard, bypass_enabled, embedded_public_key, hardware_id
@@ -101,6 +102,8 @@ from .tank_soundings import RobConfig, TankSoundingService, load_rob_config
 from .tank_soundings import create_router as tank_soundings_router
 from .validation import ValidationService
 from .validation import create_router as validation_router
+from .voyage import VoyageService
+from .voyage import create_router as voyage_router
 
 DEV_ORIGINS: tuple[str, ...] = (
     "http://localhost:5173",
@@ -215,8 +218,24 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
     app.include_router(
         quick_events_router(services.logbook, services.directory, services.quick_events, services.snapshot_provider)
     )
+    voyage_service = VoyageService(services.logbook)
+    app.include_router(voyage_router(voyage_service, services.directory))
+    form_options_service = FormOptionsService(
+        services.logbook,
+        services.directory,
+        voyage_service,
+        lambda: services.rob_config,
+        lambda: [t.name for t in services.bridge.config.tanks.tanks] if services.bridge else [],
+    )
     app.include_router(
-        manual_entry_router(services.logbook, services.directory, services.snapshot_provider, services.log_codes)
+        manual_entry_router(
+            services.logbook,
+            services.directory,
+            services.snapshot_provider,
+            services.log_codes,
+            services.logbook.code_table,
+            form_options_service,
+        )
     )
     app.include_router(
         checklist_router(

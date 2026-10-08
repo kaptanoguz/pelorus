@@ -21,6 +21,9 @@ import type {
   CountersignRequest,
   CrewMember,
   FormBook,
+  FormOptions,
+  Voyage,
+  VoyagePlanRequest,
   IssueOrderRequest,
   SensorFieldRequest,
   BridgeStatus,
@@ -57,6 +60,9 @@ export type ShipEntriesApi = Pick<
   | "getSuggestedEvents"
   | "createQuickEntry"
   | "getLogCodes"
+  | "getFormOptions"
+  | "getVoyage"
+  | "setVoyage"
   | "createManualEntry"
   | "getLogbookPage"
   | "countersignPage"
@@ -104,7 +110,7 @@ function toError(status: number, body: unknown): Error {
 export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) => fetch(...a)): ShipEntriesApi {
   const root = baseUrl.replace(/\/+$/, "");
 
-  async function call<T>(method: "GET" | "POST" | "PATCH", path: string, body?: unknown): Promise<T> {
+  async function call<T>(method: "GET" | "POST" | "PATCH" | "PUT", path: string, body?: unknown): Promise<T> {
     let res: Response;
     try {
       res = await fetcher(`${root}${path}`, {
@@ -144,6 +150,10 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
     getSuggestedEvents: () => call<SuggestedEvent[]>("GET", "/v1/quick-events"),
     createQuickEntry: (req: QuickEntryRequest) => call<QueuedEntry>("POST", "/v1/entries", req),
     getLogCodes: (book: FormBook) => call<LogCode[]>("GET", `/v1/log-codes?book=${encodeURIComponent(book)}`),
+    getFormOptions: (book: FormBook, entryCode: string) =>
+      call<FormOptions>("GET", `/v1/form-options?book=${encodeURIComponent(book)}&entry_code=${encodeURIComponent(entryCode)}`),
+    getVoyage: () => call<Voyage>("GET", "/v1/voyage"),
+    setVoyage: (req: VoyagePlanRequest) => call<Voyage>("PUT", "/v1/voyage", req),
     createManualEntry: (req: ManualEntryRequest) => call<QueuedEntry>("POST", "/v1/entries/manual", req),
     getLogbookPage: (book: Book, date: string, utcOffsetMin: number) =>
       call<LogbookPage>("GET", `/v1/logbooks/${encodeURIComponent(book)}/pages/${encodeURIComponent(date)}?tz=${utcOffsetMin}`),
