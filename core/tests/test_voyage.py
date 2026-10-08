@@ -181,3 +181,47 @@ def test_a_plan_written_before_the_schedule_fields_still_verifies(client, servic
     ev = next(e for e in services.logbook.store.read_all() if isinstance(e.payload, VoyagePlanned))
     dumped = ev.payload.model_dump(mode="json")
     assert not {"departure_at", "eta_at", "distance_nm"} & dumped.keys()
+
+
+def test_every_port_keeps_its_own_eta_and_departure(client, services):
+    ports = [
+        {"name": "Aliaga", "purposes": ["load"], "etd_at": "2026-10-10T06:00:00+03:00"},
+        {
+            "name": "Piraeus",
+            "purposes": ["bunker"],
+            "eta_at": "2026-10-12T08:00:00+03:00",
+            "etd_at": "2026-10-12T20:00:00+03:00",
+        },
+        {"name": "Casablanca", "purposes": ["discharge"], "eta_at": "2026-10-16T09:00:00+01:00"},
+    ]
+    r = set_plan(client, ports=ports)
+    assert r.status_code == 200, r.text
+    from datetime import datetime
+
+    got = {p["name"]: p for p in r.json()["plan"]["ports"]}
+    assert datetime.fromisoformat(got["Piraeus"]["etd_at"]) == datetime.fromisoformat(ports[1]["etd_at"])
+    assert got["Aliaga"].get("eta_at") is None
+    assert {s["port"]: s["eta_at"] is not None for s in r.json()["steps"]}["Casablanca"]
+    from pelorus_core.hashing import verify_chain
+
+    assert verify_chain(services.logbook.store.read_all()) >= 1
+
+
+def test_port_times_must_run_forward(client):
+    back = [
+        {"name": "A", "purposes": ["load"], "eta_at": "2026-10-10T10:00:00+00:00", "etd_at": "2026-10-10T08:00:00+00:00"}
+    ]
+    assert set_plan(client, ports=back).status_code == 422
+    overlap = [
+        {"name": "A", "purposes": ["load"], "etd_at": "2026-10-10T10:00:00+00:00"},
+        {"name": "B", "purposes": ["discharge"], "eta_at": "2026-10-10T09:00:00+00:00"},
+    ]
+    assert set_plan(client, ports=overlap).status_code == 422
+    no_zone = [{"name": "A", "purposes": ["load"], "eta_at": "2026-10-10T10:00:00"}]
+    assert set_plan(client, ports=no_zone).status_code == 422
+
+
+def test_a_port_written_before_per_port_times_still_verifies():
+    from pelorus_core.events import VoyagePort
+
+    assert VoyagePort(name="A", purposes=("load",)).model_dump(mode="json") == {"name": "A", "purposes": ["load"]}

@@ -61,6 +61,15 @@ class SqliteEventStore:
     def close(self) -> None:
         self._db.close()
 
+    def backup(self, dest: str) -> None:
+        """A consistent copy of the whole ship database file (record, crew, settings) while it is in use."""
+        with self._lock:
+            target = sqlite3.connect(dest)
+            try:
+                self._db.backup(target)
+            finally:
+                target.close()
+
     def append(self, new: NewEvent, expected_version: int) -> EventEnvelope:
         """Seal and append one event.
 

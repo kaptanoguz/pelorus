@@ -279,6 +279,18 @@ class VoyagePort(Model):
 
     name: str = Field(min_length=1, max_length=120)
     purposes: tuple[Literal["load", "discharge", "bunker", "other"], ...] = Field(min_length=1)
+    # Typed in per port, nothing computed. Left out of the serialised event while empty so a plan written before
+    # they existed hashes exactly as it did.
+    eta_at: AwareDatetime | None = None
+    etd_at: AwareDatetime | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_empty_times(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        for k in ("eta_at", "etd_at"):
+            if data.get(k) is None:
+                data.pop(k, None)
+        return data
 
 
 class VoyagePlanned(Model):

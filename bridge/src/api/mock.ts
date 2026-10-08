@@ -645,6 +645,19 @@ export const mockBridgeApi: BridgeApi = {
       throw new SignRefused("Demo data: accounts are changed on the ship server.");
     }),
 
+  getUpdateStatus: () =>
+    respond(() => ({ version: "demo", state: "unavailable" as const, available: null, phase: null, target: null, error: null, message: "Demo data: updates are installed on the ship server.", checked_at: null, configured: false })),
+
+  checkForUpdate: () =>
+    respond(() => {
+      throw new SignRefused("Demo data: updates are checked by the ship server.");
+    }),
+
+  installUpdate: () =>
+    respond(() => {
+      throw new SignRefused("Demo data: updates are installed on the ship server.");
+    }),
+
   getCrew: () => respond(() => DEMO_CREW),
 
   getSigningPolicy: () => respond(() => DEMO_POLICY),

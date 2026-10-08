@@ -89,13 +89,27 @@ function VesselCard({ status }: { status: BridgeStatus | undefined }) {
   );
 }
 
-/** The ETA the officer typed into the voyage plan. Never calculated here. */
-function EtaMetric({ voyage, offsetMin }: { voyage: Voyage | null | undefined; offsetMin: number }) {
-  const eta = voyage?.plan?.eta_at;
-  const sub = voyage === undefined ? "Loading the plan" : !voyage?.plan ? "No voyage plan entered" : eta ? (voyage.plan.voyage_no ? `Voyage ${voyage.plan.voyage_no}` : "Voyage plan") : "ETA not entered in the plan";
+/**
+ * The ETA the officer typed into the voyage plan, never calculated here: the next port whose ETA is still ahead,
+ * else the voyage's final ETA.
+ */
+export function nextEta(voyage: Voyage | null | undefined, now: Date): { at: string; port: string | null } | null {
+  const plan = voyage?.plan;
+  if (!plan) return null;
+  const ahead = plan.ports.find((p) => p.eta_at && new Date(p.eta_at).getTime() > now.getTime());
+  if (ahead?.eta_at) return { at: ahead.eta_at, port: ahead.name };
+  return plan.eta_at ? { at: plan.eta_at, port: null } : null;
+}
+
+function EtaMetric({ voyage, offsetMin, now }: { voyage: Voyage | null | undefined; offsetMin: number; now: Date }) {
+  const next = nextEta(voyage, now);
+  const plan = voyage?.plan;
+  const voyageLabel = plan?.voyage_no ? `Voyage ${plan.voyage_no}` : "Voyage plan";
+  const sub =
+    voyage === undefined ? "Loading the plan" : !plan ? "No voyage plan entered" : next ? (next.port ? `${next.port} · ${voyageLabel}` : voyageLabel) : "ETA not entered in the plan";
   return (
     <Metric icon={<FlagIcon size={18} />} label="ETA" sub={sub}>
-      {eta ? <span className="text-base">{formatShipDateTime(eta, offsetMin)}</span> : <Blank />}
+      {next ? <span className="text-base">{formatShipDateTime(next.at, offsetMin)}</span> : <Blank />}
     </Metric>
   );
 }
@@ -166,7 +180,7 @@ function NavCard(props: TopStatusBarProps & { navOff: { label: string; detail: s
         {nav?.heading_deg != null ? formatHeading(nav.heading_deg) : <Blank />}
       </Metric>
 
-      <EtaMetric voyage={props.voyage} offsetMin={vessel?.ship_time_offset_min ?? 0} />
+      <EtaMetric voyage={props.voyage} offsetMin={vessel?.ship_time_offset_min ?? 0} now={now} />
     </Card>
   );
 }

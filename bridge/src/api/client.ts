@@ -7,6 +7,8 @@ import type {
   Book,
   CountersignRequest,
   CrewMember,
+  InstallUpdateRequest,
+  UpdateStatus,
   FormBook,
   FormOptions,
   Voyage,
@@ -144,6 +146,12 @@ export interface BridgeApi {
   clearManualFix(): Promise<ManualFixView>;
   /** The inspector PDF of one book for a period. Any crew member's PIN; no station token. */
   downloadReport(req: ReportRequest): Promise<{ blob: Blob; filename: string }>;
+  /** What the updater found or is doing. */
+  getUpdateStatus(): Promise<UpdateStatus>;
+  /** Ask the updater to look for a newer signed release now. */
+  checkForUpdate(): Promise<UpdateStatus>;
+  /** The master installs the available release with their PIN. The server backs up its database first. */
+  installUpdate(req: InstallUpdateRequest): Promise<UpdateStatus>;
   /** A member corrects their own name; their PIN is checked. */
   renameMember(userId: string, pin: string, name: string): Promise<CrewMember>;
   /** A member changes their own PIN with the current one. */

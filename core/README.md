@@ -556,6 +556,22 @@ Read-only mode (`license_api.py`): `POST`/`PUT`/`PATCH`/`DELETE` answer `403 {"d
 inspector PDF download stay open; PDFs get an "UNLICENSED COPY" watermark (never part of a page seal). Nothing is
 deleted. `GET /v1/license` feeds the bridge banner. Office sync and the office server are not affected.
 
+## Software update
+
+`update_manifest.py`, `updater.py`, `update_api.py`; operator view in `deploy/README.md` ("Software update").
+
+- The vendor signs a release manifest (version, notes, backend and frontend images **pinned by digest**) with
+  `tools/sign_release.py` (RSASSA-PSS/SHA-256, own key pair, public key `pelorus_core/update_public_key.pem`) and
+  publishes it at `PELORUS_UPDATE_URL`. No public key in the build means no update is trusted.
+- The `updater` service (the only holder of the Docker socket, behind `PELORUS_UPDATER_TOKEN`, internal network)
+  verifies the signature itself, refuses a downgrade or a release whose `min_from` is newer than what is installed,
+  pulls, restarts `backend` and `frontend`, waits for `/health`, and restores the previous images if it does not come up.
+  Version and pins live in `deploy/.update.env`.
+- Ship server routes: `GET /v1/system/update`, `POST /v1/system/update/check` (any crew), `POST /v1/system/update/apply`
+  (Master PIN; 409 if nothing newer; a database backup goes to `backups/` first, last five kept). Open to unlicensed copies.
+- Development only: `PELORUS_ENV=development` with `PELORUS_UPDATE_ALLOW_UNSIGNED=true` accepts an unsigned manifest.
+- Not covered: updating the updater and Caddy themselves (rebuild them), and an offline (file) update path.
+
 ## Tank ROB / soundings
 
 `tank_soundings.py`: the ROB of the HFO, MDO, diesel oil, fresh water and ballast tanks. The tanks (name, product,

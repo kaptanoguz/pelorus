@@ -631,6 +631,9 @@ export interface FormOptions {
 export interface VoyagePort {
   name: string;
   purposes: ("load" | "discharge" | "bunker" | "other")[];
+  /** Typed per port (arrival, departure); nothing is computed. Plans written before these existed have none. */
+  eta_at?: string | null;
+  etd_at?: string | null;
 }
 
 export interface VoyageStep {
@@ -638,6 +641,8 @@ export interface VoyageStep {
   purpose: VoyagePort["purposes"][number];
   direction: string | null;
   status: "pending" | "in_progress" | "done";
+  eta_at?: string | null;
+  etd_at?: string | null;
 }
 
 /** GET /v1/voyage: the plan, its steps and the first one not done. */
@@ -664,4 +669,32 @@ export interface VoyagePlanRequest {
   departure_at?: string | null;
   eta_at?: string | null;
   distance_nm?: number | null;
+}
+
+/** core: update_api.UpdateView. What the updater service last found or did. */
+export interface UpdateStatus {
+  /** The version running now. */
+  version: string;
+  state:
+    | "idle"
+    | "up_to_date"
+    | "available"
+    | "applying"
+    | "done"
+    | "failed"
+    | "rolled_back"
+    | "check_failed"
+    | "unavailable";
+  available: { version: string; released_at: string; notes: string; blocked: string | null } | null;
+  phase: string | null;
+  target: string | null;
+  error: string | null;
+  message: string | null;
+  checked_at: string | null;
+  configured: boolean;
+}
+
+export interface InstallUpdateRequest {
+  officer_id: string;
+  pin: string;
 }

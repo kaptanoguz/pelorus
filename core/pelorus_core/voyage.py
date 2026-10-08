@@ -13,7 +13,9 @@ port planned, the next step is the discharge at C.
 Routes:
 
 - ``GET /v1/voyage``: the plan, its steps with their status and the next step
-- ``PUT /v1/voyage``: set the plan (optional manual ``departure_at``, ``eta_at`` with zone, ``distance_nm``; nothing is computed). 403 ``not_authorized`` (the officer does not keep the deck log),
+- ``PUT /v1/voyage``: set the plan (optional manual ``departure_at``, ``eta_at`` with zone, ``distance_nm``, and
+  per port ``eta_at`` / ``etd_at``; nothing is computed).
+  403 ``not_authorized`` (the officer does not keep the deck log),
   404 ``unknown_user``, 422 for a plan without ports
 """
 
@@ -56,6 +58,8 @@ class StepView(BaseModel):
     purpose: Literal["load", "discharge", "bunker", "other"]
     direction: str | None = Field(description="Value of the cargo form's direction field for load and discharge.")
     status: StepStatus
+    eta_at: datetime | None = None
+    etd_at: datetime | None = None
 
 
 class VoyageView(BaseModel):
@@ -105,11 +109,20 @@ class VoyageService:
         for p in ports:
             name = " ".join(p.name.split())
             if name:
-                cleaned.append(VoyagePort(name=name, purposes=tuple(dict.fromkeys(p.purposes))))
+                cleaned.append(
+                    VoyagePort(name=name, purposes=tuple(dict.fromkeys(p.purposes)), eta_at=p.eta_at, etd_at=p.etd_at)
+                )
         if not cleaned:
             raise ValueError("a voyage plan needs at least one port")
         if departure_at and eta_at and eta_at < departure_at:
             raise ValueError("the ETA is before the departure")
+        previous: VoyagePort | None = None
+        for p in cleaned:
+            if p.eta_at and p.etd_at and p.etd_at < p.eta_at:
+                raise ValueError(f"{p.name}: the departure is before the ETA")
+            if previous and previous.etd_at and p.eta_at and p.eta_at < previous.etd_at:
+                raise ValueError(f"{p.name}: the ETA is before the departure from {previous.name}")
+            previous = p
         version = self.logbook.store.stream_version(self.stream_id)
         at = self.logbook.clock()
         self.logbook.store.append(
@@ -160,7 +173,11 @@ class VoyageService:
                 if direction:
                     ops = {op for d, port, op in lines if d == direction and port == _norm(p.name)}
                     status = "done" if COMPLETED in ops else "in_progress" if COMMENCED in ops else "pending"
-                steps.append(StepView(port=p.name, purpose=purpose, direction=direction, status=status))
+                steps.append(
+                    StepView(
+                        port=p.name, purpose=purpose, direction=direction, status=status, eta_at=p.eta_at, etd_at=p.etd_at
+                    )
+                )
         nxt = next((s for s in steps if s.status != "done" and s.direction), None)
         return VoyageView(
             plan=PlanView(
