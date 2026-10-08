@@ -7,7 +7,7 @@ import { DEMO_COUNTERSIGN_REFUSED, DEMO_CREW, DEMO_OFFICER, DEMO_SIGN_REFUSED, r
 import { bridgeApi, makeQueryClient } from "../api/queries";
 import type { LogEntry, LogbookPage, QueuedEntry } from "../api/types";
 import { useWatchStore } from "../state/watchStore";
-import { PendingQueuePanel } from "./panels";
+import { EntryActionModal, PendingQueuePanel } from "./panels";
 import { PinSignatureModal } from "./PinSignatureModal";
 
 afterEach(() => {
@@ -293,5 +293,21 @@ describe("PinSignatureModal in countersign mode", () => {
     typePin("4071");
     fireEvent.click(screen.getByRole("button", { name: "Countersign" }));
     expect((await screen.findByRole("alert")).textContent).toBe(DEMO_COUNTERSIGN_REFUSED);
+  });
+});
+
+
+describe("a waiting line opened from the logbook page", () => {
+  it("shows the card in a dialog, with Approve and Sign, and says so when the line is not waiting", async () => {
+    useWatchStore.setState({ officerId: "demo-2o" });
+    const first = (await bridgeApi.getPendingEntries())[0]!;
+    const onClose = vi.fn();
+    const { unmount } = withClient(<EntryActionModal entryId={first.current.entry_id} onClose={onClose} />);
+    const dialog = await screen.findByRole("dialog", { name: /waiting for approval or signature/i });
+    expect(await within(dialog).findByText(first.current.title)).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Approve" })).toBeTruthy();
+    unmount();
+    withClient(<EntryActionModal entryId="no-such-entry" onClose={onClose} />);
+    expect(await screen.findByText(/not waiting here/i)).toBeTruthy();
   });
 });

@@ -11,6 +11,7 @@ import {
 import { useNow } from "../lib/useNow";
 import { CheckIcon, DocIcon } from "./icons";
 import { Panel } from "./Panel";
+import { EntryActionModal } from "./panels";
 import { BOOK_LABEL, PinSignatureModal } from "./PinSignatureModal";
 import { Tag, buttonPrimary, buttonSecondary } from "./ui";
 
@@ -43,6 +44,8 @@ export function CountersignPanel() {
   const setDaysBack = useViewStore((s) => s.setDaysBack);
   // The page as the master read it when they pressed the button; a refetch does not change what they sign.
   const [opened, setOpened] = useState<LogbookPage | null>(null);
+  // An unsigned line chosen from the warning: it opens in its own dialog.
+  const [openEntry, setOpenEntry] = useState<string | null>(null);
   const date = shipDate(now, offset, -daysBack);
   const query = useLogbookPage(book, date, offset);
 
@@ -111,12 +114,25 @@ export function CountersignPanel() {
             </p>
 
             {page.unsigned.length > 0 && (
-              <p className="rounded-xl bg-caution/10 px-4 py-3 text-sm text-caution">
-                {page.unsigned.length}{" "}
-                {page.unsigned.length === 1 ? "entry is" : "entries are"} not
-                signed yet. The page can be countersigned once the officer in
-                charge has signed them.
-              </p>
+              <div className="flex flex-col gap-2 rounded-xl bg-caution/10 px-4 py-3 text-sm text-caution">
+                <p>
+                  {page.unsigned.length}{" "}
+                  {page.unsigned.length === 1 ? "entry is" : "entries are"} not
+                  signed yet. The page can be countersigned once the officer in
+                  charge has signed them. Tap a line to approve or sign it.
+                </p>
+                <ul className="flex flex-col gap-1">
+                  {page.entries
+                    .filter((e) => page.unsigned.includes(e.entry_id))
+                    .map((e) => (
+                      <li key={e.entry_id}>
+                        <button type="button" onClick={() => setOpenEntry(e.entry_id)} className="min-h-touch w-full rounded-lg border border-caution/40 px-3 text-left font-medium hover:bg-caution/10">
+                          {e.title} · {e.status}
+                        </button>
+                      </li>
+                    ))}
+                </ul>
+              </div>
             )}
 
             {latest && (
@@ -155,6 +171,7 @@ export function CountersignPanel() {
               Countersign day
             </button>
 
+            {openEntry && <EntryActionModal entryId={openEntry} onClose={() => setOpenEntry(null)} />}
             {opened && (
               <PinSignatureModal
                 page={opened}

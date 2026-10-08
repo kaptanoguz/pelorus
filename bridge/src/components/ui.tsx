@@ -64,14 +64,14 @@ export function ProgressRing({ percent, size = 64 }: { percent: number; size?: n
 }
 
 /** Centered dialog over a blurred, dimmed dashboard. */
-export function ModalFrame({ labelledBy, children, wide = false }: { labelledBy: string; children: ReactNode; wide?: boolean }) {
+export function ModalFrame({ labelledBy, children, wide = false, large = false }: { labelledBy: string; children: ReactNode; wide?: boolean; large?: boolean }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/60 p-4 backdrop-blur-md">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className={`flex max-h-full w-full ${wide ? "max-w-lg" : "max-w-md"} flex-col gap-5 overflow-y-auto rounded-2xl border border-line bg-surface p-6 shadow-card`}
+        className={`flex max-h-full w-full ${large ? "max-w-3xl" : wide ? "max-w-lg" : "max-w-md"} flex-col gap-5 overflow-y-auto rounded-2xl border border-line bg-surface p-6 shadow-card`}
       >
         {children}
       </div>
