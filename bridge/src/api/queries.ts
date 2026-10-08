@@ -9,17 +9,15 @@ import type {
   ChecklistRun,
   CountersignRequest,
   FormBook,
+  IssueOrderRequest,
+  SensorFieldRequest,
   ManualEntryRequest,
   QueuedEntry,
   QuickEntryRequest,
   SignRequest,
 } from "./types";
 
-/**
- * With VITE_SHIP_API_URL set, the entry queue, approve, dismiss, sign, the
- * crew list, the quick events, the manual entry form and the page countersignature go to the ship server; the rest stays on the
- * demo layer until the ship server has routes for it.
- */
+/** With VITE_SHIP_API_URL set every call goes to the ship server; without it the bridge shows demo data. */
 export function makeBridgeApi(shipApiUrl: string | undefined): BridgeApi {
   if (!shipApiUrl) return mockBridgeApi;
   return { ...mockBridgeApi, ...httpEntriesApi(shipApiUrl), isDemo: false };
@@ -277,5 +275,48 @@ export function useAcknowledgeOrder() {
       );
       return client.invalidateQueries({ queryKey: ordersKey });
     },
+  });
+}
+
+/** The master signs an order with their PIN. Never queued offline. */
+export function useIssueOrder() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (req: IssueOrderRequest) => bridgeApi.issueOrder(req),
+    retry: false,
+    networkMode: "always",
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ordersKey }), client.invalidateQueries({ queryKey: ["notes"] })]),
+  });
+}
+
+/** A value typed by hand into a draft field the NMEA feed left empty: a new revision of the draft. */
+export function useSetSensorField() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (req: SensorFieldRequest) => bridgeApi.setSensorField(req),
+    retry: false,
+    networkMode: "always",
+    onSuccess: (entry) => {
+      client.setQueryData<QueuedEntry[]>(pendingKey, (list) => list?.map((e) => (e.current.entry_id === entry.current.entry_id ? entry : e)));
+      return Promise.all([client.invalidateQueries({ queryKey: pendingKey }), client.invalidateQueries({ queryKey: validationKey })]);
+    },
+  });
+}
+
+export function useRenameMember() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { userId: string; pin: string; name: string }) => bridgeApi.renameMember(v.userId, v.pin, v.name),
+    retry: false,
+    networkMode: "always",
+    onSuccess: () => client.invalidateQueries({ queryKey: ["crew"] }),
+  });
+}
+
+export function useChangePin() {
+  return useMutation({
+    mutationFn: (v: { userId: string; currentPin: string; newPin: string }) => bridgeApi.changePin(v.userId, v.currentPin, v.newPin),
+    retry: false,
+    networkMode: "always",
   });
 }

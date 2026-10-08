@@ -76,6 +76,8 @@ from .auth.crew import CrewDirectory
 from .auth.service import AuthService
 from .auth.signing import SigningService
 from .bridge.listener import EngineDeckBridge
+from .bridge_status import VesselInfo
+from .bridge_status import create_router as status_router
 from .checklist import ChecklistEngine, ChecklistTemplate
 from .checklist_api import create_router as checklist_router
 from .checklist_api import load_templates, template_problems
@@ -143,6 +145,7 @@ class ShipServices:
     verify_base_url: str | None = None
     rob_config: RobConfig = field(default_factory=RobConfig)
     license: LicenseGuard | None = None  # None: not enforced (library and test use); app_from_env always sets it
+    vessel: VesselInfo = field(default_factory=VesselInfo)
     closers: list[Any] = field(default_factory=list)
 
 
@@ -193,7 +196,19 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
     app.include_router(entries_router(services.logbook, services.directory, validation))
     app.include_router(validation_router(validation))
     app.include_router(countersign_router(CountersignService(services.logbook, services.auth)))
-    app.include_router(orders_router(OrderService(services.logbook, services.auth)))
+    order_service = OrderService(services.logbook, services.auth)
+    app.include_router(orders_router(order_service))
+    app.include_router(
+        status_router(
+            services.logbook.store.read_all,
+            services.logbook.store.head,
+            services.logbook.vessel_imo,
+            services.vessel,
+            services.snapshot_provider,
+            order_service,
+            services.logbook.clock,
+        )
+    )
     app.include_router(
         tank_soundings_router(TankSoundingService(services.logbook, services.rob_config), services.directory)
     )
@@ -258,6 +273,12 @@ def services_from_env(env: dict[str, str] | None = None) -> ShipServices:
     problems = template_problems(dict(services.checklists), services.log_codes)
     if problems:
         raise RuntimeError("checklist templates do not fit the log codes: " + "; ".join(problems))
+    services.vessel = VesselInfo(
+        name=env.get("PELORUS_VESSEL_NAME") or VesselInfo.name,
+        flag=env.get("PELORUS_FLAG") or "",
+        vessel_type=env.get("PELORUS_VESSEL_TYPE") or "",
+        ship_time_offset_min=int(env.get("PELORUS_UTC_OFFSET_MIN") or 0),
+    )
     if env.get("PELORUS_NMEA"):
         services.snapshot_provider = _start_nmea(env["PELORUS_NMEA"], services.closers)
     if env.get("PELORUS_VESSEL_NAME") and env.get("PELORUS_VERIFY_URL"):

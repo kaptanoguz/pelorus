@@ -119,16 +119,20 @@ export function DynamicLogEntryForm({ books = ["deck", "engine"] }: Props) {
 
 interface EntryFormProps {
   book: FormBook;
+  /** Code selected when the form opens (a quick action that needs details). */
+  initialCode?: string;
+  /** Field values typed in when the form opens, by field name. */
+  initialValues?: Record<string, string>;
   codes: LogCode[];
   onCancel: () => void;
   /** The draft is open; `text` says so. */
   onOpened: (text: string) => void;
 }
 
-function EntryForm({ book, codes, onCancel, onOpened }: EntryFormProps) {
-  const [codeId, setCodeId] = useState(codes[0]?.entry_code ?? "");
+export function EntryForm({ book, codes, initialCode, initialValues, onCancel, onOpened }: EntryFormProps) {
+  const [codeId, setCodeId] = useState(codes.some((c) => c.entry_code === initialCode) ? initialCode! : (codes[0]?.entry_code ?? ""));
   const code = codes.find((c) => c.entry_code === codeId) ?? codes[0];
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [values, setValues] = useState<Record<string, string>>(initialValues ?? {});
   const [remarks, setRemarks] = useState("");
   const [time, setTime] = useState("");
   const [notice, setNotice] = useState<Notice | null>(null);

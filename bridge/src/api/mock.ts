@@ -588,6 +588,26 @@ export const mockBridgeApi: BridgeApi = {
       throw new SignRefused(DEMO_ORDER_REFUSED);
     }),
 
+  issueOrder: () =>
+    respond(() => {
+      throw new SignRefused(DEMO_ORDER_REFUSED);
+    }),
+
+  setSensorField: () =>
+    respond(() => {
+      throw new SignRefused("Demo data: nothing is saved without the ship server.");
+    }),
+
+  renameMember: () =>
+    respond(() => {
+      throw new SignRefused("Demo data: accounts are changed on the ship server.");
+    }),
+
+  changePin: () =>
+    respond(() => {
+      throw new SignRefused("Demo data: accounts are changed on the ship server.");
+    }),
+
   getCrew: () => respond(() => DEMO_CREW),
 
   getSigningPolicy: () => respond(() => DEMO_POLICY),

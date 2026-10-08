@@ -61,7 +61,7 @@ describe("OrdersView", () => {
     expect(await screen.findByRole("radio", { name: /B\. Officer/ })).toBeTruthy();
     expect(screen.queryByRole("radio", { name: /A\. Officer/ })).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: /B\. Officer/ }));
-    fireEvent.change(screen.getByLabelText(/PIN/), { target: { value: "1234" } });
+    fireEvent.change(screen.getAllByLabelText(/PIN/).at(-1)!, { target: { value: "1234" } });
     fireEvent.click(screen.getAllByRole("button", { name: "Read / Okudum" }).at(-1)!);
     await waitFor(() => expect(sign).toHaveBeenCalledWith({ order_id: "new", officer_id: "o2", pin: "1234" }));
     expect(await screen.findByText(/4 attempts left/)).toBeTruthy();

@@ -1,0 +1,195 @@
+// The sidebar screens other than Home, Orders and Tanks. Each reads the ship server through the same hooks as
+// the dashboard cards; nothing here is demo data when VITE_SHIP_API_URL is set.
+
+import { NAV_STALE_MS, useBridgeStatus, useCrew, useLicenseStatus, useLogbookPage, useAssignedChecklists, usePendingEntries } from "../api/queries";
+import { formatLogDate, formatShipDateTime, formatZoneDescription, shipDate } from "../lib/format";
+import { useNow } from "../lib/useNow";
+import { useViewStore } from "../state/viewStore";
+import { BOOKS, CountersignPanel } from "./CountersignPanel";
+import { LogbookPageTable } from "./LogbookPageTable";
+import { OperationalNotesPanel, PendingQueuePanel, RecentActivityPanel, TasksPanel } from "./panels";
+import { BOOK_LABEL, RANK_LABEL } from "./PinSignatureModal";
+import { ThemeToggle } from "./ThemeToggle";
+import { TopStatusBar } from "./TopStatusBar";
+import { Card, CardHeader, Tag } from "./ui";
+import { BookIcon, ChartIcon, CompassIcon, GearIcon } from "./icons";
+import type { Book } from "../api/types";
+
+function Title({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="text-accent">{icon}</span>
+      <h1 className="text-sm font-semibold uppercase tracking-[0.06em] text-ink">{children}</h1>
+    </div>
+  );
+}
+
+/** Voyage: where the ship is now (the ship server's navigation snapshot), vessel and recent events. */
+export function VoyageView() {
+  const now = useNow();
+  const q = useBridgeStatus();
+  const v = q.data?.vessel;
+  return (
+    <div className="flex flex-col gap-5">
+      <Title icon={<CompassIcon />}>Voyage</Title>
+      <TopStatusBar now={now} status={q.data} statusAt={q.dataUpdatedAt} serverReachable={q.isSuccess && !q.isError} navStaleMs={NAV_STALE_MS} />
+      {v && (
+        <Card className="p-5">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+            {[
+              ["Vessel", v.name],
+              ["IMO", v.imo],
+              ["Flag", v.flag || "–"],
+              ["Type", v.vessel_type || "–"],
+              ["Ship's time", `${formatShipDateTime(now.getTime(), v.ship_time_offset_min)} (${formatZoneDescription(v.ship_time_offset_min)})`],
+              ["Office sync", q.data!.sync.state + (q.data!.sync.detail ? `: ${q.data!.sync.detail}` : "")],
+            ].map(([k, val]) => (
+              <div key={k} className="flex flex-col">
+                <dt className="text-xs uppercase tracking-[0.06em] text-muted">{k}</dt>
+                <dd className="text-ink">{val}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      )}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <RecentActivityPanel />
+        <OperationalNotesPanel />
+      </div>
+    </div>
+  );
+}
+
+/** Logbook: one book's day with its countersignature. */
+export function LogbookView() {
+  return (
+    <div className="flex flex-col gap-5">
+      <Title icon={<BookIcon />}>Logbook</Title>
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <LogbookPageTable withControls />
+        <CountersignPanel />
+      </div>
+    </div>
+  );
+}
+
+/** Tasks: the checklists of this watch and the drafts waiting for approval or signature. */
+export function TasksView() {
+  return (
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+      <TasksPanel />
+      <PendingQueuePanel />
+    </div>
+  );
+}
+
+function BookRow({ book, date, offset }: { book: Book; date: string; offset: number }) {
+  const q = useLogbookPage(book, date, offset);
+  const setBook = useViewStore((s) => s.setBook);
+  const setView = useViewStore((s) => s.setView);
+  const p = q.data;
+  return (
+    <tr className="border-t border-line">
+      <td className="py-2 pr-4 text-ink">{BOOK_LABEL[book]}</td>
+      <td className="py-2 pr-4 font-mono">{p ? p.entries.length : "–"}</td>
+      <td className="py-2 pr-4 font-mono">{p ? p.unsigned.length : "–"}</td>
+      <td className="py-2 pr-4">
+        {p ? p.entries.length === 0 ? <Tag>Empty</Tag> : p.countersigned ? <Tag tone="ok">Countersigned</Tag> : p.stale ? <Tag tone="caution">Out of date</Tag> : <Tag tone="accent">Open</Tag> : q.isError ? <Tag tone="alarm">No data</Tag> : null}
+      </td>
+      <td className="py-2">
+        <button
+          type="button"
+          className="text-sm font-medium text-accent"
+          onClick={() => {
+            setBook(book);
+            setView("logbook");
+          }}
+        >
+          Open
+        </button>
+      </td>
+    </tr>
+  );
+}
+
+/** Reports: the state of every book for today's ship date. PDF export runs on the ship server with the station token. */
+export function ReportsView() {
+  const now = useNow();
+  const offset = useBridgeStatus().data?.vessel.ship_time_offset_min ?? 0;
+  const date = shipDate(now, offset);
+  return (
+    <div className="flex flex-col gap-5">
+      <Title icon={<ChartIcon />}>Reports</Title>
+      <Card>
+        <CardHeader icon={<ChartIcon />} title={`Books on ${formatLogDate(date)}`} />
+        <div className="overflow-x-auto px-5 pb-4">
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs uppercase tracking-[0.06em] text-muted">
+              <tr>
+                <th className="py-2 pr-4 font-medium">Book</th>
+                <th className="py-2 pr-4 font-medium">Entries</th>
+                <th className="py-2 pr-4 font-medium">Unsigned</th>
+                <th className="py-2 pr-4 font-medium">Page</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {BOOKS.map((b) => (
+                <BookRow key={b} book={b} date={date} offset={offset} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="px-5 pb-4 text-xs text-muted">Inspector PDFs are made by the ship server (reports routes, station token); they are not downloaded from this screen yet.</p>
+      </Card>
+    </div>
+  );
+}
+
+/** Settings: what this station is connected to. Accounts are changed under the account button in the header. */
+export function SettingsView() {
+  const status = useBridgeStatus();
+  const licence = useLicenseStatus();
+  const crew = useCrew();
+  const checklists = useAssignedChecklists();
+  const pending = usePendingEntries();
+  const rows: [string, string][] = [
+    ["Ship server", import.meta.env.VITE_SHIP_API_URL || "not set: demo data"],
+    ["Vessel", status.data ? `${status.data.vessel.name} (IMO ${status.data.vessel.imo})` : "–"],
+    ["Licence", licence.data ? `${licence.data.state}: ${licence.data.message}` : "–"],
+    ["Checklists assigned", checklists.data ? String(checklists.data.length) : "–"],
+    ["Drafts waiting", pending.data ? String(pending.data.length) : "–"],
+    ["Version", __APP_VERSION__],
+  ];
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+      <Title icon={<GearIcon />}>Settings</Title>
+      <Card className="flex flex-col gap-3 p-5">
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-ink">Day / night mode</span>
+          <ThemeToggle />
+        </div>
+        <dl className="grid grid-cols-[10rem_minmax(0,1fr)] gap-y-2 text-sm">
+          {rows.map(([k, v]) => (
+            <div key={k} className="contents">
+              <dt className="text-muted">{k}</dt>
+              <dd className="break-words text-ink">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+      <Card>
+        <CardHeader icon={<GearIcon />} title="Crew on board" count={crew.data?.filter((m) => m.active).length} />
+        <ul className="divide-y divide-line px-5 pb-3 text-sm">
+          {(crew.data ?? []).map((m) => (
+            <li key={m.user_id} className="flex flex-wrap items-center gap-3 py-2">
+              <span className="font-medium text-ink">{m.name}</span>
+              <span className="text-muted">{RANK_LABEL[m.rank]}</span>
+              {!m.active && <Tag tone="caution">Signed off</Tag>}
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </div>
+  );
+}

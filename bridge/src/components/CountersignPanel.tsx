@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useViewStore } from "../state/viewStore";
 import { useBridgeStatus, useLogbookPage } from "../api/queries";
 import type { Book, LogbookPage } from "../api/types";
 import {
@@ -13,7 +14,7 @@ import { Panel } from "./Panel";
 import { BOOK_LABEL, PinSignatureModal } from "./PinSignatureModal";
 import { Tag, buttonPrimary, buttonSecondary } from "./ui";
 
-const BOOKS: Book[] = [
+export const BOOKS: Book[] = [
   "deck",
   "engine",
   "orb_part_i",
@@ -34,8 +35,11 @@ const BOOKS: Book[] = [
 export function CountersignPanel() {
   const now = useNow();
   const offset = useBridgeStatus().data?.vessel.ship_time_offset_min ?? 0;
-  const [book, setBook] = useState<Book>("deck");
-  const [daysBack, setDaysBack] = useState(0);
+  // The book and day are shared with the logbook table on the dashboard: choosing one here shows it there.
+  const book = useViewStore((s) => s.book);
+  const setBook = useViewStore((s) => s.setBook);
+  const daysBack = useViewStore((s) => s.daysBack);
+  const setDaysBack = useViewStore((s) => s.setDaysBack);
   // The page as the master read it when they pressed the button; a refetch does not change what they sign.
   const [opened, setOpened] = useState<LogbookPage | null>(null);
   const date = shipDate(now, offset, -daysBack);
@@ -73,7 +77,7 @@ export function CountersignPanel() {
                 <button
                   type="button"
                   aria-label="Previous day"
-                  onClick={() => setDaysBack((d) => d + 1)}
+                  onClick={() => setDaysBack(daysBack + 1)}
                   className={`${buttonSecondary} min-w-touch px-3`}
                 >
                   ‹
@@ -88,7 +92,7 @@ export function CountersignPanel() {
                   type="button"
                   aria-label="Next day"
                   disabled={daysBack === 0}
-                  onClick={() => setDaysBack((d) => Math.max(0, d - 1))}
+                  onClick={() => setDaysBack(daysBack - 1)}
                   className={`${buttonSecondary} min-w-touch px-3`}
                 >
                   ›

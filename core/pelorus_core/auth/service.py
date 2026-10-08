@@ -122,6 +122,14 @@ class AuthService:
         self.directory.put(cred.model_copy(update={"member": member}))
         return member
 
+    def rename(self, user_id: str, pin: str, name: str) -> CrewMember:
+        """A member corrects the name that is printed next to their signature. Their own PIN is needed."""
+        self.verify(user_id, pin)
+        cred = self._existing(user_id)
+        member = CrewMember.model_validate({**cred.member.model_dump(), "name": name})
+        self.directory.put(cred.model_copy(update={"member": member}))
+        return member
+
     def change_pin(
         self,
         user_id: str,

@@ -12,12 +12,13 @@ import {
   useOperationalNotes,
   usePendingEntries,
   useRecentActivity,
+  useSetSensorField,
 } from "../api/queries";
 import { useWatchStore } from "../state/watchStore";
 import { useWatchOfficer } from "../state/useWatchOfficer";
 import { ValidationRejected } from "../api/client";
 import type { AssignedChecklist, FieldValue, Officer, QueuedEntry, SourceKind } from "../api/types";
-import { formatClock } from "../lib/format";
+import { formatClock, parseCoordinate } from "../lib/format";
 import { ChecklistDialog } from "./ChecklistDialog";
 import { DismissDialog } from "./DismissDialog";
 import { CheckIcon, ClockIcon, DocIcon, InboxIcon, ListIcon } from "./icons";
@@ -114,14 +115,108 @@ function Row({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
-function FieldRow({ name, field }: { name: string; field: FieldValue }) {
+const SENSOR_FIELDS: Record<string, { axis: "lat" | "lon" | null; max: number; hint: string }> = {
+  latitude: { axis: "lat", max: 90, hint: "40.9712 or 40 58.27 N" },
+  longitude: { axis: "lon", max: 180, hint: "29.0123 or 29 00.74 E" },
+  sog: { axis: null, max: 100, hint: "knots" },
+  cog: { axis: null, max: 360, hint: "degrees" },
+  heading: { axis: null, max: 360, hint: "degrees" },
+};
+const NMEA_SOURCES: SourceKind[] = ["nmea0183", "nmea2000", "signalk"];
+
+/** Typed text for a navigation field -> the number to send, or an error to show. */
+export function parseSensorInput(name: string, text: string): { value: number } | { error: string } {
+  const spec = SENSOR_FIELDS[name];
+  if (!spec) return { error: "Not a navigation field" };
+  if (spec.axis) {
+    const v = parseCoordinate(text, spec.axis);
+    return v === null ? { error: `Enter ${spec.hint}` } : { value: v };
+  }
+  const v = Number(text.trim().replace(",", "."));
+  return text.trim() !== "" && Number.isFinite(v) && v >= 0 && v <= spec.max ? { value: v } : { error: `Enter a number from 0 to ${spec.max}` };
+}
+
+/** `--` of a sensor value on a pending draft: the officer reads the instrument and types the value in. */
+function ManualSensorInput({ entry, name, unit, officer }: { entry: QueuedEntry; name: string; unit?: string | null; officer: Officer | null }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const save = useSetSensorField();
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        title="No value from the NMEA feed. Click to enter it by hand."
+        className="rounded-lg border border-dashed border-accent px-3 py-1 font-mono text-accent hover:bg-accent/10"
+      >
+        --
+      </button>
+    );
+  }
+  const submit = async () => {
+    const parsed = parseSensorInput(name, text);
+    if ("error" in parsed) return setError(parsed.error);
+    if (!officer) return setError("Choose the officer on watch first");
+    setError(null);
+    try {
+      await save.mutateAsync({
+        entry_id: entry.current.entry_id,
+        field: name,
+        revision: entry.revision,
+        officer_id: officer.officer_id,
+        value: parsed.value,
+      });
+      setOpen(false);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+  return (
+    <form
+      className="flex flex-wrap items-center gap-2"
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        void submit();
+      }}
+    >
+      <input
+        autoFocus
+        aria-label={`${label(name)} by hand`}
+        value={text}
+        onChange={(ev) => setText(ev.target.value)}
+        placeholder={SENSOR_FIELDS[name]?.hint}
+        className="min-h-touch w-44 rounded-xl border border-line bg-canvas px-3 font-mono text-ink"
+      />
+      {unit && <span className="text-muted">{unit}</span>}
+      <button type="submit" disabled={save.isPending} className={`${buttonPrimary} px-4`}>
+        Save
+      </button>
+      <button type="button" onClick={() => setOpen(false)} className={`${buttonSecondary} px-4`}>
+        Cancel
+      </button>
+      {error && (
+        <span role="alert" className="w-full text-sm text-alarm">
+          {error}
+        </span>
+      )}
+    </form>
+  );
+}
+
+function FieldRow({ name, field, entry, officer }: { name: string; field: FieldValue; entry: QueuedEntry; officer: Officer | null }) {
+  const manual = entry.status === "pending" && field.value == null && NMEA_SOURCES.includes(field.source) && name in SENSOR_FIELDS;
   return (
     <Row name={label(name)}>
       <span className="flex flex-wrap items-center gap-3">
-        <span className="font-mono">
-          {String(field.value ?? "—")}
-          {field.unit ? ` ${field.unit}` : ""}
-        </span>
+        {manual ? (
+          <ManualSensorInput entry={entry} name={name} unit={field.unit} officer={officer} />
+        ) : (
+          <span className="font-mono">
+            {String(field.value ?? "—")}
+            {field.unit ? ` ${field.unit}` : ""}
+          </span>
+        )}
         <span title={field.source_ref ?? undefined}>
           <Tag>{SOURCE_LABEL[field.source]}</Tag>
         </span>
@@ -200,7 +295,7 @@ function PendingCard({
 
       <dl>
         {Object.entries(e.fields).map(([k, f]) => (
-          <FieldRow key={k} name={k} field={f} />
+          <FieldRow key={k} name={k} field={f} entry={entry} officer={officer} />
         ))}
         {ref && (
           <Row name="Checklist ref">

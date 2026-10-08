@@ -5,6 +5,7 @@ import { formatAge, formatClock, formatLogDate, formatZoneDescription, shipDate 
 import { useNow } from "../lib/useNow";
 import { useWatchStore } from "../state/watchStore";
 import { CheckIcon, DocIcon } from "./icons";
+import { IssueOrderForm } from "./IssueOrderForm";
 import { OrderReadModal } from "./OrderReadModal";
 import { RANK_LABEL } from "./PinSignatureModal";
 import { Card, CardHeader, Tag, buttonPrimary } from "./ui";
@@ -114,6 +115,7 @@ export function OrdersView() {
 
       {q.data !== undefined && (
         <>
+          <IssueOrderForm current={current} tonight={shipDate(now, offset)} />
           <section aria-label="Night orders" className="flex flex-col gap-3">
             <h2 className="text-xs font-medium uppercase tracking-[0.06em] text-muted">Tonight</h2>
             {nights.length === 0 ? (

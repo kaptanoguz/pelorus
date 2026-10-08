@@ -7,7 +7,7 @@ import { XIcon } from "./icons";
 import { PIN_MAX, PIN_MIN, RANK_LABEL } from "./PinSignatureModal";
 import { ModalFrame, buttonPrimary, buttonSecondary } from "./ui";
 
-function message(e: unknown, now: Date): string {
+export function signMessage(e: unknown, now: Date): string {
   if (e instanceof PinRejected) {
     if (e.attemptsLeft == null) return "PIN not accepted.";
     return `PIN not accepted. ${e.attemptsLeft} ${e.attemptsLeft === 1 ? "attempt" : "attempts"} left before signing is locked.`;
@@ -71,7 +71,7 @@ export function OrderReadModal({
       await ack.mutateAsync({ order_id: status.order.order_id, officer_id: reader.user_id, pin });
       onClose();
     } catch (err) {
-      setError(message(err, new Date()));
+      setError(signMessage(err, new Date()));
       setPin("");
       input.current?.focus();
     }
