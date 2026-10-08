@@ -54,7 +54,7 @@ export function ReportDownload({ defaultBook = "deck" }: { defaultBook?: Book })
 
   return (
     <Card>
-      <CardHeader icon={<ChartIcon />} title="Inspector PDF" />
+      <CardHeader icon={<ChartIcon />} title="Inspector export (PDF)" />
       <form
         aria-label="Download report"
         className="flex flex-col gap-3 px-5 pb-5"
@@ -63,7 +63,7 @@ export function ReportDownload({ defaultBook = "deck" }: { defaultBook?: Book })
           void submit();
         }}
       >
-        <p className="text-sm text-muted">Sealed, chained pages for the chosen days (ship's date). Choose your name and enter your PIN to download.</p>
+        <p className="text-sm text-muted">Sealed, chained pages for the chosen days (ship's date). Only signed entries are included in the official report. Choose your name and enter your PIN to download.</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <label className="flex flex-col gap-1 text-xs font-medium text-muted">
             Book
@@ -89,8 +89,8 @@ export function ReportDownload({ defaultBook = "deck" }: { defaultBook?: Book })
           <PinField state={who} />
         </div>
         <div>
-          <button type="submit" disabled={!valid || busy} className={`${buttonPrimary} px-5 disabled:opacity-50`}>
-            {busy ? "Making the PDF…" : "Download"}
+          <button type="submit" disabled={!valid || busy} className={`${buttonPrimary} w-full px-5 sm:w-auto`}>
+            {busy ? "Making the PDF…" : "Generate PDF"}
           </button>
         </div>
         {msg && (

@@ -107,6 +107,21 @@ export function CountersignPanel() {
               </div>
             </div>
 
+            <ol aria-label="Signing workflow" className="grid grid-cols-2 gap-2 text-sm">
+              <li className="flex flex-col gap-1 rounded-xl border border-line p-3">
+                <span className="text-xs font-medium uppercase tracking-[0.06em] text-muted">1 · Officer in charge signs</span>
+                <span className={`font-mono text-lg ${page.unsigned.length ? "text-caution" : "text-ok"}`}>
+                  {signedCount}/{page.entries.length}
+                </span>
+              </li>
+              <li className="flex flex-col gap-1 rounded-xl border border-line p-3">
+                <span className="text-xs font-medium uppercase tracking-[0.06em] text-muted">2 · Master countersigns</span>
+                <span className={`font-mono text-lg ${page.countersigned ? "text-ok" : page.stale ? "text-caution" : "text-muted"}`}>
+                  {page.countersigned ? "Done" : page.stale ? "Re-sign needed" : "Waiting"}
+                </span>
+              </li>
+            </ol>
+
             <p className="text-sm text-ink">
               {page.entries.length === 0
                 ? "No entries on this page."

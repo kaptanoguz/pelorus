@@ -18,21 +18,9 @@ import { BOOK_LABEL } from "./PinSignatureModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { UpdateCard } from "./UpdateCard";
 import { TopStatusBar } from "./TopStatusBar";
-import { Card, CardHeader, DataRow, Tag } from "./ui";
+import { Card, CardHeader, DataRow, PageTitle, Tag } from "./ui";
 import { BookIcon, ChartIcon, CompassIcon, EditIcon, GearIcon, ShipIcon } from "./icons";
 import type { Book } from "../api/types";
-
-function Title({ icon, children, sub }: { icon: React.ReactNode; children: React.ReactNode; sub?: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-3">
-        <span className="text-accent">{icon}</span>
-        <h1 className="text-2xl font-semibold text-ink">{children}</h1>
-      </div>
-      {sub && <p className="max-w-3xl text-sm text-muted">{sub}</p>}
-    </div>
-  );
-}
 
 /** Voyage: where the ship is now (the ship server's navigation snapshot), vessel and recent events. */
 export function VoyageView() {
@@ -42,7 +30,7 @@ export function VoyageView() {
   const v = q.data?.vessel;
   return (
     <div className="flex flex-col gap-5">
-      <Title icon={<CompassIcon />} sub="Navigation now, the vessel and the voyage plan. Values come from the NMEA feed; nothing old is shown as current.">Voyage</Title>
+      <PageTitle icon={<CompassIcon />} sub="Navigation now, the vessel and the voyage plan. Values come from the NMEA feed; nothing old is shown as current.">Voyage</PageTitle>
       <TopStatusBar now={now} status={q.data} statusAt={q.dataUpdatedAt} serverReachable={q.isSuccess && !q.isError} navStaleMs={NAV_STALE_MS} voyage={voyage.data} />
       {v && (
         <Card>
@@ -82,7 +70,7 @@ export function VoyageView() {
 export function LogbookView() {
   return (
     <div className="flex flex-col gap-5">
-      <Title icon={<BookIcon />} sub="Every entry is signed first by the officer in charge, then countersigned by the Master (Chief Engineer for the engine log) on the page.">Logbook</Title>
+      <PageTitle icon={<BookIcon />} sub="Every entry is signed first by the officer in charge, then countersigned by the Master (Chief Engineer for the engine log) on the page.">Logbook</PageTitle>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <LogbookPageTable withControls />
         <CountersignPanel />
@@ -96,9 +84,9 @@ export function LogbookView() {
 export function ManualView() {
   return (
     <div className="flex flex-col gap-5">
-      <Title icon={<EditIcon />} sub="Open a draft by hand. NMEA values fill empty fields and are marked NMEA; anything you type is marked MANUAL. Nothing is in the log until an officer approves and signs it.">
+      <PageTitle icon={<EditIcon />} sub="Open a draft by hand. NMEA values fill empty fields and are marked NMEA; anything you type is marked MANUAL. Nothing is in the log until an officer approves and signs it.">
         Manual entry
-      </Title>
+      </PageTitle>
       <DynamicLogEntryForm />
     </div>
   );
@@ -150,7 +138,7 @@ export function ReportsView() {
   const date = shipDate(now, offset);
   return (
     <div className="flex flex-col gap-5">
-      <Title icon={<ChartIcon />} sub="Only signed entries go into the official report.">Reports</Title>
+      <PageTitle icon={<ChartIcon />} sub="Only signed entries go into the official report.">Reports</PageTitle>
       <Card>
         <CardHeader icon={<ChartIcon />} title={`Books on ${formatLogDate(date)}`} />
         <div className="overflow-x-auto px-5 pb-4">
@@ -191,7 +179,7 @@ export function SettingsView() {
   ];
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
-      <Title icon={<GearIcon />}>Settings</Title>
+      <PageTitle icon={<GearIcon />}>Settings</PageTitle>
       <VesselProfileCard />
       <Card className="flex flex-col gap-3 p-5">
         <div className="flex items-center justify-between">

@@ -91,10 +91,10 @@ export function LogbookPageTable({ withControls = false }: { withControls?: bool
                               setOpenId(e.entry_id);
                             }}
                           >
-                            <Tag tone="accent">{e.status} · open</Tag>
+                            <Tag tone="accent">{e.status === "pending" ? "Pending approval" : "Awaiting signature"} · open</Tag>
                           </button>
                         ) : (
-                          <Tag tone={e.status === "signed" ? "ok" : e.status === "amended" ? "caution" : "accent"}>{e.status}</Tag>
+                          <Tag tone={e.status === "signed" ? "ok" : e.status === "amended" ? "caution" : e.status === "dismissed" ? "info" : "accent"}>{e.status === "signed" ? "Signed" : e.status === "amended" ? "Amended" : e.status === "dismissed" ? "Dismissed" : e.status}</Tag>
                         )}
                       </td>
                       <td className="py-2 font-mono text-xs text-muted">{e.revision}</td>
