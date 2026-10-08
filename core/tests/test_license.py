@@ -297,9 +297,6 @@ def test_valid_licence_lets_signing_through_and_expiry_closes_it_without_losing_
 def test_pdf_download_stays_open_and_is_watermarked_when_read_only(services, tmp_path, key):  # noqa: F811
     pytest.importorskip("reportlab")
     pypdf = pytest.importorskip("pypdf")
-    from pelorus_core.reports import VesselParticulars
-
-    services.particulars = VesselParticulars(name="MV Test", imo=services.logbook.vessel_imo)
     services.verify_base_url = "https://office.example.com/pelorus"
     url = "/v1/reports/deck.pdf?from=2026-10-07&to=2026-10-07"
     auth = {"Authorization": f"Bearer {TOKEN}"}

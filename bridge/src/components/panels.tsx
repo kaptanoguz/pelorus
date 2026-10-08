@@ -121,6 +121,12 @@ const SENSOR_FIELDS: Record<string, { axis: "lat" | "lon" | null; max: number; h
   sog: { axis: null, max: 100, hint: "knots" },
   cog: { axis: null, max: 360, hint: "degrees" },
   heading: { axis: null, max: 360, hint: "degrees" },
+  // The names the manual entry forms use.
+  speed_kn: { axis: null, max: 100, hint: "knots" },
+  course_deg: { axis: null, max: 360, hint: "degrees" },
+  heading_deg: { axis: null, max: 360, hint: "degrees" },
+  depth_m: { axis: null, max: 12000, hint: "metres" },
+  wind_dir_true_deg: { axis: null, max: 360, hint: "degrees" },
 };
 const NMEA_SOURCES: SourceKind[] = ["nmea0183", "nmea2000", "signalk"];
 

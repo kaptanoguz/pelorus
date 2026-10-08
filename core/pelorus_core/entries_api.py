@@ -64,6 +64,12 @@ SENSOR_RANGES: dict[str, tuple[float, float]] = {
     "sog": (0, 100),
     "cog": (0, 360),
     "heading": (0, 360),
+    # The names the manual entry forms use (log code tables bind them to the NMEA keys sog_kn, cog_deg, ...).
+    "speed_kn": (0, 100),
+    "course_deg": (0, 360),
+    "heading_deg": (0, 360),
+    "depth_m": (0, 12000),
+    "wind_dir_true_deg": (0, 360),
 }
 _SENSOR_SOURCES = {SourceKind.NMEA0183, SourceKind.NMEA2000, SourceKind.SIGNALK}
 

@@ -50,7 +50,7 @@ function navUnavailable(p: TopStatusBarProps): { label: string; detail: string }
 /** "nmea0183://bridge-gps-1" -> "NMEA 0183"; the full feed is in the tooltip. */
 function feedLabel(feed: string | null | undefined): string {
   const scheme = feed?.split("://")[0] ?? "";
-  return { nmea0183: "NMEA 0183", nmea2000: "NMEA 2000", signalk: "Signal K" }[scheme] ?? "GNSS";
+  return { nmea0183: "NMEA 0183", nmea2000: "NMEA 2000", signalk: "Signal K", manual: "Manual" }[scheme] ?? "GNSS";
 }
 
 function Metric({ icon, label, children, sub, title }: { icon: ReactNode; label: string; children: ReactNode; sub?: ReactNode; title?: string }) {

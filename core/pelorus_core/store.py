@@ -36,6 +36,9 @@ BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;
 """
 
 
+_READ_BATCH = 1000
+
+
 class ConcurrencyError(Exception):
     """The stream moved on since the writer read it."""
 
@@ -51,7 +54,9 @@ class SqliteEventStore:
         self._db.execute("PRAGMA busy_timeout=5000")  # bridge and engine room may write at the same moment
         self._db.execute("PRAGMA synchronous=FULL")
         self._db.executescript(_SCHEMA)
-        self._lock = threading.Lock()
+        # One connection serves every request thread. Reads share the writer's lock: an unlocked read on the
+        # same connection sees a half-written transaction, or fails, while another thread appends.
+        self._lock = threading.RLock()
 
     def close(self) -> None:
         self._db.close()
@@ -112,35 +117,49 @@ class SqliteEventStore:
 
     def head(self) -> tuple[int, str]:
         """Sequence and hash of the last event; (0, genesis hash) when empty."""
-        row = self._db.execute("SELECT sequence, hash FROM events ORDER BY sequence DESC LIMIT 1").fetchone()
+        with self._lock:
+            row = self._db.execute("SELECT sequence, hash FROM events ORDER BY sequence DESC LIMIT 1").fetchone()
         return (row[0], row[1]) if row else (0, GENESIS_HASH)
 
     def stream_version(self, stream_id: UUID) -> int:
-        row = self._db.execute(
-            "SELECT COALESCE(MAX(stream_version), 0) FROM events WHERE stream_id = ?", (str(stream_id),)
-        ).fetchone()
+        with self._lock:
+            row = self._db.execute(
+                "SELECT COALESCE(MAX(stream_version), 0) FROM events WHERE stream_id = ?", (str(stream_id),)
+            ).fetchone()
         return row[0]
 
     def read_stream(self, stream_id: UUID) -> list[EventEnvelope]:
-        rows = self._db.execute(
-            "SELECT body FROM events WHERE stream_id = ? ORDER BY stream_version", (str(stream_id),)
-        ).fetchall()
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT body FROM events WHERE stream_id = ? ORDER BY stream_version", (str(stream_id),)
+            ).fetchall()
         return [EventEnvelope.model_validate_json(r[0]) for r in rows]
 
     def read_all(self, after_sequence: int = 0) -> Iterator[EventEnvelope]:
-        cur = self._db.execute("SELECT body FROM events WHERE sequence > ? ORDER BY sequence", (after_sequence,))
-        for (body,) in cur:
-            yield EventEnvelope.model_validate_json(body)
+        # Read in batches, each under the lock, so a long export never holds up the writer or sees half a write.
+        last = after_sequence
+        while True:
+            with self._lock:
+                rows = self._db.execute(
+                    "SELECT sequence, body FROM events WHERE sequence > ? ORDER BY sequence LIMIT ?", (last, _READ_BATCH)
+                ).fetchall()
+            for _, body in rows:
+                yield EventEnvelope.model_validate_json(body)
+            if len(rows) < _READ_BATCH:
+                return
+            last = rows[-1][0]
 
     def stream_ids(self, first_event_type: str) -> list[UUID]:
-        rows = self._db.execute(
-            "SELECT stream_id FROM events WHERE stream_version = 1 AND event_type = ? ORDER BY sequence",
-            (first_event_type,),
-        ).fetchall()
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT stream_id FROM events WHERE stream_version = 1 AND event_type = ? ORDER BY sequence",
+                (first_event_type,),
+            ).fetchall()
         return [UUID(r[0]) for r in rows]
 
     def _by_event_id(self, event_id: UUID) -> EventEnvelope | None:
-        row = self._db.execute("SELECT body FROM events WHERE event_id = ?", (str(event_id),)).fetchone()
+        with self._lock:
+            row = self._db.execute("SELECT body FROM events WHERE event_id = ?", (str(event_id),)).fetchone()
         return EventEnvelope.model_validate_json(row[0]) if row else None
 
 

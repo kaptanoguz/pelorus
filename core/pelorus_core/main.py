@@ -97,6 +97,9 @@ from .orders import OrderService
 from .orders import create_router as orders_router
 from .quick_events import DEFAULT_QUICK_EVENTS, QuickEvent, load_quick_events
 from .quick_events import create_router as quick_events_router
+from .reports.api import create_router as reports_router
+from .ship_profile import ShipProfileStore
+from .ship_profile import create_router as ship_profile_router
 from .store import SqliteEventStore
 from .tank_soundings import RobConfig, TankSoundingService, load_rob_config
 from .tank_soundings import create_router as tank_soundings_router
@@ -127,6 +130,11 @@ class ShipSettings:
             raise ValueError("the station token must be at least 16 characters")
 
 
+# The QR code on an inspector PDF needs an address. Without PELORUS_VERIFY_URL it points nowhere on purpose:
+# the page still prints and its hash still checks, only the online lookup says "unverifiable".
+DEFAULT_VERIFY_URL = "https://office.invalid/pelorus"
+
+
 def no_nmea_feed() -> NmeaSnapshot:
     return NmeaSnapshot.unavailable(
         "no NMEA feed configured on the ship server (PELORUS_NMEA)", captured_at=datetime.now(UTC)
@@ -144,8 +152,9 @@ class ShipServices:
     log_codes: CodeTable = LOG_CODES
     checklists: Mapping[str, ChecklistTemplate] = field(default_factory=load_templates)
     snapshot_provider: Callable[[], NmeaSnapshot] = no_nmea_feed
-    particulars: Any = None  # reports.VesselParticulars; with verify_base_url, mounts /v1/reports
-    verify_base_url: str | None = None
+    profile: Any = None  # ship_profile.ShipProfileStore; None: an in-memory one, nothing saved
+    particulars_extra: dict[str, str] = field(default_factory=dict)  # call sign etc. from the environment
+    verify_base_url: str = DEFAULT_VERIFY_URL  # where the PDF's QR code points; unreachable until the office is set up
     rob_config: RobConfig = field(default_factory=RobConfig)
     license: LicenseGuard | None = None  # None: not enforced (library and test use); app_from_env always sets it
     vessel: VesselInfo = field(default_factory=VesselInfo)
@@ -159,6 +168,14 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
     from .bridge.api import create_router as engine_deck_router
 
     settings = settings or ShipSettings()
+
+    profile = services.profile
+    if profile is None:
+        profile = ShipProfileStore(
+            ":memory:", services.logbook.vessel_imo, services.vessel, services.particulars_extra
+        )
+        services.closers.append(profile)
+    snapshot_provider = profile.snapshot_provider(services.snapshot_provider)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -177,7 +194,7 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
         CORSMiddleware,
         allow_origins=list(settings.cors_origins),
         allow_credentials=False,
-        allow_methods=["GET", "POST", "PATCH"],
+        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
         allow_headers=["Content-Type", "Authorization"],
     )
 
@@ -206,8 +223,8 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
             services.logbook.store.read_all,
             services.logbook.store.head,
             services.logbook.vessel_imo,
-            services.vessel,
-            services.snapshot_provider,
+            profile.vessel_info,
+            snapshot_provider,
             order_service,
             services.logbook.clock,
         )
@@ -216,7 +233,7 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
         tank_soundings_router(TankSoundingService(services.logbook, services.rob_config), services.directory)
     )
     app.include_router(
-        quick_events_router(services.logbook, services.directory, services.quick_events, services.snapshot_provider)
+        quick_events_router(services.logbook, services.directory, services.quick_events, snapshot_provider)
     )
     voyage_service = VoyageService(services.logbook)
     app.include_router(voyage_router(voyage_service, services.directory))
@@ -231,33 +248,32 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
         manual_entry_router(
             services.logbook,
             services.directory,
-            services.snapshot_provider,
+            snapshot_provider,
             services.log_codes,
             services.logbook.code_table,
             form_options_service,
+            validation.check,
         )
     )
     app.include_router(
         checklist_router(
-            ChecklistEngine(services.logbook, services.checklists, services.snapshot_provider), services.directory
+            ChecklistEngine(services.logbook, services.checklists, snapshot_provider), services.directory
         )
     )
     if services.bridge is not None:
         app.include_router(engine_deck_router(services.bridge), dependencies=[Depends(require_station)])
-    if services.particulars is not None and services.verify_base_url:
-        from .reports.api import create_router as reports_router
-
-        # Report PDFs show record content: station token, never public.
-        app.include_router(
-            reports_router(
-                services.logbook.store.read_all,
-                services.particulars,
-                services.verify_base_url,
-                lambda: services.bridge.config.tanks if services.bridge else None,
-                services.license.watermark if services.license else None,
-            ),
-            dependencies=[Depends(require_station)],
-        )
+    # Report PDFs show record content. The bridge asks with a crew member's PIN (POST); scripts and the office
+    # use the station token (GET).
+    reports_args = (
+        services.logbook.store.read_all,
+        profile.particulars,
+        services.verify_base_url,
+        lambda: services.bridge.config.tanks if services.bridge else None,
+        services.license.watermark if services.license else None,
+    )
+    app.include_router(reports_router(*reports_args, auth=services.auth))
+    app.include_router(reports_router(*reports_args), dependencies=[Depends(require_station)])
+    app.include_router(ship_profile_router(profile, services.auth, services.directory))
 
     return app
 
@@ -300,18 +316,13 @@ def services_from_env(env: dict[str, str] | None = None) -> ShipServices:
     )
     if env.get("PELORUS_NMEA"):
         services.snapshot_provider = _start_nmea(env["PELORUS_NMEA"], services.closers)
-    if env.get("PELORUS_VESSEL_NAME") and env.get("PELORUS_VERIFY_URL"):
-        from .reports import VesselParticulars
-
-        services.particulars = VesselParticulars(
-            name=env["PELORUS_VESSEL_NAME"],
-            imo=imo,
-            flag=env.get("PELORUS_FLAG") or None,
-            call_sign=env.get("PELORUS_CALL_SIGN") or None,
-            port_of_registry=env.get("PELORUS_PORT_OF_REGISTRY") or None,
-            mmsi=env.get("PELORUS_MMSI") or None,
-        )
-        services.verify_base_url = env["PELORUS_VERIFY_URL"]
+    services.particulars_extra = {
+        k: env.get(f"PELORUS_{k.upper()}") or ""
+        for k in ("call_sign", "port_of_registry", "mmsi")
+    }
+    services.verify_base_url = env.get("PELORUS_VERIFY_URL") or DEFAULT_VERIFY_URL
+    services.profile = ShipProfileStore(db, imo, services.vessel, services.particulars_extra)
+    services.closers.append(services.profile)
     return services
 
 

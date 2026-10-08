@@ -54,6 +54,9 @@ class VesselInfo:
     flag: str = ""
     vessel_type: str = ""
     ship_time_offset_min: int = 0
+    call_sign: str = ""
+    port_of_registry: str = ""
+    mmsi: str = ""
 
 
 class VesselView(BaseModel):
@@ -62,6 +65,9 @@ class VesselView(BaseModel):
     flag: str
     vessel_type: str
     ship_time_offset_min: int
+    call_sign: str = ""
+    port_of_registry: str = ""
+    mmsi: str = ""
 
 
 class SyncView(BaseModel):
@@ -132,7 +138,7 @@ def create_router(
     read_all: Callable[..., Any],
     head: Callable[[], tuple[int, str]],
     imo: str,
-    vessel: VesselInfo,
+    vessel: VesselInfo | Callable[[], VesselInfo],
     snapshot_provider: Callable[[], NmeaSnapshot],
     orders: OrderService,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -147,13 +153,17 @@ def create_router(
             nav = snapshot_provider()
         except Exception as e:  # noqa: BLE001
             nav = NmeaSnapshot.unavailable(f"snapshot failed: {e}", captured_at=clock())
+        vessel_info = vessel() if callable(vessel) else vessel
         return StatusView(
             vessel=VesselView(
-                name=vessel.name,
+                name=vessel_info.name,
                 imo=imo,
-                flag=vessel.flag,
-                vessel_type=vessel.vessel_type,
-                ship_time_offset_min=vessel.ship_time_offset_min,
+                flag=vessel_info.flag,
+                vessel_type=vessel_info.vessel_type,
+                ship_time_offset_min=vessel_info.ship_time_offset_min,
+                call_sign=vessel_info.call_sign,
+                port_of_registry=vessel_info.port_of_registry,
+                mmsi=vessel_info.mmsi,
             ),
             nav=nav,
             # The ship server does not run the office sync itself; it cannot say more than this.

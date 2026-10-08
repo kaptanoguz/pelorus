@@ -35,6 +35,9 @@ def test_status_carries_vessel_and_an_honest_nav_snapshot(client):
         "flag": "TUR",
         "vessel_type": "Tanker",
         "ship_time_offset_min": 180,
+        "call_sign": "",
+        "port_of_registry": "",
+        "mmsi": "",
     }
     assert body["officer_on_watch"] is None
     assert body["nav"]["status"] == "unavailable" and body["nav"]["latitude"] is None

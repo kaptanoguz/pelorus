@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { AccountLocked, PinRejected, ShipServerUnreachable, SignRefused, StaleRevision, ValidationRejected } from "./client";
+import { AccountLocked, PinRejected, ShipServerFault, ShipServerUnreachable, SignRefused, StaleRevision, ValidationRejected } from "./client";
 import { httpEntriesApi } from "./http";
 import { makeBridgeApi } from "./queries";
 import { mockBridgeApi } from "./mock";
@@ -64,6 +64,43 @@ describe("ship server entries API", () => {
   it("no answer is ShipServerUnreachable", async () => {
     const api = httpEntriesApi("http://ship", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     expect(await api.getPendingEntries().catch((e: unknown) => e)).toBeInstanceOf(ShipServerUnreachable);
+  });
+
+  it("a 500 is a ship server error, told apart from no answer", async () => {
+    const err = await httpEntriesApi("http://ship", reply(500, {})).getPendingEntries().catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ShipServerFault);
+    expect(err).toBeInstanceOf(ShipServerUnreachable);
+    expect((err as ShipServerFault).status).toBe(500);
+  });
+
+  it("downloads a report with the crew PIN and no station token", async () => {
+    const fetcher = vi.fn().mockResolvedValue(
+      new Response("%PDF-1.7", { status: 200, headers: { "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="9000001-deck-2026-10-08-2026-10-08.pdf"' } }),
+    );
+    const out = await httpEntriesApi("", fetcher).downloadReport({ book: "deck", from: "2026-10-08", to: "2026-10-08", tz: 180, officer_id: "2O", pin: "1234" });
+    const [url, init] = fetcher.mock.calls[0]!;
+    expect(url).toBe("/v1/reports/deck.pdf");
+    expect(init.headers.Authorization).toBeUndefined();
+    expect(JSON.parse(init.body)).toEqual({ from: "2026-10-08", to: "2026-10-08", tz: 180, officer_id: "2O", pin: "1234" });
+    expect(out.filename).toBe("9000001-deck-2026-10-08-2026-10-08.pdf");
+    expect(await out.blob.text()).toBe("%PDF-1.7");
+  });
+
+  it("a wrong PIN on a report download is a PinRejected", async () => {
+    const api = httpEntriesApi("", reply(401, { detail: { error: "invalid_pin", message: "x", attempts_left: 3 } }));
+    const err = await api.downloadReport({ book: "deck", from: "a", to: "b", tz: 0, officer_id: "x", pin: "0000" }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(PinRejected);
+  });
+
+  it("the manual position and vessel profile use their routes", async () => {
+    const fetcher = reply(200, { fix: null, max_age_min: 180 });
+    const api = httpEntriesApi("", fetcher);
+    await api.setManualFix("2O", { latitude: 40.5, longitude: 29.25, cog_deg: null, sog_kn: 12, heading_deg: null });
+    await api.clearManualFix();
+    expect(fetcher.mock.calls[0]![0]).toBe("/v1/nav/manual");
+    expect(fetcher.mock.calls[0]![1].method).toBe("PUT");
+    expect(JSON.parse(fetcher.mock.calls[0]![1].body).officer_id).toBe("2O");
+    expect(fetcher.mock.calls[1]![1].method).toBe("DELETE");
   });
 
   it("approve and dismiss send the officer and the revision read", async () => {

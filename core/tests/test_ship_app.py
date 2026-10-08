@@ -212,9 +212,6 @@ def test_office_sync_routes_are_not_on_the_ship_app(client):
 @pytest.fixture
 def reports_client(services):
     pytest.importorskip("reportlab")
-    from pelorus_core.reports import VesselParticulars
-
-    services.particulars = VesselParticulars(name="MV Test", imo=services.logbook.vessel_imo)
     services.verify_base_url = "https://office.example.com/pelorus"
     return TestClient(create_ship_app(services, ShipSettings(station_token=TOKEN)))
 
@@ -231,9 +228,6 @@ def test_report_pdf_needs_the_station_token(reports_client):
 
 def test_report_pdf_is_closed_without_a_configured_token(services):
     pytest.importorskip("reportlab")
-    from pelorus_core.reports import VesselParticulars
-
-    services.particulars = VesselParticulars(name="MV Test", imo=services.logbook.vessel_imo)
     services.verify_base_url = "https://office.example.com/pelorus"
     c = TestClient(create_ship_app(services, ShipSettings()))
     assert c.get("/v1/reports/deck.pdf?from=2026-10-07&to=2026-10-07").status_code == 503
@@ -245,5 +239,12 @@ def test_report_pdf_refuses_books_without_a_layout(reports_client):
     assert reports_client.get("/v1/reports/deck.pdf?from=2026-10-08&to=2026-10-07", headers=auth).status_code == 422
 
 
-def test_reports_are_not_mounted_without_particulars(client):
-    assert not any(p.startswith("/v1/reports") for p in client.app.openapi()["paths"])
+def test_report_pdf_with_a_crew_pin_needs_no_station_token(reports_client):
+    body = {"officer_id": OOW.user_id, "pin": PINS[OOW.user_id], "from": "2026-10-07", "to": "2026-10-07"}
+    r = reports_client.post("/v1/reports/garbage.pdf", json=body)
+    assert r.status_code == 200 and r.content.startswith(b"%PDF")
+    assert r.headers["content-disposition"].endswith('.pdf"')
+    wrong = reports_client.post("/v1/reports/garbage.pdf", json={**body, "pin": "9999"})
+    assert wrong.status_code == 401 and wrong.json()["detail"]["error"] == "invalid_pin"
+    unknown = reports_client.post("/v1/reports/garbage.pdf", json={**body, "officer_id": "nobody"})
+    assert unknown.status_code == 401

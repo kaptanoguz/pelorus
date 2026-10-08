@@ -106,6 +106,8 @@ export type EntryStatus = "pending" | "approved" | "signed" | "amended" | "dismi
 
 /** The slice of core projection.EntryState the queue needs. */
 export interface QueuedEntry {
+  /** Only on the answer to a manual entry: the rule check made while the line was written. */
+  validation?: ValidationReport | null;
   status: EntryStatus;
   revision: number;
   current: LogEntry;
@@ -302,6 +304,54 @@ export interface Vessel {
   vessel_type: string;
   /** Ship's time zone set by the master, in minutes east of UTC. Not the PC's time zone. */
   ship_time_offset_min: number;
+  call_sign?: string;
+  port_of_registry?: string;
+  mmsi?: string;
+}
+
+/** The vessel profile the master edits (GET/PUT /v1/vessel). The IMO number is the chain's identity and is not editable. */
+export interface VesselProfile {
+  name: string;
+  flag: string;
+  vessel_type: string;
+  call_sign: string;
+  port_of_registry: string;
+  mmsi: string;
+  ship_time_offset_min: number;
+  imo: string;
+  updated_at?: string | null;
+  updated_by?: string | null;
+}
+
+export type VesselProfileRequest = Omit<VesselProfile, "imo" | "updated_at" | "updated_by"> & { officer_id: string; pin: string };
+
+/** A position, course and speed typed by an officer when no NMEA feed is connected. */
+export interface ManualFixInput {
+  latitude: number;
+  longitude: number;
+  cog_deg: number | null;
+  sog_kn: number | null;
+  heading_deg: number | null;
+}
+
+export interface ManualFix extends ManualFixInput {
+  entered_at: string;
+  officer_id: string;
+  officer_name: string;
+}
+
+export interface ManualFixView {
+  fix: ManualFix | null;
+  max_age_min: number;
+}
+
+export interface ReportRequest {
+  book: Book;
+  from: string;
+  to: string;
+  tz: number;
+  officer_id: string;
+  pin: string;
 }
 
 /** Everything the top status bar shows, in one poll. */

@@ -16,6 +16,8 @@ import type {
   QueuedEntry,
   QuickEntryRequest,
   SignRequest,
+  VesselProfileRequest,
+  ManualFixInput,
 } from "./types";
 
 /** With VITE_SHIP_API_URL set every call goes to the ship server; without it the bridge shows demo data. */
@@ -65,8 +67,10 @@ export const pagesKey = ["logbook-page"] as const;
 export const CACHE_MAX_AGE_MS = 24 * 60 * 60_000;
 export const CACHE_BUSTER = "bridge-v1";
 
+export const statusKey = ["status"] as const;
+
 export const useBridgeStatus = () =>
-  useQuery({ queryKey: ["status"], queryFn: () => bridgeApi.getStatus(), refetchInterval: 2_000, retry: false });
+  useQuery({ queryKey: statusKey, queryFn: () => bridgeApi.getStatus(), refetchInterval: 2_000, retry: false });
 
 export const checklistsKey = ["checklists", "assigned"] as const;
 
@@ -349,6 +353,39 @@ export function useSetVoyage() {
     onSuccess: (v) => {
       client.setQueryData(voyageKey, v);
       return client.invalidateQueries({ queryKey: ["form-options"] });
+    },
+  });
+}
+
+export const vesselKey = ["vessel-profile"] as const;
+export const useVesselProfile = () => useQuery({ queryKey: vesselKey, queryFn: () => bridgeApi.getVesselProfile(), staleTime: 60_000 });
+
+/** The master saves the profile; the status poll and every ship's-date view pick up the new name and zone. */
+export function useSaveVesselProfile() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (req: VesselProfileRequest) => bridgeApi.saveVesselProfile(req),
+    retry: false,
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: vesselKey });
+      void client.invalidateQueries({ queryKey: statusKey });
+      void client.invalidateQueries({ queryKey: pagesKey });
+    },
+  });
+}
+
+export const manualFixKey = ["manual-fix"] as const;
+export const useManualFix = () => useQuery({ queryKey: manualFixKey, queryFn: () => bridgeApi.getManualFix(), refetchInterval: 30_000 });
+
+export function useSetManualFix() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { officerId: string; fix: ManualFixInput } | null) =>
+      v ? bridgeApi.setManualFix(v.officerId, v.fix) : bridgeApi.clearManualFix(),
+    retry: false,
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: manualFixKey });
+      void client.invalidateQueries({ queryKey: statusKey });
     },
   });
 }

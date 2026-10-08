@@ -55,6 +55,7 @@ export function DynamicLogEntryForm() {
   const setBook = useViewStore((s) => s.setBook);
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState<string | null>(null);
+  const [openedWarnings, setOpenedWarnings] = useState<string[]>([]);
   const query = useLogCodes(book);
   return (
     <Panel
@@ -100,9 +101,16 @@ export function DynamicLogEntryForm() {
             )}
           </div>
           {opened && (
-            <p role="status" className="rounded-lg bg-ok/10 px-3 py-2 text-sm text-ok">
-              {opened}
-            </p>
+            <div role="status" className={`rounded-lg px-3 py-2 text-sm ${openedWarnings.length ? "bg-caution/10 text-caution" : "bg-ok/10 text-ok"}`}>
+              <p>{opened}</p>
+              {openedWarnings.length > 0 && (
+                <ul className="mt-1 list-disc pl-5">
+                  {openedWarnings.map((w) => (
+                    <li key={w}>{w}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
           {codes.length === 0 && <p className="text-sm text-muted">No entry codes for this book on the ship server.</p>}
           {open && (
@@ -112,8 +120,9 @@ export function DynamicLogEntryForm() {
               book={book}
               codes={codes}
               onCancel={() => setOpen(false)}
-              onOpened={(text) => {
+              onOpened={(text, warnings = []) => {
                 setOpened(text);
+                setOpenedWarnings(warnings);
                 setOpen(false);
               }}
             />
@@ -133,7 +142,8 @@ interface EntryFormProps {
   codes: LogCode[];
   onCancel: () => void;
   /** The draft is open; `text` says so. */
-  onOpened: (text: string) => void;
+  /** `warnings`: what the rule check found missing or wrong on the saved draft. It is saved either way. */
+  onOpened: (text: string, warnings?: string[]) => void;
 }
 
 export function EntryForm({ book, codes, initialCode, initialValues, onCancel, onOpened }: EntryFormProps) {
@@ -220,7 +230,13 @@ export function EntryForm({ book, codes, initialCode, initialValues, onCancel, o
       });
       unanswered.current = null;
       const at = formatClock(new Date(entry.current.occurred_at)).slice(0, 5);
-      onOpened(`${entry.current.title} draft opened at ${at} Z. Check and sign it under Pending approvals.`);
+      const found = (entry.validation?.issues ?? []).filter((i) => i.severity === "error").map((i) => i.message);
+      onOpened(
+        found.length
+          ? `${entry.current.title} draft saved at ${at} Z, but it cannot be approved yet. Complete it under Pending approvals:`
+          : `${entry.current.title} draft opened at ${at} Z. Check and sign it under Pending approvals.`,
+        found,
+      );
     } catch (err) {
       if (err instanceof ShipServerUnreachable) {
         setNotice({
