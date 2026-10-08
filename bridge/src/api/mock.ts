@@ -630,6 +630,21 @@ export const mockBridgeApi: BridgeApi = {
       throw new SignRefused("Demo data: accounts are changed on the ship server.");
     }),
 
+  enrolMember: () =>
+    respond(() => {
+      throw new SignRefused("Demo data: accounts are changed on the ship server.");
+    }),
+
+  setMemberActive: () =>
+    respond(() => {
+      throw new SignRefused("Demo data: accounts are changed on the ship server.");
+    }),
+
+  resetMemberPin: () =>
+    respond(() => {
+      throw new SignRefused("Demo data: accounts are changed on the ship server.");
+    }),
+
   getCrew: () => respond(() => DEMO_CREW),
 
   getSigningPolicy: () => respond(() => DEMO_POLICY),
