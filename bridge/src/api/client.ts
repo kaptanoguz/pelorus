@@ -29,6 +29,11 @@ import type {
   SuggestedEvent,
   ValidationIssue,
   ValidationReport,
+  VesselProfile,
+  VesselProfileRequest,
+  ManualFixInput,
+  ManualFixView,
+  ReportRequest,
 } from "./types";
 
 /**
@@ -107,6 +112,16 @@ export interface BridgeApi {
   issueOrder(req: IssueOrderRequest): Promise<OrderStatus>;
   /** Manual fallback for a draft field the NMEA feed left empty. A new revision of the draft, source "officer". */
   setSensorField(req: SensorFieldRequest): Promise<QueuedEntry>;
+  /** The vessel profile: name, flag, type, call sign, port of registry, MMSI, ship's time. */
+  getVesselProfile(): Promise<VesselProfile>;
+  /** The master saves the profile with their PIN. The IMO number does not change. */
+  saveVesselProfile(req: VesselProfileRequest): Promise<VesselProfile>;
+  /** The position an officer typed in, standing in for a missing NMEA feed for a few hours. */
+  getManualFix(): Promise<ManualFixView>;
+  setManualFix(officerId: string, fix: ManualFixInput): Promise<ManualFixView>;
+  clearManualFix(): Promise<ManualFixView>;
+  /** The inspector PDF of one book for a period. Any crew member's PIN; no station token. */
+  downloadReport(req: ReportRequest): Promise<{ blob: Blob; filename: string }>;
   /** A member corrects their own name; their PIN is checked. */
   renameMember(userId: string, pin: string, name: string): Promise<CrewMember>;
   /** A member changes their own PIN with the current one. */
@@ -168,5 +183,13 @@ export class ShipServerUnreachable extends Error {
   constructor(message = "Ship server unreachable") {
     super(message);
     this.name = "ShipServerUnreachable";
+  }
+}
+
+/** The ship server answered, but with a server error (5xx). Not a network problem: say so. */
+export class ShipServerFault extends ShipServerUnreachable {
+  constructor(readonly status: number) {
+    super(`Ship server error (${status})`);
+    this.name = "ShipServerFault";
   }
 }

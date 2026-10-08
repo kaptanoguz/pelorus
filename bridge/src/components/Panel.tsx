@@ -1,4 +1,5 @@
 import type { UseQueryResult } from "@tanstack/react-query";
+import { ShipServerFault, ShipServerUnreachable } from "../api/client";
 import type { ReactNode } from "react";
 import { formatAge, formatClock } from "../lib/format";
 import { useNow } from "../lib/useNow";
@@ -20,7 +21,14 @@ interface Props<T> {
  */
 export function Panel<T>({ title, icon, query, count, children, footnote }: Props<T>) {
   const now = useNow();
-  const { data, isError, isPending, dataUpdatedAt } = query;
+  const { data, isError, isPending, dataUpdatedAt, error } = query;
+  // What actually failed: no answer at all, an error inside the server, or a refusal. Not all "unreachable".
+  const problem =
+    error instanceof ShipServerFault
+      ? `Ship server error (${error.status}); it answered, but could not read this`
+      : error instanceof ShipServerUnreachable || !(error instanceof Error)
+        ? "Ship server unreachable"
+        : `Ship server refused this: ${error.message}`;
 
   return (
     <Card className="flex h-full flex-col">
@@ -29,8 +37,8 @@ export function Panel<T>({ title, icon, query, count, children, footnote }: Prop
       {isError && (
         <p role="status" className="mx-5 mb-3 rounded-lg bg-caution/10 px-3 py-2 text-sm text-caution">
           {data !== undefined
-            ? `Ship server unreachable. Showing data from ${formatClock(new Date(dataUpdatedAt))}Z (${formatAge(dataUpdatedAt, now)} ago).`
-            : "Ship server unreachable. Nothing cached yet."}
+            ? `${problem}. Showing data from ${formatClock(new Date(dataUpdatedAt))}Z (${formatAge(dataUpdatedAt, now)} ago).`
+            : `${problem}. Nothing cached yet.`}
         </p>
       )}
 

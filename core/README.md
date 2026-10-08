@@ -512,14 +512,29 @@ open("orb-part-i.pdf", "wb").write(report.pdf)
   entries, names or positions. HTML for a phone, JSON otherwise; rate
   limited per client and overall (`RateLimiter`, default 20 and 120 a
   minute). Behind a reverse proxy, limit there too.
-- **Download on board.** `GET /v1/reports/{book}.pdf?from=&to=&tz=` on the
-  ship app, behind the station token (it shows record content). Mounted when
-  `PELORUS_VESSEL_NAME` and `PELORUS_VERIFY_URL` are set; `PELORUS_FLAG`,
-  `PELORUS_CALL_SIGN`, `PELORUS_PORT_OF_REGISTRY` and `PELORUS_MMSI` go into the
-  header.
+- **Download on board.** Always mounted on the ship app. The bridge uses
+  `POST /v1/reports/{book}.pdf` with `{officer_id, pin, from, to, tz}`: any
+  active crew member's PIN, so an operator never types a station token.
+  `GET /v1/reports/{book}.pdf?from=&to=&tz=` stays behind the station token for
+  scripts. The header comes from the vessel profile (below); without
+  `PELORUS_VERIFY_URL` the QR code points at `https://office.invalid/pelorus`
+  and reads "unverifiable" until the office address is set.
 - A broken hash chain is never exported (`ChainError`).
 - Times print in UTC or in ship's time (`utc_offset_min`), which also sets
   the day boundary.
+
+## Vessel profile and manual position
+
+- `GET/PUT /v1/vessel`: name, flag, type, call sign, port of registry, MMSI and
+  ship's time, edited on the bridge (Settings) with the master's PIN. The
+  environment (`PELORUS_VESSEL_NAME`, `PELORUS_FLAG`, `PELORUS_VESSEL_TYPE`,
+  `PELORUS_CALL_SIGN`, `PELORUS_PORT_OF_REGISTRY`, `PELORUS_MMSI`,
+  `PELORUS_UTC_OFFSET_MIN`) only gives the defaults; saved values win. The IMO
+  number is the chain's identity and is never edited.
+- `GET/PUT/DELETE /v1/nav/manual`: with no NMEA feed an officer types the
+  position, course and speed. For 3 hours they stand in for the feed, marked
+  `manual://<officer>` in the snapshot (so a draft shows its source). A working
+  feed always wins.
 
 ## Licence and read-only mode
 

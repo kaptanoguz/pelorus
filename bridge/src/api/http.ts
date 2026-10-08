@@ -7,6 +7,7 @@
 import {
   AccountLocked,
   PinRejected,
+  ShipServerFault,
   ShipServerUnreachable,
   SignRefused,
   StaleRevision,
@@ -43,6 +44,9 @@ import type {
   SuggestedEvent,
   ValidationIssue,
   ValidationReport,
+  VesselProfile,
+  ManualFixView,
+  ReportRequest,
 } from "./types";
 
 export type ShipEntriesApi = Pick<
@@ -52,6 +56,12 @@ export type ShipEntriesApi = Pick<
   | "approveEntry"
   | "dismissEntry"
   | "signEntry"
+  | "getVesselProfile"
+  | "saveVesselProfile"
+  | "getManualFix"
+  | "setManualFix"
+  | "clearManualFix"
+  | "downloadReport"
   | "getCrew"
   | "getSigningPolicy"
   | "getLicenseStatus"
@@ -85,6 +95,8 @@ export type ShipEntriesApi = Pick<
 >;
 
 const TIMEOUT_MS = 10_000;
+/** A PDF of a long period takes the ship server a while. */
+const PDF_TIMEOUT_MS = 120_000;
 
 interface ErrorDetail {
   error?: string;
@@ -103,14 +115,14 @@ function toError(status: number, body: unknown): Error {
   if (status === 409 && (d.error === "stale_revision" || d.error === "stale_page")) return new StaleRevision(message);
   if (status === 422 && (d.error === "validation_failed" || d.error === "acknowledgement_required"))
     return new ValidationRejected(d.issues ?? [], d.error === "acknowledgement_required", message);
-  if (status >= 500) return new ShipServerUnreachable(`Ship server error (${status})`);
+  if (status >= 500) return new ShipServerFault(status);
   return new SignRefused(message);
 }
 
 export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) => fetch(...a)): ShipEntriesApi {
   const root = baseUrl.replace(/\/+$/, "");
 
-  async function call<T>(method: "GET" | "POST" | "PATCH" | "PUT", path: string, body?: unknown): Promise<T> {
+  async function call<T>(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
     let res: Response;
     try {
       res = await fetcher(`${root}${path}`, {
@@ -128,6 +140,23 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
     return data as T;
   }
 
+  async function callBlob(path: string, body: unknown): Promise<{ blob: Blob; filename: string }> {
+    let res: Response;
+    try {
+      res = await fetcher(`${root}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(PDF_TIMEOUT_MS),
+      });
+    } catch {
+      throw new ShipServerUnreachable();
+    }
+    if (!res.ok) throw toError(res.status, await res.json().catch(() => null));
+    const named = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "");
+    return { blob: await res.blob(), filename: named?.[1] ?? "pelorus-report.pdf" };
+  }
+
   const run = (runId: string) => `/v1/checklists/runs/${encodeURIComponent(runId)}`;
 
   return {
@@ -142,6 +171,12 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
     dismissEntry: (entryId, revision, officerId, reason) =>
       call<QueuedEntry>("POST", `/v1/entries/${encodeURIComponent(entryId)}/dismiss`, { revision, officer_id: officerId, reason }),
     signEntry: ({ entry_id, ...body }: SignRequest) => call<QueuedEntry>("POST", `/v1/entries/${encodeURIComponent(entry_id)}/sign`, body),
+    getVesselProfile: () => call<VesselProfile>("GET", "/v1/vessel"),
+    saveVesselProfile: (req) => call<VesselProfile>("PUT", "/v1/vessel", req),
+    getManualFix: () => call<ManualFixView>("GET", "/v1/nav/manual"),
+    setManualFix: (officerId, fix) => call<ManualFixView>("PUT", "/v1/nav/manual", { officer_id: officerId, ...fix }),
+    clearManualFix: () => call<ManualFixView>("DELETE", "/v1/nav/manual"),
+    downloadReport: ({ book, ...body }: ReportRequest) => callBlob(`/v1/reports/${encodeURIComponent(book)}.pdf`, body),
     getCrew: () => call<CrewMember[]>("GET", "/v1/auth/crew"),
     getSigningPolicy: () => call<SigningPolicy>("GET", "/v1/auth/policy"),
     getLicenseStatus: () => call<LicenseStatus>("GET", "/v1/license"),

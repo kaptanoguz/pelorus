@@ -598,6 +598,28 @@ export const mockBridgeApi: BridgeApi = {
       throw new SignRefused("Demo data: nothing is saved without the ship server.");
     }),
 
+  getVesselProfile: () =>
+    respond(() => ({ name: "MV DEMO VESSEL", flag: "TUR", vessel_type: "Cargo vessel", call_sign: "", port_of_registry: "", mmsi: "", ship_time_offset_min: 180, imo: IMO })),
+
+  saveVesselProfile: () =>
+    respond(() => {
+      throw new SignRefused("Demo data: the vessel profile is saved on the ship server.");
+    }),
+
+  getManualFix: () => respond(() => ({ fix: null, max_age_min: 180 })),
+
+  setManualFix: () =>
+    respond(() => {
+      throw new SignRefused("Demo data: a position is entered on the ship server.");
+    }),
+
+  clearManualFix: () => respond(() => ({ fix: null, max_age_min: 180 })),
+
+  downloadReport: () =>
+    respond(() => {
+      throw new SignRefused("Demo data: reports are made by the ship server.");
+    }),
+
   renameMember: () =>
     respond(() => {
       throw new SignRefused("Demo data: accounts are changed on the ship server.");

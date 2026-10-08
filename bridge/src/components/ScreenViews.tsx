@@ -7,6 +7,9 @@ import { useNow } from "../lib/useNow";
 import { useViewStore } from "../state/viewStore";
 import { BOOKS, CountersignPanel } from "./CountersignPanel";
 import { DynamicLogEntryForm } from "./DynamicLogEntryForm";
+import { ManualFixCard } from "./ManualFixCard";
+import { ReportDownload } from "./ReportDownload";
+import { VesselProfileCard } from "./VesselProfileCard";
 import { VoyagePlanPanel } from "./VoyagePlanPanel";
 import { LogbookPageTable } from "./LogbookPageTable";
 import { OperationalNotesPanel, PendingQueuePanel, RecentActivityPanel, TasksPanel } from "./panels";
@@ -43,6 +46,7 @@ export function VoyageView() {
               ["IMO", v.imo],
               ["Flag", v.flag || "–"],
               ["Type", v.vessel_type || "–"],
+              ["Call sign", v.call_sign || "–"],
               ["Ship's time", `${formatShipDateTime(now.getTime(), v.ship_time_offset_min)} (${formatZoneDescription(v.ship_time_offset_min)})`],
               ["Office sync", q.data!.sync.state + (q.data!.sync.detail ? `: ${q.data!.sync.detail}` : "")],
             ].map(([k, val]) => (
@@ -54,6 +58,7 @@ export function VoyageView() {
           </dl>
         </Card>
       )}
+      <ManualFixCard />
       <VoyagePlanPanel />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <RecentActivityPanel />
@@ -116,7 +121,7 @@ function BookRow({ book, date, offset }: { book: Book; date: string; offset: num
   );
 }
 
-/** Reports: the state of every book for today's ship date. PDF export runs on the ship server with the station token. */
+/** Reports: the state of every book for today's ship date, and the inspector PDF download (crew PIN, no token). */
 export function ReportsView() {
   const now = useNow();
   const offset = useBridgeStatus().data?.vessel.ship_time_offset_min ?? 0;
@@ -144,22 +149,20 @@ export function ReportsView() {
             </tbody>
           </table>
         </div>
-        <p className="px-5 pb-4 text-xs text-muted">Inspector PDFs are made by the ship server (reports routes, station token); they are not downloaded from this screen yet.</p>
       </Card>
+      <ReportDownload />
     </div>
   );
 }
 
 /** Settings: what this station is connected to. Accounts are changed under the account button in the header. */
 export function SettingsView() {
-  const status = useBridgeStatus();
   const licence = useLicenseStatus();
   const crew = useCrew();
   const checklists = useAssignedChecklists();
   const pending = usePendingEntries();
   const rows: [string, string][] = [
     ["Ship server", import.meta.env.VITE_SHIP_API_URL || "not set: demo data"],
-    ["Vessel", status.data ? `${status.data.vessel.name} (IMO ${status.data.vessel.imo})` : "–"],
     ["Licence", licence.data ? `${licence.data.state}: ${licence.data.message}` : "–"],
     ["Checklists assigned", checklists.data ? String(checklists.data.length) : "–"],
     ["Drafts waiting", pending.data ? String(pending.data.length) : "–"],
@@ -168,6 +171,7 @@ export function SettingsView() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
       <Title icon={<GearIcon />}>Settings</Title>
+      <VesselProfileCard />
       <Card className="flex flex-col gap-3 p-5">
         <div className="flex items-center justify-between">
           <span className="text-sm text-ink">Day / night mode</span>
