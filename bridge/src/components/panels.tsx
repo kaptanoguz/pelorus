@@ -382,8 +382,10 @@ function WatchOfficerPicker() {
 }
 
 export function PendingQueuePanel() {
-  const query = usePendingEntries();
   const officer = useWatchOfficer();
+  const crew = useCrew();
+  // Each officer sees their own lines (the ship server filters); the master sees all. Nobody chosen yet: all.
+  const query = usePendingEntries(officer?.officer_id);
   const dismiss = useDismissEntry();
   const [signing, setSigning] = useState<QueuedEntry | null>(null);
   const [dismissing, setDismissing] = useState<QueuedEntry | null>(null);
@@ -397,20 +399,37 @@ export function PendingQueuePanel() {
         count={(d) => d.length}
         footnote="A pending line is a draft. Approving puts it in the log; signing with the officer's PIN locks it. Sensor values only fill the draft; the source is shown on every value."
       >
-        {(entries) => (
+        {(entries) => {
+          // Until the crew list has arrived nobody is called unassigned.
+          const known = new Set((crew.data ?? entries.map((e) => ({ user_id: e.current.author_id }))).map((m) => m.user_id));
+          return (
           <>
             <WatchOfficerPicker />
             {entries.length === 0 ? (
               <p className="px-2 py-3 text-sm text-muted">Nothing waiting.</p>
             ) : (
-              <ul className="flex flex-col gap-3">
-                {entries.map((entry) => (
-                  <PendingCard key={entry.current.entry_id} entry={entry} officer={officer} onSign={setSigning} onDismiss={setDismissing} />
-                ))}
-              </ul>
+              <>
+                {[
+                  { title: "", list: entries.filter((e) => known.has(e.current.author_id)) },
+                  { title: "Unassigned", list: entries.filter((e) => !known.has(e.current.author_id)) },
+                ].map(
+                  (g) =>
+                    g.list.length > 0 && (
+                      <div key={g.title} className="flex flex-col gap-3">
+                        {g.title && <h3 className="px-2 pt-2 text-xs font-medium uppercase tracking-[0.06em] text-muted">{g.title}: no officer on record</h3>}
+                        <ul className="flex flex-col gap-3">
+                          {g.list.map((entry) => (
+                            <PendingCard key={entry.current.entry_id} entry={entry} officer={officer} onSign={setSigning} onDismiss={setDismissing} />
+                          ))}
+                        </ul>
+                      </div>
+                    ),
+                )}
+              </>
             )}
           </>
-        )}
+          );
+        }}
       </Panel>
       {signing && (
         <PinSignatureModal

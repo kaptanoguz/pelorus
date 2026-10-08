@@ -58,7 +58,8 @@ export interface BridgeApi {
   /** Needs every required item done. May open the completion log draft. */
   completeChecklist(runId: string, officerId: string): Promise<ChecklistRun>;
   abandonChecklist(runId: string, officerId: string, reason: string): Promise<ChecklistRun>;
-  getPendingEntries(): Promise<QueuedEntry[]>;
+  /** The queue; with `officerId` that officer's lines (core entries_api.queue). */
+  getPendingEntries(officerId?: string): Promise<QueuedEntry[]>;
   getSuggestedEvents(): Promise<SuggestedEvent[]>;
   /** Quick event -> a PENDING draft with the navigation snapshot of this moment. Never queued offline. */
   createQuickEntry(req: QuickEntryRequest): Promise<QueuedEntry>;

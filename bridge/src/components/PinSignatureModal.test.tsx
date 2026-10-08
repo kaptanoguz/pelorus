@@ -170,7 +170,11 @@ describe("approve, sign and dismiss in the pending queue", () => {
     const picker = await screen.findByLabelText("Officer on watch");
     await waitFor(() => expect(within(picker).getAllByRole("option")).toHaveLength(4));
     fireEvent.change(picker, { target: { value: "demo-2o" } });
-    await waitFor(() => expect(within(row).getByRole("button", { name: "Approve" })).toHaveProperty("disabled", false));
+    // The queue is asked again for that officer, so the row is a new element.
+    await waitFor(() => {
+      const again = screen.getByText("Hourly position").closest("li")!;
+      expect(within(again).getByRole("button", { name: "Approve" })).toHaveProperty("disabled", false);
+    });
   });
 
   it("approves with one tap and no PIN", async () => {

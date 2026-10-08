@@ -127,8 +127,16 @@ export function useChecklistStep() {
   });
 }
 
-export const usePendingEntries = () =>
-  useQuery({ queryKey: pendingKey, queryFn: () => bridgeApi.getPendingEntries(), refetchInterval: 5_000 });
+/**
+ * The queue of drafts waiting for approval or signature. `undefined`: the whole queue; an officer id: that
+ * officer's lines (plus unowned ones; the master sees all).
+ */
+export const usePendingEntries = (officerId?: string) =>
+  useQuery({
+    queryKey: [...pendingKey, officerId ?? "all"],
+    queryFn: () => bridgeApi.getPendingEntries(officerId),
+    refetchInterval: 5_000,
+  });
 
 export const useSuggestedEvents = () =>
   useQuery({ queryKey: ["events", "suggested"], queryFn: () => bridgeApi.getSuggestedEvents(), refetchInterval: 15_000 });
@@ -203,7 +211,7 @@ export function useCreateQuickEntry() {
 }
 
 function showDraft(client: ReturnType<typeof useQueryClient>, entry: QueuedEntry) {
-  client.setQueryData<QueuedEntry[]>(pendingKey, (list) =>
+  client.setQueriesData<QueuedEntry[]>({ queryKey: pendingKey }, (list) =>
     list && !list.some((e) => e.current.entry_id === entry.current.entry_id) ? [...list, entry] : list,
   );
   return client.invalidateQueries({ queryKey: pendingKey });
@@ -306,7 +314,7 @@ export function useSetSensorField() {
     retry: false,
     networkMode: "always",
     onSuccess: (entry) => {
-      client.setQueryData<QueuedEntry[]>(pendingKey, (list) => list?.map((e) => (e.current.entry_id === entry.current.entry_id ? entry : e)));
+      client.setQueriesData<QueuedEntry[]>({ queryKey: pendingKey }, (list) => list?.map((e) => (e.current.entry_id === entry.current.entry_id ? entry : e)));
       return Promise.all([client.invalidateQueries({ queryKey: pendingKey }), client.invalidateQueries({ queryKey: validationKey })]);
     },
   });
