@@ -6,7 +6,8 @@ import { LicenseBanner } from "./components/LicenseBanner";
 import { DynamicLogEntryForm } from "./components/DynamicLogEntryForm";
 import { OperationalNotesPanel, PendingQueuePanel, RecentActivityPanel, TasksPanel } from "./components/panels";
 import { LogbookPageTable } from "./components/LogbookPageTable";
-import { LogbookView, ManualView, ReportsView, SettingsView, TasksView, VoyageView } from "./components/ScreenViews";
+import { ManualView, ReportsView, SettingsView, TasksView, VoyageView } from "./components/ScreenViews";
+import { LogbookScreen } from "./components/LogbookScreen";
 import { OrdersView } from "./components/OrdersView";
 import { TankRobView } from "./components/TankRobView";
 import { QuickEventsPanel } from "./components/QuickEventsPanel";
@@ -54,7 +55,7 @@ export function App() {
       ) : view === "voyage" ? (
         <VoyageView />
       ) : view === "logbook" ? (
-        <LogbookView />
+        <LogbookScreen />
       ) : view === "tasks" ? (
         <TasksView />
       ) : view === "reports" ? (

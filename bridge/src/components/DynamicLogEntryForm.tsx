@@ -50,12 +50,13 @@ function utcIso(local: string): string | undefined {
  * The manual entry panel follows the book chosen on the screen (the same choice as the countersignature card and
  * the logbook table): open the Oil Record Book and the form offers the Oil Record Book's codes, nothing else.
  */
-export function DynamicLogEntryForm() {
+export function DynamicLogEntryForm({ bookSelect = true }: { bookSelect?: boolean } = {}) {
   const book = useViewStore((s) => s.book);
   const setBook = useViewStore((s) => s.setBook);
   const [open, setOpen] = useState(false);
   const [opened, setOpened] = useState<string | null>(null);
   const [openedWarnings, setOpenedWarnings] = useState<string[]>([]);
+  const [openedLate, setOpenedLate] = useState<string[]>([]);
   const query = useLogCodes(book);
   return (
     <Panel
@@ -67,6 +68,8 @@ export function DynamicLogEntryForm() {
       {(codes) => (
         <div className="flex flex-col gap-3 px-2">
           <div className="flex flex-wrap items-center gap-3">
+            {bookSelect && (
+              <>
             <label className="sr-only" htmlFor="entry-book">
               Book
             </label>
@@ -86,6 +89,8 @@ export function DynamicLogEntryForm() {
                 </option>
               ))}
             </select>
+              </>
+            )}
             {!open && (
               <button
                 type="button"
@@ -101,15 +106,34 @@ export function DynamicLogEntryForm() {
             )}
           </div>
           {opened && (
-            <div role="status" className={`rounded-lg px-3 py-2 text-sm ${openedWarnings.length ? "bg-caution/10 text-caution" : "bg-ok/10 text-ok"}`}>
+            <div
+              role={openedWarnings.length ? "alert" : "status"}
+              className={`flex flex-col gap-2 rounded-xl border px-4 py-3 text-sm ${
+                openedWarnings.length ? "border-alarm/40 bg-alarm/10 text-alarm" : openedLate.length ? "border-caution/40 bg-caution/10 text-caution" : "border-ok/30 bg-ok/10 text-ok"
+              }`}
+            >
+              {openedWarnings.length > 0 && <p className="font-semibold uppercase tracking-wide">Wrong or incomplete entry · saved as a draft only</p>}
               <p>{opened}</p>
               {openedWarnings.length > 0 && (
-                <ul className="mt-1 list-disc pl-5">
+                <ul className="list-disc pl-5">
                   {openedWarnings.map((w) => (
                     <li key={w}>{w}</li>
                   ))}
                 </ul>
               )}
+              {openedLate.length > 0 && (
+                <div className="text-caution">
+                  <p className="font-semibold">Late entry: a written reason is needed when it is approved.</p>
+                  <ul className="list-disc pl-5">
+                    {openedLate.map((w) => (
+                      <li key={w}>{w}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <button type="button" onClick={() => setOpened(null)} className="min-h-[2.75rem] w-fit rounded-lg border border-current px-4 font-medium">
+                Dismiss
+              </button>
             </div>
           )}
           {codes.length === 0 && <p className="text-sm text-muted">No entry codes for this book on the ship server.</p>}
@@ -120,9 +144,10 @@ export function DynamicLogEntryForm() {
               book={book}
               codes={codes}
               onCancel={() => setOpen(false)}
-              onOpened={(text, warnings = []) => {
+              onOpened={(text, warnings = [], late = []) => {
                 setOpened(text);
                 setOpenedWarnings(warnings);
+                setOpenedLate(late);
                 setOpen(false);
               }}
             />
@@ -143,7 +168,7 @@ interface EntryFormProps {
   onCancel: () => void;
   /** The draft is open; `text` says so. */
   /** `warnings`: what the rule check found missing or wrong on the saved draft. It is saved either way. */
-  onOpened: (text: string, warnings?: string[]) => void;
+  onOpened: (text: string, warnings?: string[], late?: string[]) => void;
 }
 
 export function EntryForm({ book, codes, initialCode, initialValues, onCancel, onOpened }: EntryFormProps) {
@@ -231,11 +256,13 @@ export function EntryForm({ book, codes, initialCode, initialValues, onCancel, o
       unanswered.current = null;
       const at = formatClock(new Date(entry.current.occurred_at)).slice(0, 5);
       const found = (entry.validation?.issues ?? []).filter((i) => i.severity === "error").map((i) => i.message);
+      const late = (entry.validation?.issues ?? []).filter((i) => i.severity === "warning").map((i) => i.message);
       onOpened(
         found.length
           ? `${entry.current.title} draft saved at ${at} Z, but it cannot be approved yet. Complete it under Pending approvals:`
           : `${entry.current.title} draft opened at ${at} Z. Check and sign it under Pending approvals.`,
         found,
+        late,
       );
     } catch (err) {
       if (err instanceof ShipServerUnreachable) {

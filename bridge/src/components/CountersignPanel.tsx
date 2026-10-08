@@ -34,7 +34,7 @@ export const BOOKS: Book[] = [
  * date, and the "Countersign day" button that opens the PIN dialog in
  * countersign mode. The ship server refuses a page with unsigned entries.
  */
-export function CountersignPanel() {
+export function CountersignPanel({ bookSelect = true }: { bookSelect?: boolean }) {
   const now = useNow();
   const offset = useBridgeStatus().data?.vessel.ship_time_offset_min ?? 0;
   // The book and day are shared with the logbook table on the dashboard: choosing one here shows it there.
@@ -62,6 +62,8 @@ export function CountersignPanel() {
         return (
           <div className="flex flex-col gap-4 px-2">
             <div className="flex flex-wrap items-center gap-3">
+              {bookSelect && (
+                <>
               <label className="sr-only" htmlFor="countersign-book">
                 Book
               </label>
@@ -77,6 +79,8 @@ export function CountersignPanel() {
                   </option>
                 ))}
               </select>
+                </>
+              )}
               <div className="flex items-center gap-2">
                 <button
                   type="button"

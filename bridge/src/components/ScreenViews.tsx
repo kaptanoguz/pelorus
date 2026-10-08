@@ -5,21 +5,20 @@ import { NAV_STALE_MS, useBridgeStatus, useVoyage, useLicenseStatus, useLogbookP
 import { formatLogDate, formatShipDateTime, formatZoneDescription, shipDate } from "../lib/format";
 import { useNow } from "../lib/useNow";
 import { useViewStore } from "../state/viewStore";
-import { BOOKS, CountersignPanel } from "./CountersignPanel";
+import { BOOKS } from "./CountersignPanel";
 import { CrewCard } from "./CrewCard";
 import { DynamicLogEntryForm } from "./DynamicLogEntryForm";
 import { ManualFixCard } from "./ManualFixCard";
 import { ReportDownload } from "./ReportDownload";
 import { VesselProfileCard } from "./VesselProfileCard";
 import { VoyagePlanPanel } from "./VoyagePlanPanel";
-import { LogbookPageTable } from "./LogbookPageTable";
 import { OperationalNotesPanel, PendingQueuePanel, RecentActivityPanel, TasksPanel } from "./panels";
 import { BOOK_LABEL } from "./PinSignatureModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { UpdateCard } from "./UpdateCard";
 import { TopStatusBar } from "./TopStatusBar";
 import { Card, CardHeader, PageTitle, Tag } from "./ui";
-import { BookIcon, ChartIcon, CompassIcon, EditIcon, GearIcon } from "./icons";
+import { ChartIcon, CompassIcon, EditIcon, GearIcon } from "./icons";
 import type { Book } from "../api/types";
 
 /** Voyage: where the ship is now (the ship server's navigation snapshot), vessel and recent events. */
@@ -58,20 +57,6 @@ export function VoyageView() {
         <RecentActivityPanel />
         <OperationalNotesPanel />
       </div>
-    </div>
-  );
-}
-
-/** Logbook: one book's day with its countersignature. */
-export function LogbookView() {
-  return (
-    <div className="flex flex-col gap-5">
-      <PageTitle icon={<BookIcon />} sub="Every entry is signed first by the officer in charge, then countersigned by the Master (Chief Engineer for the engine log) on the page.">Logbook</PageTitle>
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <LogbookPageTable withControls />
-        <CountersignPanel />
-      </div>
-      <DynamicLogEntryForm />
     </div>
   );
 }
