@@ -3,7 +3,7 @@ import { AppShell } from "./components/AppShell";
 import { CountersignPanel } from "./components/CountersignPanel";
 import { DashboardLayout } from "./components/DashboardLayout";
 import { LicenseBanner } from "./components/LicenseBanner";
-import { Shortcuts, SummaryTiles } from "./components/HomeParts";
+import { DynamicLogEntryForm } from "./components/DynamicLogEntryForm";
 import { OperationalNotesPanel, PendingQueuePanel, RecentActivityPanel, TasksPanel } from "./components/panels";
 import { LogbookPageTable } from "./components/LogbookPageTable";
 import { LogbookView, ManualView, ReportsView, SettingsView, TasksView, VoyageView } from "./components/ScreenViews";
@@ -66,11 +66,10 @@ export function App() {
       ) : (
         <DashboardLayout
           statusBar={<StatusRow />}
-          summary={<SummaryTiles />}
-          shortcuts={<Shortcuts />}
           tasks={<TasksPanel />}
           queue={<PendingQueuePanel />}
           quickEvents={<QuickEventsPanel />}
+          entryForm={<DynamicLogEntryForm />}
           activity={<RecentActivityPanel />}
           notes={<OperationalNotesPanel />}
           countersign={<CountersignPanel />}

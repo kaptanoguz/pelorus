@@ -218,13 +218,13 @@ export function StateBlock({ kind, title, detail, lastKnown, onRetry, className 
   );
 }
 
-/** Screen title: icon, 24 px title, and one line saying what the screen is for. */
+/** Screen title: icon, small-caps title (as before the refresh), and one line saying what the screen is for. */
 export function PageTitle({ icon, children, sub }: { icon: ReactNode; children: ReactNode; sub?: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-3">
         <span className="text-accent">{icon}</span>
-        <h1 className="text-2xl font-semibold text-ink">{children}</h1>
+        <h1 className="text-sm font-semibold uppercase tracking-[0.06em] text-ink">{children}</h1>
       </div>
       {sub && <p className="max-w-3xl text-sm text-muted">{sub}</p>}
     </div>

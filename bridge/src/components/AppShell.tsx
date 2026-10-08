@@ -197,7 +197,7 @@ export function AppShell({ officer, notice, children }: { officer: Officer | nul
       {more && <MoreSheet view={view} onSelect={select} onClose={() => setMore(false)} />}
 
       <div className="flex flex-1">
-        <nav aria-label="Sections" className="sticky top-[3.75rem] hidden h-[calc(100dvh-3.75rem)] w-52 shrink-0 flex-col justify-between border-r border-line bg-surface py-4 lg:flex">
+        <nav aria-label="Sections" className="hidden w-52 shrink-0 flex-col justify-between border-r border-line bg-surface py-4 lg:flex">
           <ul className="flex flex-col gap-1 px-3">
             {SIDEBAR.map((v) => (
               <li key={v}>
