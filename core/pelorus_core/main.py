@@ -252,6 +252,7 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
             services.log_codes,
             services.logbook.code_table,
             form_options_service,
+            validation.check,
         )
     )
     app.include_router(

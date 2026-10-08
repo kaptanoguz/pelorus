@@ -383,3 +383,26 @@ def test_bunker_line_on_deck_is_times_only(nav, client):
     assert ("missing_item", "operation") in issues(client, deck(client, "BUNKER_OPS"))
     ok = deck(client, "BUNKER_OPS", operation="Bunkering commenced", supplier="Barge Alpha")
     assert issues(client, ok) == []
+
+
+# --- missing values are flagged when the line is written, and can be filled in afterwards -------------
+
+
+def test_missing_mandatory_value_is_listed_in_the_response_and_filled_in_later(client, services):
+    from pelorus_core.models import NmeaSnapshot
+
+    services.snapshot_provider = lambda: NmeaSnapshot.unavailable("no feed", captured_at=datetime.now(UTC))
+    fields = {"latitude": 40.5, "longitude": 29.2, "course_deg": 90}
+    r = submit(client, "deck", "HOURLY_POS", fields=fields)
+    assert r.status_code == 201
+    body = r.json()
+    missing = [(i["code"], i["field"]) for i in body["validation"]["issues"] if i["severity"] == "error"]
+    assert any(f and "speed_kn" in f for _, f in missing), missing
+    eid = body["current"]["entry_id"]
+    # Approval still refuses while it is missing (the #23 rule) ...
+    assert approve(client, eid).status_code == 422
+    # ... and the speed can be typed in on the pending draft afterwards.
+    patch = client.patch(f"/v1/entries/{eid}/fields/speed_kn", json={"revision": 1, "officer_id": OOW.user_id, "value": 12.5})
+    assert patch.status_code == 200, patch.text
+    assert patch.json()["current"]["fields"]["speed_kn"]["value"] == 12.5
+    assert not any(f and "speed_kn" in f for _, f in issues(client, eid))

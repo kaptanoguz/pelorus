@@ -38,6 +38,7 @@ from .logcodes import LOG_CODES
 from .marpol.template import CodeTable, EntryTemplate, FieldKind
 from .models import Book, FieldValue, NmeaSnapshot, OriginRef, Scalar, SourceKind
 from .projection import EntryState
+from .validation import ValidationReport
 from .store import ConcurrencyError, IdempotencyConflict
 
 # Namespace for draft ids derived from the client's request id (not the quick event one).
@@ -111,6 +112,12 @@ def _blank(v: Scalar) -> bool:
     return v is None or (isinstance(v, str) and not v.strip())
 
 
+class ManualEntryView(EntryState):
+    """The new draft plus the rule check made at once: what is still missing is listed now, not at approval."""
+
+    validation: ValidationReport | None = None
+
+
 def draft_fields(tpl: EntryTemplate, typed: dict[str, Scalar], snap: NmeaSnapshot) -> dict[str, FieldValue]:
     """The officer's values with the template's units; NMEA for the empty ones that name a sensor value."""
     out: dict[str, FieldValue] = {}
@@ -135,7 +142,10 @@ def create_router(
     codes: CodeTable = LOG_CODES,
     marpol: CodeTable | None = None,
     options: FormOptionsService | None = None,
+    check: Callable[[UUID], ValidationReport] | None = None,
 ) -> Any:
+    """``check`` runs the validation rules on a stored draft. It never blocks the record: the answer carries the
+    issues (missing mandatory fields, chronology) so the form can show them while the event is being written."""
     from fastapi import APIRouter, Response
 
     router = APIRouter(prefix="/v1", tags=["manual entry"])
@@ -187,8 +197,17 @@ def create_router(
             return FormOptions(fields={})
         return options.for_code(book, entry_code, list(tpl.fields))
 
-    @router.post("/entries/manual", response_model=EntryState, status_code=201)
-    def create_entry(body: ManualEntryBody, response: Response) -> EntryState:
+    def with_report(state: EntryState) -> ManualEntryView:
+        report: ValidationReport | None = None
+        if check is not None:
+            try:
+                report = check(state.current.entry_id)
+            except Exception:  # noqa: BLE001 - the draft is saved; a failed check must not hide that
+                report = None
+        return ManualEntryView(**{k: getattr(state, k) for k in EntryState.model_fields}, validation=report)
+
+    @router.post("/entries/manual", response_model=ManualEntryView, status_code=201)
+    def create_entry(body: ManualEntryBody, response: Response) -> ManualEntryView:
         tpl = template(body.book, body.entry_code)
         if tpl is None:
             raise _err(404, "unknown_code", f"no {body.book} code {body.entry_code}")
@@ -203,7 +222,7 @@ def create_router(
         existing = replay(entry_id, body, officer.officer_id)
         if existing is not None:
             response.status_code = 200
-            return existing
+            return with_report(existing)
 
         snap = snapshot()
         occurred: datetime = body.occurred_at or snap.captured_at or logbook.clock()
@@ -220,15 +239,15 @@ def create_router(
         if problems:
             raise _err(422, "invalid", "; ".join(problems), problems=problems)
         try:
-            return logbook.create(entry, officer.officer_id, event_id=body.request_id)
+            return with_report(logbook.create(entry, officer.officer_id, event_id=body.request_id))
         except (IdempotencyConflict, ConcurrencyError):
             existing = replay(entry_id, body, officer.officer_id)
             if existing is None:
                 raise _err(409, "idempotency_conflict", "request_id was already used for another event") from None
             response.status_code = 200
-            return existing
+            return with_report(existing)
 
     return router
 
 
-__all__ = ["LogCodeView", "LogFieldView", "ManualEntryBody", "code_view", "create_router", "draft_fields"]
+__all__ = ["ManualEntryView", "LogCodeView", "LogFieldView", "ManualEntryBody", "code_view", "create_router", "draft_fields"]

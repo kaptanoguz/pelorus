@@ -106,6 +106,8 @@ export type EntryStatus = "pending" | "approved" | "signed" | "amended" | "dismi
 
 /** The slice of core projection.EntryState the queue needs. */
 export interface QueuedEntry {
+  /** Only on the answer to a manual entry: the rule check made while the line was written. */
+  validation?: ValidationReport | null;
   status: EntryStatus;
   revision: number;
   current: LogEntry;
