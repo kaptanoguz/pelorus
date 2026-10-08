@@ -26,6 +26,20 @@ certutil -addstore -f Root pelorus-root-ca.crt
 `PELORUS_NMEA` needs the backend on the LAN: add `lan` to the backend's networks
 (and `ports: ["10110:10110/udp"]` for a UDP feed) when a feed is configured.
 
+## After a power cut
+
+The ship server comes back by itself when the PC powers on again; nobody needs to log in. Three things make that
+true, and `./check-autostart.sh` tells you which one is missing:
+
+1. The PC powers on by itself when power returns: BIOS/UEFI "Restore on AC power loss" (or "After power failure")
+   set to *Power On*. This is a firmware setting no software can change.
+2. Docker starts at boot: `sudo systemctl enable docker` (Docker's installer normally does this).
+3. The containers carry `restart: always`, so Docker starts them with the daemon. Caddy waits for the backend and
+   the bridge UI to report healthy. This also holds after a container is stopped by hand: it comes back at the next boot.
+
+The ship database is written with `synchronous=FULL` in WAL mode: a cut loses at most the entry being written
+at that instant, never earlier entries, and the record chain stays verifiable.
+
 ## Licence
 
 The ship server needs a signed `license.key` for the vessel's IMO and this machine. Without a valid one (or after

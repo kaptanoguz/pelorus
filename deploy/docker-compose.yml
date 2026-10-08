@@ -6,7 +6,7 @@ services:
       context: ../core
       dockerfile: ../deploy/backend.Dockerfile
     image: pelorus/ship-server:local
-    restart: unless-stopped
+    restart: always
     env_file: .env
     environment:
       PELORUS_DB: /data/pelorus-ship.sqlite
@@ -27,14 +27,14 @@ services:
       context: ../bridge
       dockerfile: ../deploy/frontend.Dockerfile
     image: pelorus/bridge-ui:local
-    restart: unless-stopped
+    restart: always
     read_only: true
     tmpfs: [/tmp]
     networks: [internal]
 
   caddy:
     image: caddy:2.10-alpine
-    restart: unless-stopped
+    restart: always
     depends_on:
       backend: { condition: service_healthy }
       frontend: { condition: service_healthy }
