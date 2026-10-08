@@ -44,6 +44,27 @@ import type {
  * included. Without it the whole interface is the demo layer (./mock.ts).
  * Components only ever see this interface through the hooks in ./queries.ts.
  */
+/** The master's PIN, as the crew routes want it. */
+export interface MasterAuth {
+  master_id: string;
+  master_pin: string;
+}
+
+export interface EnrolMemberRequest extends MasterAuth {
+  member: CrewMember;
+  pin: string;
+}
+
+export interface MemberActiveRequest extends MasterAuth {
+  user_id: string;
+  active: boolean;
+}
+
+export interface ResetPinRequest extends MasterAuth {
+  user_id: string;
+  new_pin: string;
+}
+
 export interface BridgeApi {
   /** True when the entry queue is demo data. Signing is then refused: it is never checked in the browser. */
   readonly isDemo: boolean;
@@ -127,6 +148,12 @@ export interface BridgeApi {
   renameMember(userId: string, pin: string, name: string): Promise<CrewMember>;
   /** A member changes their own PIN with the current one. */
   changePin(userId: string, currentPin: string, newPin: string): Promise<void>;
+  /** The master adds a crew member with a first PIN (core POST /v1/auth/crew). Roles follow the rank. */
+  enrolMember(req: EnrolMemberRequest): Promise<CrewMember>;
+  /** The master signs a member off or back on. */
+  setMemberActive(req: MemberActiveRequest): Promise<CrewMember>;
+  /** The master sets a new PIN for a member (also clears a lockout). */
+  resetMemberPin(req: ResetPinRequest): Promise<void>;
 }
 
 /** 409 stale_revision / stale_page: the entry or page changed after it was opened. Nothing was written. */

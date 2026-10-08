@@ -1,6 +1,6 @@
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { BridgeApi } from "./client";
+import type { BridgeApi, EnrolMemberRequest, MemberActiveRequest, ResetPinRequest } from "./client";
 import { httpEntriesApi } from "./http";
 import { mockBridgeApi } from "./mock";
 import type {
@@ -329,6 +329,20 @@ export function useRenameMember() {
     onSuccess: () => client.invalidateQueries({ queryKey: ["crew"] }),
   });
 }
+
+function useCrewMutation<V>(fn: (v: V) => Promise<unknown>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    retry: false,
+    networkMode: "always",
+    onSuccess: () => client.invalidateQueries({ queryKey: ["crew"] }),
+  });
+}
+
+export const useEnrolMember = () => useCrewMutation((v: EnrolMemberRequest) => bridgeApi.enrolMember(v));
+export const useSetMemberActive = () => useCrewMutation((v: MemberActiveRequest) => bridgeApi.setMemberActive(v));
+export const useResetMemberPin = () => useCrewMutation((v: ResetPinRequest) => bridgeApi.resetMemberPin(v));
 
 export function useChangePin() {
   return useMutation({

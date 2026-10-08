@@ -1,11 +1,12 @@
 // The sidebar screens other than Home, Orders and Tanks. Each reads the ship server through the same hooks as
 // the dashboard cards; nothing here is demo data when VITE_SHIP_API_URL is set.
 
-import { NAV_STALE_MS, useBridgeStatus, useVoyage, useCrew, useLicenseStatus, useLogbookPage, useAssignedChecklists, usePendingEntries } from "../api/queries";
+import { NAV_STALE_MS, useBridgeStatus, useVoyage, useLicenseStatus, useLogbookPage, useAssignedChecklists, usePendingEntries } from "../api/queries";
 import { formatLogDate, formatShipDateTime, formatZoneDescription, shipDate } from "../lib/format";
 import { useNow } from "../lib/useNow";
 import { useViewStore } from "../state/viewStore";
 import { BOOKS, CountersignPanel } from "./CountersignPanel";
+import { CrewCard } from "./CrewCard";
 import { DynamicLogEntryForm } from "./DynamicLogEntryForm";
 import { ManualFixCard } from "./ManualFixCard";
 import { ReportDownload } from "./ReportDownload";
@@ -13,7 +14,7 @@ import { VesselProfileCard } from "./VesselProfileCard";
 import { VoyagePlanPanel } from "./VoyagePlanPanel";
 import { LogbookPageTable } from "./LogbookPageTable";
 import { OperationalNotesPanel, PendingQueuePanel, RecentActivityPanel, TasksPanel } from "./panels";
-import { BOOK_LABEL, RANK_LABEL } from "./PinSignatureModal";
+import { BOOK_LABEL } from "./PinSignatureModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { TopStatusBar } from "./TopStatusBar";
 import { Card, CardHeader, Tag } from "./ui";
@@ -159,7 +160,6 @@ export function ReportsView() {
 /** Settings: what this station is connected to. Accounts are changed under the account button in the header. */
 export function SettingsView() {
   const licence = useLicenseStatus();
-  const crew = useCrew();
   const checklists = useAssignedChecklists();
   const pending = usePendingEntries();
   const rows: [string, string][] = [
@@ -187,18 +187,7 @@ export function SettingsView() {
           ))}
         </dl>
       </Card>
-      <Card>
-        <CardHeader icon={<GearIcon />} title="Crew on board" count={crew.data?.filter((m) => m.active).length} />
-        <ul className="divide-y divide-line px-5 pb-3 text-sm">
-          {(crew.data ?? []).map((m) => (
-            <li key={m.user_id} className="flex flex-wrap items-center gap-3 py-2">
-              <span className="font-medium text-ink">{m.name}</span>
-              <span className="text-muted">{RANK_LABEL[m.rank]}</span>
-              {!m.active && <Tag tone="caution">Signed off</Tag>}
-            </li>
-          ))}
-        </ul>
-      </Card>
+      <CrewCard />
     </div>
   );
 }

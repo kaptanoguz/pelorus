@@ -63,6 +63,9 @@ export type ShipEntriesApi = Pick<
   | "clearManualFix"
   | "downloadReport"
   | "getCrew"
+  | "enrolMember"
+  | "setMemberActive"
+  | "resetMemberPin"
   | "getSigningPolicy"
   | "getLicenseStatus"
   | "getTankRob"
@@ -217,6 +220,18 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
     renameMember: (userId, pin, name) => call<CrewMember>("POST", `/v1/auth/crew/${encodeURIComponent(userId)}/name`, { pin, name }),
     changePin: (userId, currentPin, newPin) =>
       call<void>("POST", `/v1/auth/crew/${encodeURIComponent(userId)}/pin`, { current_pin: currentPin, new_pin: newPin }),
+    enrolMember: ({ member, pin, master_id, master_pin }) =>
+      call<CrewMember>("POST", "/v1/auth/crew", { member, pin, authorized_by: { user_id: master_id, pin: master_pin } }),
+    setMemberActive: ({ user_id, active, master_id, master_pin }) =>
+      call<CrewMember>("PATCH", `/v1/auth/crew/${encodeURIComponent(user_id)}`, {
+        active,
+        authorized_by: { user_id: master_id, pin: master_pin },
+      }),
+    resetMemberPin: ({ user_id, new_pin, master_id, master_pin }) =>
+      call<void>("POST", `/v1/auth/crew/${encodeURIComponent(user_id)}/pin`, {
+        new_pin,
+        authorized_by: { user_id: master_id, pin: master_pin },
+      }),
     getStatus: () => call<BridgeStatus>("GET", "/v1/status"),
     getRecentActivity: () => call<ActivityItem[]>("GET", "/v1/activity"),
     getOperationalNotes: () => call<OperationalNote[]>("GET", "/v1/notes"),
