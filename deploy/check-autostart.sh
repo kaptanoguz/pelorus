@@ -25,5 +25,4 @@ for s in backend frontend caddy; do
 done
 
 say CHECK "BIOS/UEFI: set 'Restore on AC power loss' (or 'After power failure') to Power On, or the PC stays off after a cut"
-say CHECK "Only if you do not need a login to see Pelorus: the server needs no one to log in; clients just open https://<host>"
 exit $ok
