@@ -16,7 +16,7 @@ export function ThemeToggle() {
             role="radio"
             aria-checked={active}
             onClick={() => setTheme(t)}
-            className={`min-h-touch min-w-touch-lg rounded-lg px-4 text-sm font-medium ${
+            className={`min-h-[2.75rem] min-w-[4.75rem] rounded-lg px-3 text-sm font-medium ${
               active
                 ? // At night a solid fill is too bright: outline the choice instead.
                   "bg-surface text-accent shadow-card night:bg-transparent night:shadow-[inset_0_0_0_1px_currentColor]"

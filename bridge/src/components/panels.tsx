@@ -82,7 +82,7 @@ export function TasksPanel() {
   const [open, setOpen] = useState<AssignedChecklist | null>(null);
   return (
     <>
-      <Panel title="Watch tasks" icon={<ClockIcon />} query={query} count={(d) => d.length}>
+      <Panel title="Watch tasks" icon={<ClockIcon />} query={query} count={(d) => d.length} empty="No watch tasks scheduled.">
         {(lists) => (
           <ul className="flex flex-col gap-3">
             {lists.map((c) => (

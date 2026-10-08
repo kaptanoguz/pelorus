@@ -3,10 +3,10 @@ import { AppShell } from "./components/AppShell";
 import { CountersignPanel } from "./components/CountersignPanel";
 import { DashboardLayout } from "./components/DashboardLayout";
 import { LicenseBanner } from "./components/LicenseBanner";
-import { DynamicLogEntryForm } from "./components/DynamicLogEntryForm";
+import { Shortcuts, SummaryTiles } from "./components/HomeParts";
 import { OperationalNotesPanel, PendingQueuePanel, RecentActivityPanel, TasksPanel } from "./components/panels";
 import { LogbookPageTable } from "./components/LogbookPageTable";
-import { LogbookView, ReportsView, SettingsView, TasksView, VoyageView } from "./components/ScreenViews";
+import { LogbookView, ManualView, ReportsView, SettingsView, TasksView, VoyageView } from "./components/ScreenViews";
 import { OrdersView } from "./components/OrdersView";
 import { TankRobView } from "./components/TankRobView";
 import { QuickEventsPanel } from "./components/QuickEventsPanel";
@@ -20,6 +20,7 @@ function StatusRow() {
   const q = useBridgeStatus();
   return (
     <TopStatusBar
+      onRetry={() => void q.refetch()}
       now={now}
       status={q.data}
       statusAt={q.dataUpdatedAt}
@@ -58,15 +59,18 @@ export function App() {
         <TasksView />
       ) : view === "reports" ? (
         <ReportsView />
+      ) : view === "manual" ? (
+        <ManualView />
       ) : view === "settings" ? (
         <SettingsView />
       ) : (
         <DashboardLayout
           statusBar={<StatusRow />}
+          summary={<SummaryTiles />}
+          shortcuts={<Shortcuts />}
           tasks={<TasksPanel />}
           queue={<PendingQueuePanel />}
           quickEvents={<QuickEventsPanel />}
-          entryForm={<DynamicLogEntryForm />}
           activity={<RecentActivityPanel />}
           notes={<OperationalNotesPanel />}
           countersign={<CountersignPanel />}

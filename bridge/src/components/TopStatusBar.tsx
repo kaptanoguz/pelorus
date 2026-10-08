@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
-import type { BridgeStatus, NmeaSnapshot, Voyage } from "../api/types";
+import type { BridgeStatus, Voyage } from "../api/types";
 import {
-  NAV_STATUS_LABEL,
-  formatAge,
   formatClock,
   formatHeading,
   formatLat,
@@ -10,21 +8,15 @@ import {
   formatShipDateTime,
   formatZoneDescription,
 } from "../lib/format";
-import { ClockIcon, FlagIcon, GaugeIcon, HaltIcon, HeadingIcon, LinkOffIcon, PinIcon, ShipSketch } from "./icons";
-import { Card, Tag } from "./ui";
+import { ClockIcon, FlagIcon, GaugeIcon, HeadingIcon, PinIcon, ShipSketch } from "./icons";
+import { SystemHealth, navUnavailable, type HealthInput } from "./SystemHealth";
+import { Card, StatusBadge, Tag } from "./ui";
 
-export interface TopStatusBarProps {
-  now: Date;
-  /** Last status from the ship server; may be from the cache. */
-  status: BridgeStatus | undefined;
-  /** When `status` was last received (ms epoch), 0 if never. */
-  statusAt: number;
-  /** Did the last poll of the ship server succeed? */
-  serverReachable: boolean;
-  /** Navigation older than this is not shown as current. */
-  navStaleMs: number;
+export interface TopStatusBarProps extends HealthInput {
   /** The voyage plan, for the ETA. Undefined while it is loading. */
   voyage?: Voyage | null;
+  /** Retry the ship server (shown while it is offline). */
+  onRetry?: () => void;
 }
 
 /** PC clock vs GNSS UTC beyond this is flagged. */
@@ -32,38 +24,20 @@ const CLOCK_OFFSET_WARN_S = 2;
 
 const DATE_FMT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", weekday: "short", timeZone: "UTC" });
 
-/**
- * Why navigation values are not shown, or null when they are current.
- * Never shows an old position as if it were now: a lost feed or a silent
- * ship server blanks the values and says why.
- */
-function navUnavailable(p: TopStatusBarProps): { label: string; detail: string } | null {
-  const { status, statusAt, now, navStaleMs, serverReachable } = p;
-  if (!status) return { label: "NO DATA", detail: "No data from the ship server yet" };
-  if (!serverReachable || now.getTime() - statusAt > navStaleMs) {
-    return { label: "NO DATA", detail: `Ship server silent for ${formatAge(statusAt, now)}` };
-  }
-  const nav: NmeaSnapshot = status.nav;
-  if (nav.status !== "captured") {
-    return { label: NAV_STATUS_LABEL[nav.status], detail: nav.reason ?? "" };
-  }
-  return null;
-}
-
 /** "nmea0183://bridge-gps-1" -> "NMEA 0183"; the full feed is in the tooltip. */
 function feedLabel(feed: string | null | undefined): string {
   const scheme = feed?.split("://")[0] ?? "";
   return { nmea0183: "NMEA 0183", nmea2000: "NMEA 2000", signalk: "Signal K", manual: "Manual" }[scheme] ?? "GNSS";
 }
 
-function Metric({ icon, label, children, sub, title }: { icon: ReactNode; label: string; children: ReactNode; sub?: ReactNode; title?: string }) {
+function Metric({ icon, label, children, sub, title, className = "" }: { icon: ReactNode; label: string; children: ReactNode; sub?: ReactNode; title?: string; className?: string }) {
   return (
-    <div title={title} className="flex min-w-0 flex-col gap-2 px-5 py-4">
+    <div title={title} className={`flex min-w-0 flex-col gap-2 px-5 py-4 ${className}`}>
       <span className="flex items-center gap-2 whitespace-nowrap text-xs font-medium uppercase tracking-[0.06em] text-muted">
         <span className="text-accent">{icon}</span>
         {label}
       </span>
-      <span className="whitespace-nowrap font-mono text-data font-medium tabular-nums text-ink">{children}</span>
+      <span className="whitespace-nowrap font-mono text-[1.625rem] leading-tight font-medium tabular-nums text-ink">{children}</span>
       {sub && <span className="text-xs text-muted">{sub}</span>}
     </div>
   );
@@ -72,7 +46,7 @@ function Metric({ icon, label, children, sub, title }: { icon: ReactNode; label:
 const Unit = ({ children }: { children: ReactNode }) => <span className="ml-1 text-sm font-normal text-muted">{children}</span>;
 const Blank = () => <span className="text-muted">—</span>;
 
-function VesselCard({ status }: { status: BridgeStatus | undefined }) {
+function VesselCard({ status, navOff }: { status: BridgeStatus | undefined; navOff: { label: string } | null }) {
   const v = status?.vessel;
   return (
     <Card className="relative flex min-h-[10rem] flex-col justify-between overflow-hidden p-5">
@@ -84,6 +58,9 @@ function VesselCard({ status }: { status: BridgeStatus | undefined }) {
           {v && <Tag>{v.flag}</Tag>}
         </span>
         {v && <span className="text-sm text-muted">{v.vessel_type}</span>}
+        <span className="mt-2">
+          <StatusBadge health={!status ? "unknown" : navOff ? "caution" : "ok"}>{!status ? "Status unknown" : navOff ? "Navigation unavailable" : "Navigation live"}</StatusBadge>
+        </span>
       </div>
     </Card>
   );
@@ -140,7 +117,7 @@ function NavCard(props: TopStatusBarProps & { navOff: { label: string; detail: s
         <Unit>Z</Unit>
       </Metric>
 
-      <Metric icon={<PinIcon size={18} />} label={nav ? `Position (${feedLabel(nav.feed)})` : "Position"} title={nav?.feed ?? undefined}>
+      <Metric className="col-span-2 sm:col-span-1" icon={<PinIcon size={18} />} label={nav ? `Position (${feedLabel(nav.feed)})` : "Position"} title={nav?.feed ?? undefined}>
         {nav && nav.latitude != null && nav.longitude != null ? (
           <span className="flex flex-col leading-tight">
             <span>{formatLat(nav.latitude)}</span>
@@ -185,93 +162,16 @@ function NavCard(props: TopStatusBarProps & { navOff: { label: string; detail: s
   );
 }
 
-type Health = "ok" | "caution" | "alarm" | "unknown";
-
-const DOT: Record<Health, string> = {
-  ok: "bg-ok",
-  caution: "bg-caution",
-  alarm: "bg-alarm",
-  unknown: "bg-line",
-};
-
-/**
- * Health of the feeds the bridge screen can actually see. No percentage:
- * there is nothing measured behind one.
- */
-function HealthCard({ status, serverReachable, navOff, statusAt, now }: TopStatusBarProps & { navOff: { label: string } | null }) {
-  const known = serverReachable && status !== undefined;
-  const nav = status?.nav;
-  const sync = status?.sync;
-  const rows: { key: string; label: string; health: Health; title: string }[] = [
-    { key: "server", label: "Server", health: serverReachable ? "ok" : "alarm", title: serverReachable ? "Ship server connected" : "Ship server offline" },
-    {
-      key: "nmea",
-      label: "NMEA",
-      health: !known ? "unknown" : nav?.status === "no_feed" || nav?.status === "unavailable" ? "alarm" : nav?.status === "invalid_checksum" ? "caution" : "ok",
-      title: !known ? "Unknown" : nav?.status === "captured" ? "Feed live" : (nav?.reason ?? ""),
-    },
-    {
-      key: "gps",
-      label: "GPS",
-      health: !known ? "unknown" : navOff ? "alarm" : "ok",
-      title: !known ? "Unknown" : navOff ? navOff.label : "GNSS fix",
-    },
-    {
-      key: "sync",
-      label: "Sync",
-      health: !known || !sync ? "unknown" : sync.state === "online" ? "ok" : sync.state === "offline" ? "caution" : "alarm",
-      title: sync?.detail ?? (sync ? `Office sync ${sync.state}` : "Unknown"),
-    },
-  ];
-  const bad = rows.filter((r) => r.health === "alarm" || r.health === "caution");
-
-  return (
-    <Card className="flex flex-col justify-between gap-4 p-5">
-      <div className="flex flex-col gap-1">
-        <span className="text-xs font-semibold uppercase tracking-[0.06em] text-ink">System health</span>
-        {!serverReachable ? (
-          <span role="status" className="flex items-center gap-2 text-sm font-medium text-alarm">
-            <LinkOffIcon />
-            Ship server offline{statusAt ? ` · last data ${formatAge(statusAt, now)} ago` : ""}
-          </span>
-        ) : sync?.state === "halted" ? (
-          <span role="alert" title={sync.detail ?? undefined} className="flex items-center gap-2 text-sm font-medium text-alarm">
-            <HaltIcon />
-            Office sync halted · check
-          </span>
-        ) : sync?.state === "offline" ? (
-          <span title={sync.detail ?? undefined} className="text-sm font-medium text-caution">
-            Office sync offline · {sync.unsent_events} queued
-          </span>
-        ) : bad.length ? (
-          <span className="text-sm font-medium text-caution">{bad.map((b) => b.label).join(", ")} degraded</span>
-        ) : (
-          <span className="text-sm font-medium text-ok">All feeds OK</span>
-        )}
-      </div>
-      <ul className="grid grid-cols-4 gap-2">
-        {rows.map((r) => (
-          <li key={r.key} title={r.title} className="flex flex-col items-center gap-2">
-            <span className={`h-3 w-3 rounded-full ${DOT[r.health]}`} aria-hidden="true" />
-            <span className="text-xs font-medium uppercase text-muted">
-              {r.label}
-              <span className="sr-only">: {r.health}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
-}
-
 /** Top row: vessel, navigation from the NMEA snapshot, and feed health. */
 export function TopStatusBar(props: TopStatusBarProps) {
   const navOff = navUnavailable(props);
   return (
-    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(16rem,1fr)_minmax(0,2.6fr)_minmax(15rem,1fr)]">
-      <VesselCard status={props.status} />
-      <NavCard {...props} navOff={navOff} />
-      <HealthCard {...props} navOff={navOff} />
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="lg:col-span-2">
+        <NavCard {...props} navOff={navOff} />
+      </div>
+      <VesselCard status={props.status} navOff={navOff} />
+      <SystemHealth {...props} onRetry={props.onRetry} />
     </div>
   );
 }

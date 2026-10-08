@@ -29,7 +29,7 @@ export default {
       fontSize: { data: ["1.25rem", { lineHeight: "1.5rem" }] },
       // Soft card shadow from the day design; invisible on the dark themes.
       boxShadow: {
-        card: "0 1px 2px rgb(var(--c-shadow) / 0.05), 0 6px 20px -6px rgb(var(--c-shadow) / 0.08)",
+        card: "0 2px 8px rgb(var(--c-shadow) / 0.05)",
         raised: "0 6px 18px -4px rgb(var(--c-accent) / 0.45)",
       },
     },

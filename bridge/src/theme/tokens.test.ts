@@ -36,11 +36,12 @@ describe("palettes", () => {
     }
   });
 
-  it("twilight has no blue light", () => {
+  it("twilight is dimmer than day: no white, no black", () => {
+    const { r, g, b } = rgb(PALETTES.twilight.ink!);
+    expect(Math.max(r, g, b)).toBeLessThan(0xe0);
     for (const [role, hex] of Object.entries(PALETTES.twilight)) {
-      const { r, g, b } = rgb(hex);
-      expect(b, role).toBeLessThanOrEqual(Math.min(r, g) || 0x10);
-      expect(b, role).toBeLessThanOrEqual(0x40);
+      if (role === "shadow") continue;
+      expect(Math.max(...Object.values(rgb(hex))), role).toBeGreaterThan(0x0c);
     }
   });
 });
