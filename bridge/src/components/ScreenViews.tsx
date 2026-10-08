@@ -16,6 +16,7 @@ import { LogbookPageTable } from "./LogbookPageTable";
 import { OperationalNotesPanel, PendingQueuePanel, RecentActivityPanel, TasksPanel } from "./panels";
 import { BOOK_LABEL } from "./PinSignatureModal";
 import { ThemeToggle } from "./ThemeToggle";
+import { UpdateCard } from "./UpdateCard";
 import { TopStatusBar } from "./TopStatusBar";
 import { Card, CardHeader, Tag } from "./ui";
 import { BookIcon, ChartIcon, CompassIcon, GearIcon } from "./icons";
@@ -188,6 +189,7 @@ export function SettingsView() {
         </dl>
       </Card>
       <CrewCard />
+      <UpdateCard />
     </div>
   );
 }

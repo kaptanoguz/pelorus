@@ -16,7 +16,7 @@ else
   say CHECK "no systemd here; make sure the Docker service starts at boot"
 fi
 
-for s in backend frontend caddy; do
+for s in backend frontend updater caddy; do
   cid=$(docker compose ps -q "$s" 2>/dev/null)
   if [ -z "$cid" ]; then say FIX "$s is not created:  docker compose up -d"; ok=1; continue; fi
   policy=$(docker inspect -f '{{.HostConfig.RestartPolicy.Name}}' "$cid" 2>/dev/null)

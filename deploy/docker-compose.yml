@@ -5,11 +5,13 @@ services:
     build:
       context: ../core
       dockerfile: ../deploy/backend.Dockerfile
-    image: pelorus/ship-server:local
+    image: ${PELORUS_BACKEND_IMAGE:-pelorus/ship-server:local}
     restart: always
     env_file: .env
     environment:
       PELORUS_DB: /data/pelorus-ship.sqlite
+      PELORUS_VERSION: ${PELORUS_VERSION:-dev}
+      PELORUS_UPDATER_URL: http://updater:8081
       PELORUS_HOST_ROOT: /host
       # Default production: the licence bypass is ignored. A test installation sets PELORUS_ENV=development
       # (and PELORUS_BYPASS_LICENSE=true) in .env on purpose.
@@ -26,11 +28,32 @@ services:
     build:
       context: ../bridge
       dockerfile: ../deploy/frontend.Dockerfile
-    image: pelorus/bridge-ui:local
+    image: ${PELORUS_FRONTEND_IMAGE:-pelorus/bridge-ui:local}
     restart: always
     read_only: true
     tmpfs: [/tmp]
     networks: [internal]
+
+  # Software update. The only container with the Docker socket: it checks the signed release manifest at
+  # PELORUS_UPDATE_URL and swaps the backend and frontend images when the Master installs an update on the bridge.
+  # It can reach the internet (the manifest); the backend and frontend cannot.
+  updater:
+    build:
+      context: ../core
+      dockerfile: ../deploy/updater.Dockerfile
+    image: pelorus/updater:local
+    restart: always
+    env_file: .env
+    environment:
+      PELORUS_DEPLOY_DIR: /deploy
+      PELORUS_UPDATER_STATE: /state
+      PELORUS_VERSION: ${PELORUS_VERSION:-dev}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - .:/deploy:ro
+      - ./.update.env:/deploy/.update.env
+      - updater-state:/state
+    networks: [internal, wan]
 
   caddy:
     image: caddy:2.10-alpine
@@ -53,8 +76,10 @@ networks:
   internal:
     internal: true
   lan: {}
+  wan: {}
 
 volumes:
   ship-data:
+  updater-state:
   caddy-data:
   caddy-config:

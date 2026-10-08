@@ -670,3 +670,31 @@ export interface VoyagePlanRequest {
   eta_at?: string | null;
   distance_nm?: number | null;
 }
+
+/** core: update_api.UpdateView. What the updater service last found or did. */
+export interface UpdateStatus {
+  /** The version running now. */
+  version: string;
+  state:
+    | "idle"
+    | "up_to_date"
+    | "available"
+    | "applying"
+    | "done"
+    | "failed"
+    | "rolled_back"
+    | "check_failed"
+    | "unavailable";
+  available: { version: string; released_at: string; notes: string; blocked: string | null } | null;
+  phase: string | null;
+  target: string | null;
+  error: string | null;
+  message: string | null;
+  checked_at: string | null;
+  configured: boolean;
+}
+
+export interface InstallUpdateRequest {
+  officer_id: string;
+  pin: string;
+}

@@ -21,6 +21,7 @@ import type {
   ChecklistRun,
   CountersignRequest,
   CrewMember,
+  UpdateStatus,
   FormBook,
   FormOptions,
   Voyage,
@@ -63,6 +64,9 @@ export type ShipEntriesApi = Pick<
   | "clearManualFix"
   | "downloadReport"
   | "getCrew"
+  | "getUpdateStatus"
+  | "checkForUpdate"
+  | "installUpdate"
   | "enrolMember"
   | "setMemberActive"
   | "resetMemberPin"
@@ -232,6 +236,9 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
         new_pin,
         authorized_by: { user_id: master_id, pin: master_pin },
       }),
+    getUpdateStatus: () => call<UpdateStatus>("GET", "/v1/system/update"),
+    checkForUpdate: () => call<UpdateStatus>("POST", "/v1/system/update/check"),
+    installUpdate: (req) => call<UpdateStatus>("POST", "/v1/system/update/apply", req),
     getStatus: () => call<BridgeStatus>("GET", "/v1/status"),
     getRecentActivity: () => call<ActivityItem[]>("GET", "/v1/activity"),
     getOperationalNotes: () => call<OperationalNote[]>("GET", "/v1/notes"),

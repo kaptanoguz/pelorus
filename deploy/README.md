@@ -2,7 +2,8 @@
 
 ```bash
 cd deploy
-cp .env.example .env        # vessel IMO, station token, PELORUS_HOSTS
+cp .env.example .env        # vessel IMO, station token, PELORUS_HOSTS, PELORUS_UPDATER_TOKEN
+touch .update.env           # image pins written by the updater (see "Software update")
 docker compose up -d --build
 ```
 
@@ -25,6 +26,26 @@ certutil -addstore -f Root pelorus-root-ca.crt
 
 `PELORUS_NMEA` needs the backend on the LAN: add `lan` to the backend's networks
 (and `ports: ["10110:10110/udp"]` for a UDP feed) when a feed is configured.
+
+## Software update
+
+The Master updates the ship from the bridge: **Settings > Software update > Check for updates**, then **Install**
+with their PIN. No terminal, no GitHub.
+
+How it works. The `updater` container fetches the release manifest from `PELORUS_UPDATE_URL`
+(https, signed by the vendor). It verifies the signature itself, refuses an unsigned or older release, pulls the
+two images named in the manifest (pinned by digest), swaps `backend` and `frontend`, and waits for `/health`. If
+the new version does not come up healthy, it puts the previous one back. Before it starts, the ship server copies
+its database to `backups/` next to it (the last five are kept). The data volume is never touched. The installed
+version and image pins are kept in `.update.env`, so a later `docker compose up -d` stays on the updated version.
+
+- `updater` is the only container with the Docker socket and the only one with a route to the internet; the ship
+  server and the bridge UI stay on the internal network. It answers only the ship server, with `PELORUS_UPDATER_TOKEN`.
+- Updating works on an unlicensed or lapsed copy too.
+- The updater and Caddy are not replaced by an update; rebuild them with `docker compose up -d --build updater`.
+- Vendor side: `core/tools/sign_release.py` makes the key pair and signs the manifest (see its docstring). Until the
+  public key is committed as `core/pelorus_core/update_public_key.pem`, a build trusts no update. A test installation
+  can set `PELORUS_ENV=development` and `PELORUS_UPDATE_ALLOW_UNSIGNED=true`.
 
 ## After a power cut
 

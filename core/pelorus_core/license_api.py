@@ -17,7 +17,11 @@ from typing import Any
 from .license_validator import LicenseGuard, LicenseStatus
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
-OPEN_WRITES = (re.compile(r"^/v1/entries/[^/]+/validate$"), re.compile(r"^/v1/auth/crew(/|$)"))
+OPEN_WRITES = (
+    re.compile(r"^/v1/entries/[^/]+/validate$"),
+    re.compile(r"^/v1/auth/crew(/|$)"),
+    re.compile(r"^/v1/system/update(/|$)"),  # an unlicensed or lapsed copy must still be able to update
+)
 
 
 class ReadOnlyMiddleware:

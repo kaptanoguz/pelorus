@@ -18,6 +18,7 @@ import type {
   SignRequest,
   VesselProfileRequest,
   ManualFixInput,
+  InstallUpdateRequest,
 } from "./types";
 
 /** With VITE_SHIP_API_URL set every call goes to the ship server; without it the bridge shows demo data. */
@@ -376,6 +377,37 @@ export function useSetVoyage() {
       client.setQueryData(voyageKey, v);
       return client.invalidateQueries({ queryKey: ["form-options"] });
     },
+  });
+}
+
+export const updateKey = ["update-status"] as const;
+
+/** Slow while idle; fast while an install runs, and through the restart when the server does not answer. */
+export const useUpdateStatus = (fast: boolean) =>
+  useQuery({
+    queryKey: updateKey,
+    queryFn: () => bridgeApi.getUpdateStatus(),
+    refetchInterval: fast ? 2_000 : 5 * 60_000,
+    retry: false,
+  });
+
+export function useCheckForUpdate() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => bridgeApi.checkForUpdate(),
+    retry: false,
+    networkMode: "always",
+    onSuccess: (v) => client.setQueryData(updateKey, v),
+  });
+}
+
+export function useInstallUpdate() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (req: InstallUpdateRequest) => bridgeApi.installUpdate(req),
+    retry: false,
+    networkMode: "always",
+    onSuccess: (v) => client.setQueryData(updateKey, v),
   });
 }
 

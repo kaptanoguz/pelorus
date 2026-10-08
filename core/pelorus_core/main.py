@@ -71,6 +71,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .auth.api import create_router as auth_router
 from .auth.crew import CrewDirectory
 from .auth.service import AuthService
@@ -103,6 +104,8 @@ from .ship_profile import create_router as ship_profile_router
 from .store import SqliteEventStore
 from .tank_soundings import RobConfig, TankSoundingService, load_rob_config
 from .tank_soundings import create_router as tank_soundings_router
+from .update_api import UpdateService, http_call
+from .update_api import create_router as update_router
 from .validation import ValidationService
 from .validation import create_router as validation_router
 from .voyage import VoyageService
@@ -159,6 +162,7 @@ class ShipServices:
     license: LicenseGuard | None = None  # None: not enforced (library and test use); app_from_env always sets it
     vessel: VesselInfo = field(default_factory=VesselInfo)
     closers: list[Any] = field(default_factory=list)
+    updates: UpdateService | None = None  # None: the update routes answer "not set up"
 
 
 def create_ship_app(services: ShipServices, settings: ShipSettings | None = None) -> Any:
@@ -274,6 +278,9 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
     app.include_router(reports_router(*reports_args, auth=services.auth))
     app.include_router(reports_router(*reports_args), dependencies=[Depends(require_station)])
     app.include_router(ship_profile_router(profile, services.auth, services.directory))
+    app.include_router(
+        update_router(services.updates or UpdateService(None, services.auth, __version__, None, None))
+    )
 
     return app
 
@@ -321,6 +328,14 @@ def services_from_env(env: dict[str, str] | None = None) -> ShipServices:
         for k in ("call_sign", "port_of_registry", "mmsi")
     }
     services.verify_base_url = env.get("PELORUS_VERIFY_URL") or DEFAULT_VERIFY_URL
+    token = env.get("PELORUS_UPDATER_TOKEN", "")
+    services.updates = UpdateService(
+        store,
+        auth,
+        env.get("PELORUS_VERSION") or __version__,
+        http_call(env.get("PELORUS_UPDATER_URL", "http://updater:8081"), token) if len(token) >= 16 else None,
+        Path(db).resolve().parent / "backups" if db != ":memory:" else None,
+    )
     services.profile = ShipProfileStore(db, imo, services.vessel, services.particulars_extra)
     services.closers.append(services.profile)
     return services
