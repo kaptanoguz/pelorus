@@ -455,14 +455,20 @@ function FieldInput({ field, value, pick, widen, onChange }: { field: LogField; 
   }
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-xs font-medium text-muted">
-        {label}
-        {field.nmea && (
-          <span id={`${id}-hint`} className="ml-2 rounded bg-info/10 px-1.5 py-0.5 font-mono text-[0.65rem] text-info">
+      <div className="flex items-center justify-between gap-2">
+        <label htmlFor={id} className="text-xs font-medium text-muted">
+          {label}
+        </label>
+        {field.nmea ? (
+          <span id={`${id}-hint`} title="Filled from the sensor feed when left empty" className="rounded bg-info/10 px-1.5 py-0.5 font-mono text-[0.65rem] font-semibold text-info">
             NMEA
           </span>
+        ) : (
+          <span title="Typed by the officer" className="rounded bg-raised px-1.5 py-0.5 font-mono text-[0.65rem] font-semibold text-muted">
+            MANUAL
+          </span>
         )}
-      </label>
+      </div>
       {input}
     </div>
   );

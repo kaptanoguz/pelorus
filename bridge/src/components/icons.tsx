@@ -96,6 +96,14 @@ export const BookIcon = icon(<><path d="M5 4h11a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2
 export const TaskIcon = icon(<><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 12l3 3 5-6" /></>);
 export const ChartIcon = icon(<path d="M6 20V10M12 20V4M18 20v-7" />);
 export const GearIcon = icon(<><circle cx="12" cy="12" r="3" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></>);
+export const MoreIcon = icon(<><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></>);
+export const AlertIcon = icon(<><path d="M12 3l10 18H2z" /><path d="M12 10v5M12 18v.01" /></>);
+export const HelpIcon = icon(<><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17v.01" /></>);
+export const RefreshIcon = icon(<><path d="M20 8a8 8 0 0 0-14.5-2.5M4 4v4h4" /><path d="M4 16a8 8 0 0 0 14.5 2.5M20 20v-4h-4" /></>);
+export const OffIcon = icon(<><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></>);
+export const ShipIcon = icon(<><path d="M3 15h18l-2.5 5h-13z" /><path d="M6 15V9h9v6M9 9V5h4v4" /></>);
+export const PlusIcon = icon(<path d="M12 5v14M5 12h14" />);
+export const EditIcon = icon(<><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></>);
 export const XIcon = icon(<path d="M6 6l12 12M18 6L6 18" />);
 
 /** Pelorus mark: a pelorus vane (sighting compass), not a stock logo. */

@@ -8,7 +8,7 @@ import { CheckIcon, DocIcon } from "./icons";
 import { IssueOrderForm } from "./IssueOrderForm";
 import { OrderReadModal } from "./OrderReadModal";
 import { RANK_LABEL } from "./PinSignatureModal";
-import { Card, CardHeader, Tag, buttonPrimary } from "./ui";
+import { Card, CardHeader, Tag, buttonPrimary, PageTitle, StateBlock } from "./ui";
 
 /** "07-OCT-2026 21:40Z" or, with the ship's offset, "…21:40 ZD −3". */
 const at = (iso: string, offset: number) =>
@@ -94,24 +94,22 @@ export function OrdersView() {
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="text-accent">
-          <DocIcon />
-        </span>
-        <h1 className="text-sm font-semibold uppercase tracking-[0.06em] text-ink">Master's &amp; night orders</h1>
-        {q.isSuccess && (
-          <Tag tone={unread ? "caution" : "ok"}>{unread ? `${unread} not read by all` : "Read by all"}</Tag>
-        )}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <PageTitle icon={<DocIcon />} sub="Standing orders in force and tonight's night order. Each officer on watch signs as read; a new text must be read again.">
+          Master's &amp; night orders
+        </PageTitle>
+        {q.isSuccess && <Tag tone={unread ? "caution" : "ok"}>{unread ? `${unread} not read by all` : "Read by all"}</Tag>}
       </div>
 
-      {q.isError && (
+      {q.isError && q.data !== undefined && (
         <p role="status" className="rounded-lg bg-caution/10 px-3 py-2 text-sm text-caution">
-          {q.data !== undefined
-            ? `Ship server unreachable. Showing orders from ${formatClock(new Date(q.dataUpdatedAt))}Z (${formatAge(q.dataUpdatedAt, now)} ago). Reading cannot be signed now.`
-            : "Ship server unreachable. Nothing cached yet."}
+          {`Ship server unreachable. Showing orders from ${formatClock(new Date(q.dataUpdatedAt))}Z (${formatAge(q.dataUpdatedAt, now)} ago). Reading cannot be signed now.`}
         </p>
       )}
-      {q.isPending && !q.isError && <p className="text-sm text-muted">Loading…</p>}
+      {q.isError && q.data === undefined && (
+        <StateBlock kind="offline" title="Unable to retrieve orders." detail="Ship server unreachable. Nothing cached yet." onRetry={() => void q.refetch()} />
+      )}
+      {q.isPending && !q.isError && <StateBlock kind="loading" title="Loading orders…" />}
 
       {q.data !== undefined && (
         <>

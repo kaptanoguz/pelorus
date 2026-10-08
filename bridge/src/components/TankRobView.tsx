@@ -6,7 +6,7 @@ import { formatAge, formatShipDateTime } from "../lib/format";
 import { useNow } from "../lib/useNow";
 import { useWatchStore } from "../state/watchStore";
 import { TankIcon } from "./icons";
-import { ModalFrame, Tag, buttonPrimary, buttonSecondary, Card, type Tone } from "./ui";
+import { ModalFrame, PageTitle, StateBlock, Tag, buttonPrimary, buttonSecondary, Card, type Tone } from "./ui";
 
 const PRODUCT_LABEL: Record<TankProduct, string> = {
   hfo: "HFO",
@@ -167,11 +167,10 @@ export function TankRobView() {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="text-accent">
-          <TankIcon />
-        </span>
-        <h1 className="text-sm font-semibold uppercase tracking-[0.06em] text-ink">Tank ROB</h1>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <PageTitle icon={<TankIcon />} sub="Remaining on board by tank, from the last sounding. Levels are not read from sensors.">
+          Tanks
+        </PageTitle>
         {data && data.alerts.some((a) => a.severity === "critical") && <Tag tone="alarm">Critical</Tag>}
       </div>
 
@@ -180,14 +179,15 @@ export function TankRobView() {
           Demo figures. Nothing here was sounded and nothing can be recorded.
         </p>
       )}
-      {q.isError && (
+      {q.isError && data && (
         <p role="status" className="rounded-lg bg-caution/10 px-3 py-2 text-sm text-caution">
-          {data
-            ? `Ship server unreachable. Showing the readings from ${formatAge(q.dataUpdatedAt, now)} ago. Soundings cannot be recorded now.`
-            : "Ship server unreachable. Nothing cached yet."}
+          {`Ship server unreachable. Showing the readings from ${formatAge(q.dataUpdatedAt, now)} ago. Soundings cannot be recorded now.`}
         </p>
       )}
-      {q.isPending && !q.isError && <p className="text-sm text-muted">Loading…</p>}
+      {q.isError && !data && (
+        <StateBlock kind="offline" title="Unable to retrieve tank readings." detail="Ship server unreachable. Nothing cached yet." onRetry={() => void q.refetch()} />
+      )}
+      {q.isPending && !q.isError && <StateBlock kind="loading" title="Loading tank readings…" />}
 
       {data && data.alerts.length > 0 && (
         <ul aria-label="Alerts" className="flex flex-col gap-2">

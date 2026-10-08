@@ -14,6 +14,7 @@ import {
   useRecentActivity,
   useSetSensorField,
 } from "../api/queries";
+import { useNow } from "../lib/useNow";
 import { useWatchStore } from "../state/watchStore";
 import { useWatchOfficer } from "../state/useWatchOfficer";
 import { ValidationRejected } from "../api/client";
@@ -46,7 +47,18 @@ const label = (key: string) => key.charAt(0).toUpperCase() + key.slice(1).replac
 
 const PRIORITY_TONE: Record<AssignedChecklist["priority"], Tone> = { high: "alarm", medium: "caution", low: "info" };
 
+/** "DUE IN 35 MIN" / "OVERDUE 2 H" from the checklist's due time; null when it has none. */
+export function dueLabel(dueAt: string | null | undefined, now: Date): { text: string; tone: Tone } | null {
+  if (!dueAt) return null;
+  const min = Math.round((new Date(dueAt).getTime() - now.getTime()) / 60_000);
+  const span = (m: number) => (m >= 120 ? `${Math.floor(m / 60)} H` : m >= 60 ? `${Math.floor(m / 60)} H ${m % 60} MIN` : `${m} MIN`);
+  if (min < 0) return { text: `Overdue ${span(-min)}`, tone: "alarm" };
+  return { text: `Due in ${span(min)}`, tone: min <= 60 ? "caution" : "info" };
+}
+
 function TaskCard({ c, onOpen }: { c: AssignedChecklist; onOpen: (c: AssignedChecklist) => void }) {
+  const now = useNow();
+  const due = dueLabel(c.due_at, now);
   const done = c.run ? Object.values(c.run.items).filter((s) => s !== "open").length : 0;
   const percent = c.item_count ? (done / c.item_count) * 100 : 0;
   return (
@@ -63,6 +75,8 @@ function TaskCard({ c, onOpen }: { c: AssignedChecklist; onOpen: (c: AssignedChe
           <span className="flex flex-wrap gap-2">
             <Tag>{c.category}</Tag>
             <Tag tone={PRIORITY_TONE[c.priority]}>{c.priority}</Tag>
+            <Tag tone={c.run ? "accent" : "info"}>{c.run ? "In progress" : "Not started"}</Tag>
+            {due && <Tag tone={due.tone}>{due.text}</Tag>}
           </span>
           <span className="text-sm text-muted">{c.description}</span>
           <span className="flex items-center gap-2 text-sm text-muted">
@@ -82,7 +96,7 @@ export function TasksPanel() {
   const [open, setOpen] = useState<AssignedChecklist | null>(null);
   return (
     <>
-      <Panel title="Watch tasks" icon={<ClockIcon />} query={query} count={(d) => d.length}>
+      <Panel title="Watch tasks" icon={<ClockIcon />} query={query} count={(d) => d.length} empty="No watch tasks scheduled.">
         {(lists) => (
           <ul className="flex flex-col gap-3">
             {lists.map((c) => (
@@ -527,7 +541,7 @@ const DOT_TONE = { ok: "bg-ok", caution: "bg-caution", alarm: "bg-alarm" } as co
 export function RecentActivityPanel() {
   const query = useRecentActivity();
   return (
-    <Panel title="Recent activity" icon={<ListIcon />} query={query}>
+    <Panel title="Recent activity" icon={<ListIcon />} query={query} empty="No recent activity.">
       {(items) => (
         <ul className="flex flex-col">
           {items.map((a) => (
@@ -547,7 +561,7 @@ export function RecentActivityPanel() {
 export function OperationalNotesPanel() {
   const query = useOperationalNotes();
   return (
-    <Panel title="Operational notes" icon={<DocIcon />} query={query}>
+    <Panel title="Operational notes" icon={<DocIcon />} query={query} empty="No operational notes.">
       {(notes) => (
         <ul className="flex flex-col gap-3">
           {notes.map((n) => (
