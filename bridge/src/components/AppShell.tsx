@@ -28,8 +28,8 @@ const NAV: Record<View, NavItem> = {
   settings: { label: "Settings", icon: <GearIcon />, view: "settings" },
 };
 
-/** Desktop sidebar: everything. Mobile bottom bar: the first four, the rest under More. */
-const SIDEBAR: View[] = ["home", "voyage", "logbook", "tasks", "orders", "tanks", "reports", "manual"];
+/** Desktop top bar: everything. Mobile bottom bar: the first four, the rest under More. */
+const TOPNAV: View[] = ["home", "voyage", "logbook", "tasks", "orders", "tanks", "reports", "manual"];
 const BOTTOM: View[] = ["home", "voyage", "logbook", "tasks"];
 const MORE: View[] = ["orders", "tanks", "reports", "manual", "settings"];
 
@@ -74,11 +74,11 @@ function HeaderStatus({ reachable, sync }: { reachable: boolean; sync: SyncStatu
   );
 }
 
-function NavButton({ item, active, onSelect, layout }: { item: NavItem; active: boolean; onSelect: (v: View) => void; layout: "side" | "bottom" }) {
+function NavButton({ item, active, onSelect, layout }: { item: NavItem; active: boolean; onSelect: (v: View) => void; layout: "top" | "bottom" }) {
   const base = "transition-colors";
   const cls =
-    layout === "side"
-      ? `${base} flex min-h-[3rem] w-full items-center gap-3 rounded-lg border-l-[3px] px-4 text-sm font-medium ${
+    layout === "top"
+      ? `${base} flex min-h-[3.25rem] items-center gap-2 whitespace-nowrap border-b-[3px] px-4 text-sm font-medium ${
           active ? "border-accent bg-accent/10 text-accent" : "border-transparent text-ink hover:bg-raised"
         }`
       : `${base} flex min-h-[3.5rem] flex-1 flex-col items-center justify-center gap-0.5 border-t-[3px] text-[0.7rem] font-medium ${
@@ -196,25 +196,22 @@ export function AppShell({ officer, notice, children }: { officer: Officer | nul
       {account && <AccountModal onClose={() => setAccount(false)} />}
       {more && <MoreSheet view={view} onSelect={select} onClose={() => setMore(false)} />}
 
-      <div className="flex flex-1">
-        <nav aria-label="Sections" className="sticky top-[3.75rem] hidden h-[calc(100dvh-3.75rem)] w-52 shrink-0 flex-col justify-between border-r border-line bg-surface py-4 lg:flex">
-          <ul className="flex flex-col gap-1 px-3">
-            {SIDEBAR.map((v) => (
-              <li key={v}>
-                <NavButton item={NAV[v]} active={view === v} onSelect={select} layout="side" />
-              </li>
-            ))}
-          </ul>
-          <div className="flex flex-col gap-2 px-3">
-            <NavButton item={NAV.settings} active={view === "settings"} onSelect={select} layout="side" />
-            <p className="px-4 font-mono text-xs text-muted">v{__APP_VERSION__}</p>
-          </div>
-        </nav>
+      <nav aria-label="Sections" className="hidden overflow-x-auto border-b border-line bg-surface px-4 lg:flex lg:px-6">
+        <ul className="flex gap-1">
+          {[...TOPNAV, "settings" as View].map((v) => (
+            <li key={v}>
+              <NavButton item={NAV[v]} active={view === v} onSelect={select} layout="top" />
+            </li>
+          ))}
+        </ul>
+      </nav>
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <main className="flex-1 p-4 pb-24 lg:p-6 lg:pb-6">{children}</main>
-          <footer className="border-t border-line px-6 py-4 pb-24 text-xs text-muted lg:pb-4">© 2026 Pelorus. All rights reserved.</footer>
-        </div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <main className="flex-1 p-4 pb-24 lg:p-6 lg:pb-6">{children}</main>
+        <footer className="flex justify-between border-t border-line px-6 py-4 pb-24 text-xs text-muted lg:pb-4">
+          <span>© 2026 Pelorus. All rights reserved.</span>
+          <span className="font-mono">v{__APP_VERSION__}</span>
+        </footer>
       </div>
 
       <nav aria-label="Screens" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">

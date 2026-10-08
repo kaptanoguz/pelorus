@@ -18,8 +18,8 @@ import { BOOK_LABEL } from "./PinSignatureModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { UpdateCard } from "./UpdateCard";
 import { TopStatusBar } from "./TopStatusBar";
-import { Card, CardHeader, DataRow, PageTitle, Tag } from "./ui";
-import { BookIcon, ChartIcon, CompassIcon, EditIcon, GearIcon, ShipIcon } from "./icons";
+import { Card, CardHeader, PageTitle, Tag } from "./ui";
+import { BookIcon, ChartIcon, CompassIcon, EditIcon, GearIcon } from "./icons";
 import type { Book } from "../api/types";
 
 /** Voyage: where the ship is now (the ship server's navigation snapshot), vessel and recent events. */
@@ -33,26 +33,22 @@ export function VoyageView() {
       <PageTitle icon={<CompassIcon />} sub="Navigation now, the vessel and the voyage plan. Values come from the NMEA feed; nothing old is shown as current.">Voyage</PageTitle>
       <TopStatusBar now={now} status={q.data} statusAt={q.dataUpdatedAt} serverReachable={q.isSuccess && !q.isError} navStaleMs={NAV_STALE_MS} voyage={voyage.data} />
       {v && (
-        <Card>
-          <CardHeader icon={<ShipIcon />} title="Vessel" />
-          <dl className="grid grid-cols-1 gap-x-8 px-5 pb-4 md:grid-cols-2">
-            {(
-              [
-                ["Name", v.name],
-                ["IMO", v.imo],
-                ["Flag", v.flag],
-                ["Type", v.vessel_type],
-                ["Call sign", v.call_sign],
-                ["Ship's time", `${formatShipDateTime(now.getTime(), v.ship_time_offset_min)} (${formatZoneDescription(v.ship_time_offset_min)})`],
-                ["Office sync", q.data!.sync.state + (q.data!.sync.detail ? `: ${q.data!.sync.detail}` : "")],
-              ] as [string, string | undefined][]
-            )
-              .filter(([, val]) => val)
-              .map(([k, val]) => (
-                <DataRow key={k} label={k}>
-                  {val}
-                </DataRow>
-              ))}
+        <Card className="p-5">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+            {[
+              ["Vessel", v.name],
+              ["IMO", v.imo],
+              ["Flag", v.flag || "–"],
+              ["Type", v.vessel_type || "–"],
+              ["Call sign", v.call_sign || "–"],
+              ["Ship's time", `${formatShipDateTime(now.getTime(), v.ship_time_offset_min)} (${formatZoneDescription(v.ship_time_offset_min)})`],
+              ["Office sync", q.data!.sync.state + (q.data!.sync.detail ? `: ${q.data!.sync.detail}` : "")],
+            ].map(([k, val]) => (
+              <div key={k} className="flex flex-col">
+                <dt className="text-xs uppercase tracking-[0.06em] text-muted">{k}</dt>
+                <dd className="text-ink">{val}</dd>
+              </div>
+            ))}
           </dl>
         </Card>
       )}

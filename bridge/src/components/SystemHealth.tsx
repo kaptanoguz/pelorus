@@ -112,12 +112,12 @@ export function SystemHealth({ onRetry, ...p }: HealthInput & { onRetry?: () => 
       </div>
       <dl className="flex flex-col">
         {rows.map((r) => (
-          <div key={r.key} title={r.hint ?? r.detail} className="grid grid-cols-[3.5rem_7rem_minmax(0,1fr)] items-center gap-2 border-t border-line py-2 text-sm">
+          <div key={r.key} title={r.hint ?? r.detail} className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-2 border-t border-line py-1.5 text-sm">
             <dt className="font-medium text-ink">{r.label}</dt>
-            <dd>
+            <dd className="flex flex-wrap items-baseline gap-x-2">
               <StatusBadge health={r.health}>{r.word}</StatusBadge>
+              {r.health !== "ok" && <span className="text-xs text-muted">{r.detail}</span>}
             </dd>
-            <dd className="truncate text-xs text-muted">{r.detail}</dd>
           </div>
         ))}
       </dl>

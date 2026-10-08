@@ -37,7 +37,7 @@ function Metric({ icon, label, children, sub, title, className = "" }: { icon: R
         <span className="text-accent">{icon}</span>
         {label}
       </span>
-      <span className="whitespace-nowrap font-mono text-[1.625rem] leading-tight font-medium tabular-nums text-ink">{children}</span>
+      <span className="whitespace-nowrap font-mono text-data font-medium tabular-nums text-ink">{children}</span>
       {sub && <span className="text-xs text-muted">{sub}</span>}
     </div>
   );
@@ -166,11 +166,9 @@ function NavCard(props: TopStatusBarProps & { navOff: { label: string; detail: s
 export function TopStatusBar(props: TopStatusBarProps) {
   const navOff = navUnavailable(props);
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <div className="lg:col-span-2">
-        <NavCard {...props} navOff={navOff} />
-      </div>
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(16rem,1fr)_minmax(0,2.6fr)_minmax(15rem,1fr)]">
       <VesselCard status={props.status} navOff={navOff} />
+      <NavCard {...props} navOff={navOff} />
       <SystemHealth {...props} onRetry={props.onRetry} />
     </div>
   );
