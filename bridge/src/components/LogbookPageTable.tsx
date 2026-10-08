@@ -14,7 +14,7 @@ import { Tag, buttonSecondary } from "./ui";
  * The entries of the selected logbook on the selected ship's day. The book and the day are the ones chosen in
  * the countersignature card (shared state), so changing the book there changes this table.
  */
-export function LogbookPageTable({ withControls = false }: { withControls?: boolean }) {
+export function LogbookPageTable({ withControls = false, bookSelect = true }: { withControls?: boolean; bookSelect?: boolean }) {
   const now = useNow();
   const offset = useBridgeStatus().data?.vessel.ship_time_offset_min ?? 0;
   const book = useViewStore((s) => s.book);
@@ -33,7 +33,8 @@ export function LogbookPageTable({ withControls = false }: { withControls?: bool
         <div className="flex flex-col gap-3 px-2">
           {withControls && (
             <div className="flex flex-wrap items-center gap-3">
-              <select
+              {bookSelect && (
+                <select
                 aria-label="Book"
                 value={book}
                 onChange={(ev) => setBook(ev.target.value as typeof book)}
@@ -45,6 +46,7 @@ export function LogbookPageTable({ withControls = false }: { withControls?: bool
                   </option>
                 ))}
               </select>
+              )}
               <button type="button" aria-label="Previous day" onClick={() => setDaysBack(daysBack + 1)} className={`${buttonSecondary} min-w-touch px-3`}>
                 ‹
               </button>
