@@ -756,7 +756,8 @@ export const mockBridgeApi: BridgeApi = {
       },
     ]),
 
-  getPendingEntries: () => respond(() => queue().filter((e) => e.status === "pending" || e.status === "approved")),
+  getPendingEntries: () =>
+    respond(() => queue().filter((e) => e.status === "pending" || e.status === "approved")),
 
   getSuggestedEvents: () => respond((): SuggestedEvent[] => DEMO_EVENTS.map(({ title: _title, ...ev }) => ev)),
 

@@ -25,7 +25,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .auth.crew import CrewDirectory
 from .logbook import Logbook, NotAuthorized
-from .models import Officer, SourceKind
+from .auth.roles import Role
+from .models import Book, Officer, SourceKind
 from .projection import EntryState, EntryStatus, InvalidTransition
 from .validation import ValidationFailed, ValidationService, validation_error
 
@@ -108,9 +109,29 @@ def create_router(logbook: Logbook, directory: CrewDirectory, validation: Valida
             raise _err(422, "invalid", str(e)) from e
 
     @router.get("/queue", response_model=list[EntryState])
-    def queue() -> list[EntryState]:
-        """Drafts waiting for approval, and approved entries waiting for a signature."""
-        return [s for s in logbook.entries() if s.status in (EntryStatus.PENDING, EntryStatus.APPROVED)]
+    def queue(officer_id: str | None = None) -> list[EntryState]:
+        """Drafts waiting for approval, and approved entries waiting for a signature.
+
+        With ``officer_id`` the list is that officer's: the lines they opened, plus lines nobody on board
+        can be named as the author of (old drafts; the bridge shows them as unassigned). The master sees
+        every line; the chief engineer every engine log line and their own. Without ``officer_id`` it is the
+        whole queue (tools, the office). 404 ``unknown_user`` for someone not on board."""
+        waiting = [s for s in logbook.entries() if s.status in (EntryStatus.PENDING, EntryStatus.APPROVED)]
+        if officer_id is None:
+            return waiting
+        who = directory.get(officer_id)
+        if who is None or not who.member.active:
+            raise _err(404, "unknown_user", f"no active crew member {officer_id}")
+        roles = who.member.roles
+        if Role.MASTER in roles:
+            return waiting
+        return [
+            s
+            for s in waiting
+            if s.current.author_id == officer_id
+            or (Role.CHIEF_ENGINEER in roles and s.current.book is Book.ENGINE)
+            or directory.get(s.current.author_id) is None
+        ]
 
     @router.post("/{entry_id}/approve", response_model=EntryState)
     def approve(entry_id: UUID, body: ApproveBody) -> EntryState:

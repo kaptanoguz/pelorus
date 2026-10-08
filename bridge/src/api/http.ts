@@ -160,7 +160,8 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
   const run = (runId: string) => `/v1/checklists/runs/${encodeURIComponent(runId)}`;
 
   return {
-    getPendingEntries: () => call<QueuedEntry[]>("GET", "/v1/entries/queue"),
+    getPendingEntries: (officerId?: string) =>
+      call<QueuedEntry[]>("GET", `/v1/entries/queue${officerId ? `?officer_id=${encodeURIComponent(officerId)}` : ""}`),
     validateEntry: (entryId) => call<ValidationReport>("POST", `/v1/entries/${encodeURIComponent(entryId)}/validate`),
     approveEntry: (entryId, revision, officerId, lateEntryReason) =>
       call<QueuedEntry>("POST", `/v1/entries/${encodeURIComponent(entryId)}/approve`, {
