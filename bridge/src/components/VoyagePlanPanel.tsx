@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useSetVoyage, useVoyage } from "../api/queries";
+import { useBridgeStatus, useSetVoyage, useVoyage } from "../api/queries";
 import type { VoyagePort, VoyageStep } from "../api/types";
+import { formatShipDateTime, isoToShipLocal, shipLocalToIso } from "../lib/format";
 import { useWatchOfficer } from "../state/useWatchOfficer";
 import { CompassIcon } from "./icons";
 import { Panel } from "./Panel";
@@ -15,6 +16,11 @@ const PURPOSES: { value: Purpose; label: string }[] = [
 ];
 const STATUS_TONE: Record<VoyageStep["status"], Tone> = { done: "ok", in_progress: "caution", pending: "info" };
 const STATUS_LABEL: Record<VoyageStep["status"], string> = { done: "Done", in_progress: "In progress", pending: "Planned" };
+/** 52.3 -> "2 d 4 h". */
+function formatHours(h: number): string {
+  const total = Math.round(h);
+  return total >= 48 ? `${Math.floor(total / 24)} d ${total % 24} h` : `${total} h`;
+}
 const INPUT = "min-h-touch w-full rounded-xl border border-line bg-canvas px-3 text-base text-ink";
 
 /**
@@ -29,8 +35,18 @@ export function VoyagePlanPanel() {
   const [voyageNo, setVoyageNo] = useState("");
   const [ports, setPorts] = useState<VoyagePort[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const status = useBridgeStatus().data;
+  const offset = status?.vessel.ship_time_offset_min ?? 0;
+  const sog = status?.nav.status === "captured" ? status.nav.sog_kn : null;
+  const [departure, setDeparture] = useState("");
+  const [eta, setEta] = useState("");
+  const [distance, setDistance] = useState("");
 
-  const edit = (plan: { voyage_no: string | null; ports: VoyagePort[] } | null) => {
+  type Plan = NonNullable<NonNullable<typeof query.data>["plan"]>;
+  const edit = (plan: Plan | null) => {
+    setDeparture(plan?.departure_at ? isoToShipLocal(plan.departure_at, offset) : "");
+    setEta(plan?.eta_at ? isoToShipLocal(plan.eta_at, offset) : "");
+    setDistance(plan?.distance_nm != null ? String(plan.distance_nm) : "");
     setVoyageNo(plan?.voyage_no ?? "");
     setPorts(plan?.ports.length ? plan.ports.map((p) => ({ ...p })) : [{ name: "", purposes: ["load"] }]);
     setError(null);
@@ -51,9 +67,16 @@ export function VoyagePlanPanel() {
     const clean = ports.map((p) => ({ ...p, name: p.name.trim() })).filter((p) => p.name);
     if (clean.length === 0) return setError("Add at least one port.");
     if (clean.some((p) => p.purposes.length === 0)) return setError("Every port needs at least one purpose.");
+    const dep = departure ? shipLocalToIso(departure, offset) : null;
+    const arr = eta ? shipLocalToIso(eta, offset) : null;
+    const nm = distance.trim() === "" ? null : Number(distance.replace(",", "."));
+    if (departure && !dep) return setError("Departure: enter a date and time.");
+    if (eta && !arr) return setError("ETA: enter a date and time.");
+    if (dep && arr && arr < dep) return setError("The ETA is before the departure.");
+    if (nm !== null && (!Number.isFinite(nm) || nm < 0 || nm > 30000)) return setError("Distance: enter nautical miles, 0 to 30000.");
     setError(null);
     try {
-      await save.mutateAsync({ officer_id: officer.officer_id, voyage_no: voyageNo.trim() || null, ports: clean });
+      await save.mutateAsync({ officer_id: officer.officer_id, voyage_no: voyageNo.trim() || null, ports: clean, departure_at: dep, eta_at: arr, distance_nm: nm });
       setEditing(false);
     } catch (e) {
       setError((e as Error).message);
@@ -81,6 +104,26 @@ export function VoyagePlanPanel() {
               Voyage no.
               <input value={voyageNo} onChange={(ev) => setVoyageNo(ev.target.value)} maxLength={40} className={INPUT} />
             </label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+                Departure (ship's time)
+                <input type="datetime-local" value={departure} onChange={(ev) => setDeparture(ev.target.value)} className={INPUT} />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+                ETA (ship's time)
+                <input type="datetime-local" value={eta} onChange={(ev) => setEta(ev.target.value)} className={INPUT} />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+                Distance (nm)
+                <input inputMode="decimal" value={distance} onChange={(ev) => setDistance(ev.target.value)} className={`${INPUT} font-mono`} />
+              </label>
+            </div>
+            <p className="text-xs text-muted">
+              Times are ship's time ({formatShipDateTime(Date.now(), offset).slice(-8)} now). The ETA is typed in; nothing is calculated for you.
+              {sog != null && sog > 0.5 && Number(distance.replace(",", ".")) > 0 && (
+                <> At the present {sog.toFixed(1)} kn the distance takes about {formatHours(Number(distance.replace(",", ".")) / sog)}. A hint only.</>
+              )}
+            </p>
             {ports.map((p, i) => (
               <div key={i} className="flex flex-col gap-2 rounded-xl border border-line p-3">
                 <div className="flex gap-2">
@@ -149,6 +192,20 @@ export function VoyagePlanPanel() {
                 <p className="text-sm text-muted">
                   {v.plan.voyage_no ? `Voyage ${v.plan.voyage_no} · ` : ""}set by {v.plan.planned_by_name}
                 </p>
+                <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
+                  {(
+                    [
+                      ["Departure", v.plan.departure_at ? formatShipDateTime(v.plan.departure_at, offset) : "not entered"],
+                      ["ETA", v.plan.eta_at ? formatShipDateTime(v.plan.eta_at, offset) : "not entered"],
+                      ["Distance", v.plan.distance_nm != null ? `${v.plan.distance_nm} nm` : "not entered"],
+                    ] as const
+                  ).map(([k, val]) => (
+                    <div key={k} className="flex flex-col">
+                      <dt className="text-xs uppercase tracking-[0.06em] text-muted">{k}</dt>
+                      <dd className="font-mono text-ink">{val}</dd>
+                    </div>
+                  ))}
+                </dl>
                 <ol className="flex flex-col gap-2">
                   {v.steps.map((s, i) => (
                     <li key={i} className="flex flex-wrap items-center gap-3 rounded-xl border border-line px-4 py-2 text-sm">

@@ -89,4 +89,19 @@ describe("TopStatusBar", () => {
     expect(container.textContent).not.toMatch(/\d%/);
     for (const feed of ["Server", "NMEA", "GPS", "Sync"]) expect(screen.getByText(feed)).toBeTruthy();
   });
+
+  it("ETA comes from the voyage plan, as typed, in ship's time", () => {
+    const plan = { voyage_no: "18/26", ports: [], planned_by_name: "X", planned_at: now.toISOString(), eta_at: "2026-10-14T17:30:00Z" };
+    const { container } = render(<TopStatusBar {...props({ voyage: { plan, steps: [], next: null } })} />);
+    expect(container.textContent).toContain("14-Oct-2026 20:30 LT");
+  });
+
+  it("says plainly when there is no plan or no ETA in it", () => {
+    const a = render(<TopStatusBar {...props({ voyage: { plan: null, steps: [], next: null } })} />);
+    expect(a.container.textContent).toContain("No voyage plan entered");
+    a.unmount();
+    const plan = { voyage_no: null, ports: [], planned_by_name: "X", planned_at: now.toISOString() };
+    const b = render(<TopStatusBar {...props({ voyage: { plan, steps: [], next: null } })} />);
+    expect(b.container.textContent).toContain("ETA not entered in the plan");
+  });
 });

@@ -1,7 +1,7 @@
 // The sidebar screens other than Home, Orders and Tanks. Each reads the ship server through the same hooks as
 // the dashboard cards; nothing here is demo data when VITE_SHIP_API_URL is set.
 
-import { NAV_STALE_MS, useBridgeStatus, useCrew, useLicenseStatus, useLogbookPage, useAssignedChecklists, usePendingEntries } from "../api/queries";
+import { NAV_STALE_MS, useBridgeStatus, useVoyage, useCrew, useLicenseStatus, useLogbookPage, useAssignedChecklists, usePendingEntries } from "../api/queries";
 import { formatLogDate, formatShipDateTime, formatZoneDescription, shipDate } from "../lib/format";
 import { useNow } from "../lib/useNow";
 import { useViewStore } from "../state/viewStore";
@@ -33,11 +33,12 @@ function Title({ icon, children }: { icon: React.ReactNode; children: React.Reac
 export function VoyageView() {
   const now = useNow();
   const q = useBridgeStatus();
+  const voyage = useVoyage();
   const v = q.data?.vessel;
   return (
     <div className="flex flex-col gap-5">
       <Title icon={<CompassIcon />}>Voyage</Title>
-      <TopStatusBar now={now} status={q.data} statusAt={q.dataUpdatedAt} serverReachable={q.isSuccess && !q.isError} navStaleMs={NAV_STALE_MS} />
+      <TopStatusBar now={now} status={q.data} statusAt={q.dataUpdatedAt} serverReachable={q.isSuccess && !q.isError} navStaleMs={NAV_STALE_MS} voyage={voyage.data} />
       {v && (
         <Card className="p-5">
           <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">

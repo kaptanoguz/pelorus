@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   formatShipDateTime,
+  isoToShipLocal,
+  shipLocalToIso,
   parseCoordinate,
   formatAge,
   formatClock,
@@ -83,5 +85,14 @@ describe("typed coordinates", () => {
     expect(parseCoordinate("40 30 E", "lat")).toBeNull();
     expect(parseCoordinate("40 75 N", "lat")).toBeNull();
     expect(parseCoordinate("abc", "lon")).toBeNull();
+  });
+});
+
+describe("ship's time fields", () => {
+  it("a time typed in ship's time becomes the right instant and back", () => {
+    expect(shipLocalToIso("2026-10-10T06:00", 180)).toBe("2026-10-10T03:00:00.000Z");
+    expect(isoToShipLocal("2026-10-10T03:00:00.000Z", 180)).toBe("2026-10-10T06:00");
+    expect(shipLocalToIso("2026-10-10T00:30", -300)).toBe("2026-10-10T05:30:00.000Z");
+    expect(shipLocalToIso("not a time", 0)).toBeNull();
   });
 });

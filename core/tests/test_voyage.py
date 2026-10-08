@@ -149,3 +149,35 @@ def test_the_marpol_books_take_manual_drafts(client):
     r = submit(client, "orb_part_i", "H26", officer=MASTER.user_id)
     assert r.status_code == 201, r.text
     assert r.json()["status"] == "pending" and r.json()["current"]["book"] == "orb_part_i"
+
+
+def test_departure_eta_and_distance_are_kept_as_typed(client, services):
+    sched = {
+        "departure_at": "2026-10-10T06:00:00+03:00",
+        "eta_at": "2026-10-14T18:30:00+01:00",
+        "distance_nm": 1850.5,
+    }
+    r = set_plan(client, **{**PLAN, **sched})
+    assert r.status_code == 200, r.text
+    plan = r.json()["plan"]
+    assert plan["distance_nm"] == 1850.5
+    from datetime import datetime
+
+    assert datetime.fromisoformat(plan["departure_at"]) == datetime.fromisoformat(sched["departure_at"])
+    assert datetime.fromisoformat(plan["eta_at"]) == datetime.fromisoformat(sched["eta_at"])
+    assert set_plan(client, **{**PLAN, "departure_at": sched["eta_at"], "eta_at": sched["departure_at"]}).status_code == 422
+    assert set_plan(client, **{**PLAN, "distance_nm": -1}).status_code == 422
+    assert set_plan(client, **{**PLAN, "eta_at": "2026-10-14T18:30:00"}).status_code == 422  # no zone, no guess
+    from pelorus_core.hashing import verify_chain
+
+    assert verify_chain(services.logbook.store.read_all()) >= 1  # a plan with a schedule keeps the chain intact
+
+
+def test_a_plan_written_before_the_schedule_fields_still_verifies(client, services):
+    """Old VoyagePlanned events were hashed without the new keys; they must dump the same way."""
+    from pelorus_core.events import VoyagePlanned
+
+    set_plan(client)  # no schedule: serialises exactly like an old event
+    ev = next(e for e in services.logbook.store.read_all() if isinstance(e.payload, VoyagePlanned))
+    dumped = ev.payload.model_dump(mode="json")
+    assert not {"departure_at", "eta_at", "distance_nm"} & dumped.keys()
