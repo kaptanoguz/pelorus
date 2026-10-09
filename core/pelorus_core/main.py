@@ -22,8 +22,8 @@ It mounts the ship-side routers and nothing else:
   station token, when the vessel particulars and the verify address are set
 
 With ``PELORUS_OFFICE_URL`` and ``PELORUS_OFFICE_SYNC_TOKEN`` set the ship server also runs the ship end
-of the office sync in a background thread (``sync.runner``). The office sync server (``sync.office.create_app``) is a separate app run in
-the office; it is not mounted here.
+of the office sync in a background thread (``sync.runner``). The office sync server
+(``sync.office.create_app``) is a separate app run in the office; it is not mounted here.
 
 Run on board::
 
