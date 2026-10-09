@@ -24,6 +24,27 @@ Windows clients (as administrator):
 certutil -addstore -f Root pelorus-root-ca.crt
 ```
 
+## Office on the same machine (test setup)
+
+Runs the office server and the Fleet Dashboard next to the ship server, so a test installation can see what the office
+sees. The ship server pushes its chain to the office every minute (`PELORUS_OFFICE_SYNC_INTERVAL_S`, default 60) and
+pulls office corrections; the Sync tile on the bridge home shows Online, Offline or Halted.
+
+1. In `.env` set (uncomment) `PELORUS_OFFICE_URL=http://office-server:8090`, `PELORUS_OFFICE_SYNC_TOKEN`,
+   `PELORUS_OFFICE_TOKEN` (16+ characters each) and `PELORUS_OFFICE_HOSTS` (the same names/IPs as `PELORUS_HOSTS`, each with
+   `:8443`, a space after each comma).
+2. `docker compose -f docker-compose.yml -f docker-compose.office.yml up -d --build`
+   (`COMPOSE_FILE=docker-compose.yml:docker-compose.office.yml` in `.env` makes this the default for `docker compose`).
+   The first `--build` needs internet.
+3. Open `https://<name or ip>:8443`, type the office token. The ship's book appears after the first sync round
+   (about a minute; `docker compose logs office-server`).
+
+The office runs one ship, the one in `.env` (`PELORUS_VESSEL_IMO`/`PELORUS_VESSEL_NAME`); for more, set `PELORUS_FLEET_JSON`.
+The browser trusts port 8443 with the same root CA as 443. Port 8443 is published only by the office file. The QR code on
+inspector PDFs can point to the office verify page: `PELORUS_VERIFY_URL=https://<name or ip>:8443`. The office is
+light-only and is never part of a ship installation. Halted means the ship and office chains disagree: look at it, do not
+reset it.
+
 ## NMEA feed
 
 The Master sets the feed on the bridge: **Settings > NMEA feed > Edit NMEA feed** (UDP, TCP, Signal K WebSocket or TCP,

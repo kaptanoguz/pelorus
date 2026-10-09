@@ -142,6 +142,7 @@ def create_router(
     snapshot_provider: Callable[[], NmeaSnapshot],
     orders: OrderService,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    sync_status: Callable[[], SyncView] | None = None,
 ) -> Any:
     from fastapi import APIRouter
 
@@ -166,8 +167,10 @@ def create_router(
                 mmsi=vessel_info.mmsi,
             ),
             nav=nav,
-            # The ship server does not run the office sync itself; it cannot say more than this.
-            sync=SyncView(
+            # Without PELORUS_OFFICE_URL the ship server runs no office sync and cannot say more than this.
+            sync=sync_status()
+            if sync_status is not None
+            else SyncView(
                 state="offline",
                 last_success_at=None,
                 unsent_events=0,

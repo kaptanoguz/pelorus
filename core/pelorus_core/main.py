@@ -21,7 +21,8 @@ It mounts the ship-side routers and nothing else:
 - ``reports.api``: inspector PDF download under ``/v1/reports``, behind the
   station token, when the vessel particulars and the verify address are set
 
-The office sync server (``sync.office.create_app``) is a separate app run in
+With ``PELORUS_OFFICE_URL`` and ``PELORUS_OFFICE_SYNC_TOKEN`` set the ship server also runs the ship end
+of the office sync in a background thread (``sync.runner``). The office sync server (``sync.office.create_app``) is a separate app run in
 the office; it is not mounted here.
 
 Run on board::
@@ -78,7 +79,7 @@ from .auth.crew import CrewDirectory
 from .auth.service import AuthService
 from .auth.signing import SigningService
 from .bridge.listener import EngineDeckBridge
-from .bridge_status import VesselInfo
+from .bridge_status import SyncView, VesselInfo
 from .bridge_status import create_router as status_router
 from .checklist import ChecklistEngine, ChecklistTemplate
 from .checklist_api import create_router as checklist_router
@@ -105,6 +106,8 @@ from .reports.api import create_router as reports_router
 from .ship_profile import ShipProfileStore
 from .ship_profile import create_router as ship_profile_router
 from .store import SqliteEventStore
+from .sync.runner import ShipSyncRunner
+from .sync.ship import ShipSync
 from .tank_soundings import RobConfig, TankSoundingService, load_rob_config
 from .tank_soundings import create_router as tank_soundings_router
 from .update_api import UpdateService, http_call
@@ -167,6 +170,7 @@ class ShipServices:
     closers: list[Any] = field(default_factory=list)
     updates: UpdateService | None = None  # None: the update routes answer "not set up"
     nmea: NmeaService | None = None  # None: no NMEA settings routes (tests that inject snapshot_provider)
+    sync: ShipSyncRunner | None = None  # None: no office sync configured (PELORUS_OFFICE_URL unset)
 
 
 def create_ship_app(services: ShipServices, settings: ShipSettings | None = None) -> Any:
@@ -235,6 +239,7 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
             snapshot_provider,
             order_service,
             services.logbook.clock,
+            _sync_view(services.sync) if services.sync is not None else None,
         )
     )
     app.include_router(
@@ -345,7 +350,44 @@ def services_from_env(env: dict[str, str] | None = None) -> ShipServices:
     services.nmea = NmeaService(services.profile, env.get("PELORUS_NMEA", ""))
     services.snapshot_provider = services.nmea.snapshot
     services.closers.append(services.nmea)
+    if env.get("PELORUS_OFFICE_URL"):
+        services.sync = _office_sync(env, store, imo, db)
+        services.closers.append(services.sync)
     return services
+
+
+def _office_sync(env: Mapping[str, str], store: SqliteEventStore, imo: str, db: str) -> ShipSyncRunner:
+    import httpx
+
+    token = env.get("PELORUS_OFFICE_SYNC_TOKEN", "")
+    if len(token) < 16:
+        raise RuntimeError(
+            "PELORUS_OFFICE_SYNC_TOKEN (16+ characters, this ship's token at the office) is required "
+            "with PELORUS_OFFICE_URL"
+        )
+    http = httpx.Client(base_url=env["PELORUS_OFFICE_URL"].rstrip("/"), timeout=15.0)
+    data_dir = os.path.dirname(os.path.abspath(db))
+    cursor = ":memory:" if db == ":memory:" else os.path.join(data_dir, "office-cursor.sqlite")
+    runner = ShipSyncRunner(
+        ShipSync(store, http, imo, token, cursor_path=cursor),
+        store,
+        interval_s=float(env.get("PELORUS_OFFICE_SYNC_INTERVAL_S") or 60),
+    )
+    runner.start()
+    return runner
+
+
+def _sync_view(runner: ShipSyncRunner) -> Callable[[], Any]:
+    def view() -> SyncView:
+        s = runner.status()
+        return SyncView(
+            state=s.state,  # type: ignore[arg-type]
+            last_success_at=s.last_success_at,
+            unsent_events=s.unsent_events,
+            detail=s.detail,
+        )
+
+    return view
 
 
 def _license_guard(env: Mapping[str, str], imo: str, db: str, store: SqliteEventStore) -> LicenseGuard:
