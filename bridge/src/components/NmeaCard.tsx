@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useNmea, useSaveNmea } from "../api/queries";
-import type { NmeaConfig, NmeaKind, NmeaFeedStatus } from "../api/types";
+import { bridgeApi, useNmea, useNmeaOverride, useSaveNmea } from "../api/queries";
+import type { NmeaConfig, NmeaFeedStatus, NmeaKind, NmeaTestResult } from "../api/types";
 import { formatAge } from "../lib/format";
 import { INPUT, OfficerSelect, PinField, failText, useOfficerPin } from "./OfficerPin";
 import { CompassIcon } from "./icons";
@@ -9,11 +9,12 @@ import { Card, CardHeader, Tag, buttonPrimary, buttonSecondary, type Tone } from
 const KINDS: [NmeaKind, string][] = [
   ["udp", "NMEA 0183 over UDP (listen)"],
   ["tcp", "NMEA 0183 over TCP (connect)"],
+  ["signalk_ws", "Signal K (WebSocket)"],
   ["signalk", "Signal K (TCP delta stream)"],
   ["serial", "Serial port"],
 ];
-const BAUDS = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200];
-const DEFAULT_PORT: Record<NmeaKind, number> = { udp: 10110, tcp: 10110, signalk: 8375, serial: 10110 };
+const BAUD_CHOICES = [4800, 38400, 9600, 115200];
+const DEFAULT_PORT: Record<NmeaKind, number> = { udp: 10110, tcp: 10110, signalk: 8375, signalk_ws: 3000, serial: 10110 };
 
 const STATE: Record<NmeaFeedStatus["state"], [string, Tone]> = {
   off: ["Off", "info"],
@@ -37,6 +38,10 @@ export function NmeaCard() {
   const q = useNmea();
   const save = useSaveNmea();
   const who = useOfficerPin("master");
+  const crew = useOfficerPin();
+  const override = useNmeaOverride();
+  const [testing, setTesting] = useState(false);
+  const [tested, setTested] = useState<NmeaTestResult | null>(null);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<NmeaConfig>({ enabled: false, kind: "udp", host: "", port: 10110, device: "", baud: 4800 });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -50,7 +55,7 @@ export function NmeaCard() {
   const targetOk =
     !form.enabled ||
     (form.kind === "udp" && portOk) ||
-    ((form.kind === "tcp" || form.kind === "signalk") && /^[A-Za-z0-9][A-Za-z0-9.-]*$|^[0-9A-Fa-f:]+$/.test(form.host.trim()) && portOk) ||
+    ((form.kind === "tcp" || form.kind === "signalk" || form.kind === "signalk_ws") && /^[A-Za-z0-9][A-Za-z0-9.-]*$|^[0-9A-Fa-f:]+$/.test(form.host.trim()) && portOk) ||
     (form.kind === "serial" && /^\/dev\/[A-Za-z0-9._\-/]+$/.test(form.device.trim()) && !form.device.includes(".."));
   const valid = targetOk && who.complete;
 
@@ -68,8 +73,34 @@ export function NmeaCard() {
     }
   };
 
+  const test = async () => {
+    if (!valid || !who.officer) return;
+    setMsg(null);
+    setTested(null);
+    setTesting(true);
+    try {
+      setTested(await bridgeApi.testNmea({ ...form, enabled: true, host: form.host.trim(), device: form.device.trim(), officer_id: who.officer.user_id, pin: who.pin }));
+    } catch (e) {
+      setMsg({ ok: false, text: failText(e, "The test could not run.") });
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const forced = !!v?.override.active;
+  const toggleForce = async () => {
+    if (!crew.officer) return;
+    setMsg(null);
+    try {
+      await override.mutateAsync({ officerId: crew.officer.user_id, active: !forced });
+    } catch (e) {
+      setMsg({ ok: false, text: failText(e, "Nothing was changed.") });
+    }
+  };
+
   const s = v?.status;
-  const [stateLabel, tone] = s ? STATE[s.state] : ["–", "info" as Tone];
+  const connected = !!s && !forced && s.state === "receiving";
+  const [stateLabel] = s ? STATE[s.state] : ["–", "info" as Tone];
   const target = v
     ? v.config.kind === "serial"
       ? `${v.config.device || "–"} at ${v.config.baud} baud`
@@ -81,7 +112,8 @@ export function NmeaCard() {
     ? [
         ["Source", KINDS.find(([k]) => k === v.config.kind)![1]],
         ["Address", target],
-        ["Last sentence", s.last_line_at ? formatAge(s.last_line_at, new Date()) : "none yet"],
+        ["State", stateLabel],
+        ["Last data received", s.last_line_at ? `${formatAge(s.last_line_at, new Date())} ago` : "never since the feed started"],
         ["Sentences", `${s.lines} received, ${s.used} used, ${s.rejected} rejected (checksum or bad value)`],
         ["Drafts get", s.reason ? `${s.nav_status}: ${s.reason}` : s.nav_status],
       ]
@@ -89,7 +121,7 @@ export function NmeaCard() {
 
   return (
     <Card>
-      <CardHeader icon={<CompassIcon />} title="NMEA feed" action={s && <Tag tone={tone}>{stateLabel}</Tag>} />
+      <CardHeader icon={<CompassIcon />} title="NMEA feed" action={s && <Tag tone={forced ? "alarm" : connected ? "ok" : "caution"}>{forced ? "Manual entry only" : connected ? "Connected" : "Disconnected"}</Tag>} />
       <div className="flex flex-col gap-4 px-5 pb-5">
         {q.isError && <p className="text-sm text-alarm">The ship server does not answer on /v1/nmea.</p>}
         {!editing ? (
@@ -102,6 +134,21 @@ export function NmeaCard() {
                 </div>
               ))}
             </dl>
+            <div className={`flex flex-col gap-3 rounded-xl border p-4 ${forced ? "border-alarm" : "border-line"}`}>
+              <p className="text-sm text-ink">
+                {forced
+                  ? `Sensor data is cut off by ${v?.override.by ?? "an officer"}. Drafts take no position, course or speed from the feed; type the position under Voyage.`
+                  : "Sensor or GPS wrong? Cut the feed off at once: drafts then take no NMEA value and everything is entered by hand."}
+              </p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <OfficerSelect state={crew} label="Officer" />
+                <div className="flex items-end">
+                  <button type="button" role="switch" aria-checked={forced} disabled={!crew.officer || override.isPending} onClick={() => void toggleForce()} className={`${forced ? buttonSecondary : buttonPrimary} w-full px-5 disabled:opacity-50`}>
+                    {forced ? "Restore sensor data" : "Disable Sensor Data / Force Manual Entry"}
+                  </button>
+                </div>
+              </div>
+            </div>
             {s?.source_error && <p className="break-words text-sm text-alarm">Source: {s.source_error}</p>}
             {v?.from_environment && <p className="text-xs text-muted">Set by the installation (PELORUS_NMEA). Saving here replaces it.</p>}
             {v?.updated_by && <p className="text-xs text-muted">Last saved by {v.updated_by}.</p>}
@@ -150,7 +197,7 @@ export function NmeaCard() {
                   ))}
                 </select>
               </Field>
-              {(form.kind === "tcp" || form.kind === "signalk") && (
+              {(form.kind === "tcp" || form.kind === "signalk" || form.kind === "signalk_ws") && (
                 <Field label="Host" hint="Multiplexer or Signal K server on the ship's network.">
                   <input value={form.host} maxLength={253} onChange={(ev) => setForm((f) => ({ ...f, host: ev.target.value }))} placeholder="192.168.1.50" className={`${INPUT} font-mono`} />
                 </Field>
@@ -172,7 +219,7 @@ export function NmeaCard() {
                   </Field>
                   <Field label="Baud rate" hint="NMEA 0183 is 4800; AIS and fast talkers 38400.">
                     <select value={form.baud} onChange={(ev) => setForm((f) => ({ ...f, baud: Number(ev.target.value) }))} className={`${INPUT} font-mono`}>
-                      {BAUDS.map((b) => (
+                      {BAUD_CHOICES.map((b) => (
                         <option key={b} value={b}>
                           {b}
                         </option>
@@ -186,11 +233,23 @@ export function NmeaCard() {
               <OfficerSelect state={who} label="Master" />
               <PinField state={who} />
             </div>
+            {tested && (
+              <div role="status" className={`flex flex-col gap-1 rounded-xl border p-3 text-sm ${tested.ok ? "border-ok text-ok" : "border-alarm text-alarm"}`}>
+                <span>
+                  {tested.ok ? "Data is arriving" : "No data"}: {tested.lines} sentences, {tested.used} used, {tested.rejected} rejected
+                  {tested.error ? ` (${tested.error})` : ""}.
+                </span>
+                {tested.sample.length > 0 && <pre className="overflow-auto font-mono text-xs text-ink">{tested.sample.join("\n")}</pre>}
+              </div>
+            )}
             <div className="flex flex-wrap gap-3">
               <button type="submit" disabled={!valid || save.isPending} className={`${buttonPrimary} px-5 disabled:opacity-50`}>
                 {save.isPending ? "Saving…" : "Save and restart feed"}
               </button>
-              <button type="button" className={`${buttonSecondary} px-5`} onClick={() => setEditing(false)}>
+              <button type="button" disabled={!valid || !form.enabled || testing} className={`${buttonSecondary} px-5 disabled:opacity-50`} onClick={() => void test()}>
+                {testing ? "Testing…" : "Test Connection"}
+              </button>
+              <button type="button" className={`${buttonSecondary} px-5`} onClick={() => { setEditing(false); setTested(null); }}>
                 Cancel
               </button>
             </div>

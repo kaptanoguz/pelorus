@@ -8,6 +8,9 @@ Settings live in the ship database (``ship_settings`` row ``nmea``) beside the v
 
 - ``GET /v1/nmea``: the settings, the live status and the last few raw sentences. Anyone on the bridge reads.
 - ``PUT /v1/nmea``: save and restart the listener. The master's PIN. 401/423/403 as on ``/v1/auth``.
+- ``POST /v1/nmea/test``: open the given source for a few seconds without saving; the master's PIN.
+- ``PUT /v1/nmea/override``: cut off sensor data (drafts take no NMEA value, positions are typed by hand) or
+  restore it. Any active crew member, no PIN, the name and time are kept.
 
 Nothing here makes a value up: with the feed off, unreachable or silent the snapshot says so (``no_feed``) and
 the drafts record that. A serial source needs the device passed through to the container (see ``deploy/README.md``).
@@ -17,6 +20,7 @@ the drafts record that. A serial source needs the device passed through to the c
 
 import re
 import threading
+import time
 from collections import deque
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -25,16 +29,23 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from pelorus_core.models import NmeaSnapshot
-from pelorus_core.nmea.listener import LineSource, NmeaListener, SerialSource, TcpSource, UdpSource
+from pelorus_core.nmea.listener import (
+    LineSource,
+    NmeaListener,
+    SerialSource,
+    TcpSource,
+    UdpSource,
+    WebSocketSource,
+)
 from pelorus_core.nmea.state import NavState
 
 BAUD_RATES = (1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200)
 RECENT_LINES = 12
 _HOST = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9.\-]*[A-Za-z0-9])?$|^[0-9A-Fa-f:]+$")
 _DEVICE = re.compile(r"^/dev/[A-Za-z0-9._\-/]+$")
-_DEFAULT_PORT = {"udp": 10110, "tcp": 10110, "signalk": 8375}
+_DEFAULT_PORT = {"udp": 10110, "tcp": 10110, "signalk": 8375, "signalk_ws": 3000}
 
-Kind = Literal["udp", "tcp", "signalk", "serial"]
+Kind = Literal["udp", "tcp", "signalk", "signalk_ws", "serial"]
 
 
 class NmeaConfig(BaseModel):
@@ -49,7 +60,7 @@ class NmeaConfig(BaseModel):
 
     @model_validator(mode="after")
     def _fits_kind(self) -> "NmeaConfig":
-        if self.kind in ("tcp", "signalk") and not _HOST.match(self.host):
+        if self.kind in ("tcp", "signalk", "signalk_ws") and not _HOST.match(self.host):
             raise ValueError("tcp and signalk need a host name or address")
         if self.kind == "serial":
             if not _DEVICE.match(self.device) or ".." in self.device:
@@ -63,13 +74,16 @@ class NmeaConfig(BaseModel):
             return f"nmea0183://udp:{self.port}"
         if self.kind == "serial":
             return f"nmea0183://serial:{self.device}"
-        return f"{'nmea0183' if self.kind == 'tcp' else 'signalk'}://{self.host}:{self.port}"
+        scheme = {"tcp": "nmea0183", "signalk": "signalk", "signalk_ws": "signalk-ws"}[self.kind]
+        return f"{scheme}://{self.host}:{self.port}"
 
     def source(self) -> LineSource:
         if self.kind == "udp":
             return UdpSource(self.port)
         if self.kind == "serial":
             return SerialSource(self.device, self.baud)
+        if self.kind == "signalk_ws":
+            return WebSocketSource(self.host, self.port)
         return TcpSource(self.host, self.port)
 
     @classmethod
@@ -78,7 +92,7 @@ class NmeaConfig(BaseModel):
         kind, _, rest = spec.partition(":")
         if kind == "udp":
             return cls(enabled=True, kind="udp", port=int(rest or 10110))
-        if kind in ("tcp", "signalk"):
+        if kind in ("tcp", "signalk", "signalk_ws"):
             host, _, port = rest.rpartition(":")
             if not host:
                 host, port = rest, str(_DEFAULT_PORT[kind])
@@ -110,13 +124,42 @@ class NmeaStatus(BaseModel):
     source_error: str | None = None
 
 
+class Override(BaseModel):
+    """Sensor data cut off by an officer: drafts take no NMEA value and positions are typed by hand."""
+
+    active: bool = False
+    by: str | None = None
+    at: datetime | None = None
+
+
 class NmeaView(BaseModel):
     config: NmeaConfig
+    override: Override
     from_environment: bool = Field(description="True while nothing has been saved and PELORUS_NMEA is in force.")
     status: NmeaStatus
     recent: list[RecentLine]
     updated_at: datetime | None = None
     updated_by: str | None = None
+
+
+class OverrideBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    active: bool
+    officer_id: str = Field(min_length=1)
+
+
+class TestResult(BaseModel):
+    """What a trial connection saw. ``ok``: sentences arrived and the source raised no error."""
+
+    ok: bool
+    lines: int
+    used: int
+    rejected: int
+    nav_status: str
+    sample: list[str]
+    error: str | None = None
+    seconds: float
 
 
 class NmeaBody(NmeaConfig):
@@ -161,6 +204,7 @@ class NmeaService:
         self._lock = threading.Lock()
         self._running: _Running | None = None
         self._stopped = False
+        self.test_seconds = 4.0
         self._start(self.config())
 
     def config(self) -> NmeaConfig:
@@ -180,6 +224,43 @@ class NmeaService:
             if not self._stopped:
                 self._start(config)
 
+    def override(self) -> Override:
+        raw = self._store.read_setting("nmea_override")
+        return Override.model_validate_json(raw) if raw else Override()
+
+    def set_override(self, active: bool, officer_name: str) -> Override:
+        value = Override(active=active, by=officer_name, at=self._clock())
+        self._store.write_setting("nmea_override", value.model_dump_json(), officer_name)
+        return value
+
+    def test(self, config: NmeaConfig) -> TestResult:
+        """Open the source for a few seconds without saving or touching the running feed."""
+        running = self._running
+        if running is not None and running.config == config.model_copy(update={"enabled": True}):
+            status = self._status(running)  # the same source is already open (a UDP port can only be bound once)
+            return TestResult(
+                ok=status.lines > 0, lines=status.lines, used=status.used, rejected=status.rejected,
+                nav_status=status.nav_status, sample=[ln.text for ln in list(running.tap.lines)[-5:]],
+                error=status.source_error, seconds=0.0,
+            )
+        trial = _Running(config.model_copy(update={"enabled": True}), self._clock)
+        started = time.monotonic()
+        try:
+            while time.monotonic() - started < self.test_seconds:
+                seen = trial.nav.stats()
+                if seen.lines >= 5 or (seen.used and trial.nav.snapshot().status == "captured"):
+                    break
+                time.sleep(0.1)
+            stats, snap = trial.nav.stats(), trial.nav.snapshot()
+            error = "; ".join(trial.listener.source_errors.values()) or None
+            return TestResult(
+                ok=stats.lines > 0 and error is None, lines=stats.lines, used=stats.used, rejected=stats.errors,
+                nav_status=snap.status, sample=[ln.text for ln in list(trial.tap.lines)[-5:]], error=error,
+                seconds=round(time.monotonic() - started, 1),
+            )
+        finally:
+            trial.stop()
+
     def close(self) -> None:
         with self._lock:
             self._stopped = True
@@ -189,6 +270,12 @@ class NmeaService:
 
     def snapshot(self) -> NmeaSnapshot:
         running = self._running
+        ov = self.override()
+        if ov.active and ov.at is not None:
+            return NmeaSnapshot.unavailable(
+                f"sensor data cut off by {ov.by} at {ov.at.strftime('%H:%MZ')}: manual entry only",
+                captured_at=self._clock(),
+            )
         if running is None:
             return NmeaSnapshot.unavailable("the NMEA feed is switched off in Settings", captured_at=self._clock())
         return running.nav.snapshot()
@@ -200,6 +287,7 @@ class NmeaService:
         recent = list(running.tap.lines)[::-1] if running else []
         return NmeaView(
             config=running.config if running else self.config(),
+            override=self.override(),
             from_environment=row is None and self._env is not None,
             status=self._status(running),
             recent=recent,
@@ -233,10 +321,10 @@ class NmeaService:
         )
 
 
-def create_router(service: NmeaService, auth: Any) -> Any:
+def create_router(service: NmeaService, auth: Any, directory: Any) -> Any:
     from fastapi import APIRouter
 
-    from pelorus_core.auth.api import _guard
+    from pelorus_core.auth.api import _err, _guard
 
     router = APIRouter(prefix="/v1", tags=["nmea"])
 
@@ -249,5 +337,19 @@ def create_router(service: NmeaService, auth: Any) -> Any:
         member = _guard(lambda: auth.verify_master(body.officer_id, body.pin))
         service.save(NmeaConfig(**body.model_dump(exclude={"officer_id", "pin"})), member.name)
         return service.view()
+
+    @router.put("/nmea/override", response_model=NmeaView)
+    def put_override(body: OverrideBody) -> NmeaView:
+        # No PIN: cutting off a doubtful sensor must be one tap. Any active crew member; the name is on record.
+        cred = directory.get(body.officer_id)
+        if cred is None or not cred.member.active:
+            raise _err(404, "unknown_user", f"no active crew member {body.officer_id}")
+        service.set_override(body.active, cred.member.name)
+        return service.view()
+
+    @router.post("/nmea/test", response_model=TestResult)
+    def test_nmea(body: NmeaBody) -> TestResult:
+        _guard(lambda: auth.verify_master(body.officer_id, body.pin))
+        return service.test(NmeaConfig(**body.model_dump(exclude={"officer_id", "pin"})))
 
     return router

@@ -283,7 +283,7 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
     app.include_router(reports_router(*reports_args), dependencies=[Depends(require_station)])
     app.include_router(ship_profile_router(profile, services.auth, services.directory))
     if services.nmea is not None:
-        app.include_router(nmea_router(services.nmea, services.auth))
+        app.include_router(nmea_router(services.nmea, services.auth, services.directory))
     app.include_router(
         update_router(services.updates or UpdateService(None, services.auth, __version__, None, None))
     )

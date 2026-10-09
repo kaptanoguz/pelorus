@@ -414,13 +414,26 @@ export function useInstallUpdate() {
 
 export const nmeaKey = ["nmea"] as const;
 /** Live: the card shows whether sentences are arriving, so it polls while Settings is open. */
-export const useNmea = () => useQuery({ queryKey: nmeaKey, queryFn: () => bridgeApi.getNmea(), refetchInterval: 3_000, retry: false });
+export const useNmea = () => useQuery({ queryKey: nmeaKey, queryFn: () => bridgeApi.getNmea(), refetchInterval: 2_000, retry: false });
 
 /** The master saves the feed; the status poll picks up the new snapshot source. */
 export function useSaveNmea() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (req: NmeaSaveRequest) => bridgeApi.saveNmea(req),
+    retry: false,
+    onSuccess: (v) => {
+      client.setQueryData(nmeaKey, v);
+      void client.invalidateQueries({ queryKey: statusKey });
+    },
+  });
+}
+
+/** One tap cuts off (or restores) the sensor data. */
+export function useNmeaOverride() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ officerId, active }: { officerId: string; active: boolean }) => bridgeApi.setNmeaOverride(officerId, active),
     retry: false,
     onSuccess: (v) => {
       client.setQueryData(nmeaKey, v);

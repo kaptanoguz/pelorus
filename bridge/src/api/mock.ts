@@ -609,12 +609,23 @@ export const mockBridgeApi: BridgeApi = {
   getNmea: () =>
     respond(() => ({
       config: { enabled: false, kind: "udp" as const, host: "", port: 10110, device: "", baud: 4800 },
+      override: { active: false },
       from_environment: false,
       status: { state: "off" as const, nav_status: "unavailable", reason: "Demo data: no ship server.", lines: 0, used: 0, rejected: 0 },
       recent: [],
     })),
 
   saveNmea: () =>
+    respond(() => {
+      throw new SignRefused("Demo data: the NMEA feed is set on the ship server.");
+    }),
+
+  testNmea: () =>
+    respond(() => {
+      throw new SignRefused("Demo data: the NMEA feed is tested on the ship server.");
+    }),
+
+  setNmeaOverride: () =>
     respond(() => {
       throw new SignRefused("Demo data: the NMEA feed is set on the ship server.");
     }),

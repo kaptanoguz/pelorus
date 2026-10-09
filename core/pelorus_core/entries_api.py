@@ -24,8 +24,8 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from .auth.crew import CrewDirectory
-from .logbook import Logbook, NotAuthorized
 from .auth.roles import Role
+from .logbook import Logbook, NotAuthorized
 from .models import Book, Officer, SourceKind
 from .projection import EntryState, EntryStatus, InvalidTransition
 from .validation import ValidationFailed, ValidationService, validation_error

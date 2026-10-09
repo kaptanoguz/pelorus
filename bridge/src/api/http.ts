@@ -46,6 +46,7 @@ import type {
   ValidationIssue,
   ValidationReport,
   NmeaSaveRequest,
+  NmeaTestResult,
   NmeaView,
   VesselProfile,
   ManualFixView,
@@ -63,6 +64,8 @@ export type ShipEntriesApi = Pick<
   | "saveVesselProfile"
   | "getNmea"
   | "saveNmea"
+  | "testNmea"
+  | "setNmeaOverride"
   | "getManualFix"
   | "setManualFix"
   | "clearManualFix"
@@ -187,6 +190,8 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
     saveVesselProfile: (req) => call<VesselProfile>("PUT", "/v1/vessel", req),
     getNmea: () => call<NmeaView>("GET", "/v1/nmea"),
     saveNmea: (req: NmeaSaveRequest) => call<NmeaView>("PUT", "/v1/nmea", req),
+    testNmea: (req: NmeaSaveRequest) => call<NmeaTestResult>("POST", "/v1/nmea/test", req),
+    setNmeaOverride: (officerId: string, active: boolean) => call<NmeaView>("PUT", "/v1/nmea/override", { officer_id: officerId, active }),
     getManualFix: () => call<ManualFixView>("GET", "/v1/nav/manual"),
     setManualFix: (officerId, fix) => call<ManualFixView>("PUT", "/v1/nav/manual", { officer_id: officerId, ...fix }),
     clearManualFix: () => call<ManualFixView>("DELETE", "/v1/nav/manual"),

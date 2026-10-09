@@ -4,6 +4,7 @@
   output or IEC 61162-450 style, usually port 10110).
 - ``TcpSource``: a multiplexer or gateway that serves NMEA 0183 over TCP, or a
   Signal K server's TCP delta stream (port 8375).
+- ``WebSocketSource``: a Signal K server's WebSocket delta stream (needs the ``websockets`` package).
 - ``SerialSource``: an RS-422/USB serial line. Needs the optional
   ``pyserial-asyncio`` package (``pip install -e ".[serial]"``).
 
@@ -109,6 +110,30 @@ class TcpSource:
                 yield line
         finally:
             writer.close()
+
+
+class WebSocketSource:
+    """A Signal K server's WebSocket stream (``ws://host:3000/signalk/v1/stream?subscribe=all``)."""
+
+    def __init__(self, host: str, port: int = 3000, path: str = "/signalk/v1/stream?subscribe=all") -> None:
+        self.url = f"ws://{host}:{port}{path}"
+        self.name = self.url
+
+    async def lines(self) -> AsyncIterator[str]:
+        try:
+            from websockets.asyncio.client import connect
+            from websockets.exceptions import WebSocketException
+        except ImportError as exc:  # pragma: no cover - depends on the install
+            raise RuntimeError('Signal K WebSocket input needs websockets: pip install -e ".[ship]"') from exc
+        try:
+            async with connect(self.url, open_timeout=5, max_size=_LINE_LIMIT) as ws:
+                async for message in ws:
+                    text = message if isinstance(message, str) else message.decode("utf-8", errors="replace")
+                    for line in text.splitlines():
+                        if line.strip():
+                            yield line.strip()
+        except WebSocketException as exc:
+            raise ConnectionError(f"{self.url}: {exc}") from exc
 
 
 class SerialSource:

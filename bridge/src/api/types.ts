@@ -326,7 +326,7 @@ export interface VesselProfile {
 export type VesselProfileRequest = Omit<VesselProfile, "imo" | "updated_at" | "updated_by"> & { officer_id: string; pin: string };
 
 /** The NMEA feed setting and what it is delivering (GET/PUT /v1/nmea). */
-export type NmeaKind = "udp" | "tcp" | "signalk" | "serial";
+export type NmeaKind = "udp" | "tcp" | "signalk" | "signalk_ws" | "serial";
 
 export interface NmeaConfig {
   enabled: boolean;
@@ -350,8 +350,26 @@ export interface NmeaFeedStatus {
   source_error?: string | null;
 }
 
+export interface NmeaOverride {
+  active: boolean;
+  by?: string | null;
+  at?: string | null;
+}
+
+export interface NmeaTestResult {
+  ok: boolean;
+  lines: number;
+  used: number;
+  rejected: number;
+  nav_status: string;
+  sample: string[];
+  error?: string | null;
+  seconds: number;
+}
+
 export interface NmeaView {
   config: NmeaConfig;
+  override: NmeaOverride;
   from_environment: boolean;
   status: NmeaFeedStatus;
   recent: { at: string; text: string }[];
