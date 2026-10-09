@@ -74,6 +74,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
+from .api_docs import api_docs_off
 from .auth.api import create_router as auth_router
 from .auth.crew import CrewDirectory
 from .auth.service import AuthService
@@ -195,7 +196,7 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
         for c in services.closers:
             c.close()
 
-    app = FastAPI(title=settings.title, version="1", lifespan=lifespan)
+    app = FastAPI(title=settings.title, version="1", lifespan=lifespan, **api_docs_off())
 
     if services.license is not None:
         # Added before CORS so it sits inside it: the 403 still carries the CORS headers.

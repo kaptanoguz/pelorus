@@ -40,7 +40,7 @@ from .hashing import ChainError, verify_chain
 from .models import Book, FieldValue, Model, Origin, Signature
 from .projection import EntryState, EntryStatus, InvalidTransition, fold
 from .reports.collect import ExportError
-from .reports.layout import LayoutError
+from .reports.layout import LayoutError, esc
 from .reports.model import ReportRequest, VesselParticulars
 from .reports.service import LAYOUTS, render_report, seal_pages
 
@@ -390,7 +390,8 @@ def _cover_pdf(
     flow: list[Any] = [
         Paragraph("Inspection package", st["Title"]),
         Paragraph(
-            f"<b>{vessel.name}</b> · IMO {vessel.imo}" + (f" · {vessel.flag}" if vessel.flag else ""), st["BodyText"]
+            f"<b>{esc(vessel.name)}</b> · IMO {vessel.imo}" + (f" · {esc(vessel.flag)}" if vessel.flag else ""),
+            st["BodyText"],
         ),
         Paragraph(f"Period {start.isoformat()} to {end.isoformat()} (ship's date, {tz_label})", st["BodyText"]),
         Paragraph(f"Prepared {now:%Y-%m-%d %H:%M} UTC from the office copy of the ship's record", st["BodyText"]),
@@ -399,7 +400,7 @@ def _cover_pdf(
         Paragraph(
             f"Checked: all {chain.events} events link and hash correctly."
             if chain.ok
-            else f"<b>FAILED</b>: {chain.error}. No book is included.",
+            else f"<b>FAILED</b>: {esc(chain.error)}. No book is included.",
             st["BodyText"],
         ),
         Paragraph(

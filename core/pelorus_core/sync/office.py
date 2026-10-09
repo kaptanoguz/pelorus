@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Annotated
 from uuid import UUID, uuid4
 
+from ..api_docs import api_docs_off
 from ..events import GENESIS_HASH, EventEnvelope, LogCorrectionRequested, NewEvent
 from ..hashing import ChainError
 from ..models import CORRECTABLE_TOP_LEVEL, SHA256_HEX, Book, CorrectionEvent, Origin
@@ -317,7 +318,7 @@ def create_app(
         for v in vessels.values():
             v.close()
 
-    app = FastAPI(title="Pelorus office sync", version="1", lifespan=lifespan)
+    app = FastAPI(title="Pelorus office sync", version="1", lifespan=lifespan, **api_docs_off())
 
     def vessel(imo: str) -> OfficeVessel:
         if imo not in vessel_tokens:
