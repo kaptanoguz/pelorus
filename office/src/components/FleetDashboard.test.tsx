@@ -10,6 +10,7 @@ import type {
   FleetOverview,
   FleetUnreadOrders,
   FleetVessel,
+  Inspection,
 } from "../api/fleet";
 import { FleetDashboard } from "./FleetDashboard";
 
@@ -118,9 +119,53 @@ const watchAlerts = (over: Partial<FleetMissingWatches> = {}): FleetMissingWatch
   ...over,
 });
 
-function setup(api: Partial<FleetApi> = {}, view: "overview" | "logbook" | "alerts" = "logbook") {
+const inspectionData = (over: Partial<Inspection> = {}): Inspection => ({
+  vessel_id: "9876543",
+  vessel_name: "MV Pelorus Trader",
+  book_type: "deck",
+  start: "2026-10-01",
+  end: "2026-10-07",
+  utc_offset_min: 0,
+  generated_at: "2026-10-07T12:00:00Z",
+  read_only: true,
+  chain: { ok: true, events: 12, head_sequence: 12, head_hash: HASH, error: null, last_received_at: "2026-10-07T11:50:00Z" },
+  totals: {
+    pages: 1, signed_entries: 1, countersigned_pages: 0, countersign_not_valid_pages: 1, not_countersigned_pages: 0,
+    corrected_entries: 1, office_revisions: 0, awaiting_signature: 0, dismissed_drafts: 0,
+  },
+  seals: { pdf_pages: 1, through_sequence: 12, seals: ["b".repeat(64)] },
+  pages: [
+    {
+      date: "2026-10-07",
+      countersign_state: "stale",
+      countersignature: { master_name: "K. Demir", master_rank: "master", signed_at: "2026-10-07T10:00:00Z", sign_hash: HASH },
+      unsigned_count: 0,
+      entries: [
+        {
+          entry_id: "e1", status: "amended", revision: 2, entry_code: "HOURLY_POSITION", title: "Hourly position",
+          occurred_at: "2026-10-07T04:00:00Z",
+          fields: { course: { value: 275, unit: "deg", source: "officer", source_ref: null } },
+          remarks: "", latitude: 40.9712, longitude: 28.7891, nmea_status: "captured",
+          created_by: "oow-1", created_by_name: "E. Altun", draft_source: "manual", approved_by: "oow-1", approved_by_name: "E. Altun",
+          late_entry_reason: null,
+          signatures: [{ revision: 2, signer_id: "oow-1", signer_name: "E. Altun", signer_rank: "second_officer", signer_role: "oow", signed_at: "2026-10-07T04:30:00Z", prev_sign_hash: HASH, sign_hash: "c".repeat(64), method: "pin+sha256-chain" }],
+          signed_current_revision: true, corrections: 1, office_revisions: 0,
+          trail: [
+            { sequence: 3, kind: "created", recorded_at: "2026-10-07T04:00:00Z", origin: "ship", actor_id: "oow-1", actor_name: "E. Altun", device_id: "bridge", event_hash: HASH, detail: "Draft created, source manual" },
+            { sequence: 7, kind: "corrected", recorded_at: "2026-10-07T04:20:00Z", origin: "ship", actor_id: "oow-1", actor_name: "E. Altun", device_id: "bridge", event_hash: HASH, detail: "Correction of fields.course: 270 to 275. Reason: Per ECDIS" },
+          ],
+        },
+      ],
+    },
+  ],
+  ...over,
+});
+
+function setup(api: Partial<FleetApi> = {}, view: "overview" | "logbook" | "alerts" | "inspection" = "logbook") {
   const full: FleetApi = {
     getVessels: vi.fn(async () => vessels),
+    getInspection: vi.fn(async () => inspectionData()),
+    getPdf: vi.fn(async () => ({ blob: new Blob(["%PDF"]), filename: "x.pdf" })),
     getLogbook: vi.fn(async () => log()),
     getMissingWatches: vi.fn(async () => watchAlerts()),
     getOverview: vi.fn(async () => overviewData()),
@@ -253,5 +298,50 @@ describe("FleetDashboard", () => {
     setup({ getCountersignOverdue: vi.fn(async () => overdueData({ alerts: [] })), getUnreadOrders: vi.fn(async () => unreadData({ alerts: [] })) }, "alerts");
     expect(await screen.findByText(/waiting for a countersignature past 24 h/)).toBeTruthy();
     expect(await screen.findByText(/Every order in force has been read/)).toBeTruthy();
+  });
+  it("saves and prints the book PDF the office server draws", async () => {
+    const api = setup({}, "logbook");
+    await screen.findByText("Hourly position", { selector: "p" }).catch(() => null);
+    const create = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:x");
+    fireEvent.click(await screen.findByRole("button", { name: "Save Deck Log as PDF" }));
+    await vi.waitFor(() =>
+      expect(api.getPdf).toHaveBeenCalledWith({ vesselId: "9876543", book: "deck", from: "2026-10-01", to: "2026-10-07", utcOffsetMin: 0 }),
+    );
+    await vi.waitFor(() => expect(create).toHaveBeenCalled());
+    create.mockRestore();
+  });
+
+  it("shows a PDF error and stays usable", async () => {
+    setup({ getPdf: vi.fn(async () => Promise.reject(new Error("Chain broken"))) }, "logbook");
+    fireEvent.click(await screen.findByRole("button", { name: "Print Deck Log" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Chain broken");
+  });
+
+  it("inspection mode shows the chain check, who signed and the correction trail, read-only", async () => {
+    const api = setup({}, "inspection");
+    expect(await screen.findByText(/Inspection mode · read-only/)).toBeTruthy();
+    expect(screen.getByText("Hash chain verified")).toBeTruthy();
+    expect(screen.getByText(/Countersignature NOT VALID: page changed after signing/)).toBeTruthy();
+    expect(api.getInspection).toHaveBeenCalledWith(expect.objectContaining({ vesselId: "9876543", book: "deck" }));
+    fireEvent.click(screen.getByText("Hourly position"));
+    expect(screen.getByText("Corrected on board")).toBeTruthy();
+    expect(screen.getByText(/Per ECDIS/)).toBeTruthy();
+    expect(screen.getByText(/PDF page seals/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /correct|edit|delete/i })).toBeNull();
+  });
+
+  it("inspection mode shows nothing as record when the chain check fails", async () => {
+    setup(
+      {
+        getInspection: vi.fn(async () =>
+          inspectionData({ chain: { ok: false, events: 12, head_sequence: 12, head_hash: HASH, error: "hash mismatch at sequence 5", last_received_at: null }, totals: null, seals: null, pages: [] }),
+        ),
+      },
+      "inspection",
+    );
+    expect(await screen.findByText("Hash chain FAILED")).toBeTruthy();
+    expect(screen.getByText(/hash mismatch at sequence 5/)).toBeTruthy();
+    expect(screen.queryByText("Hourly position")).toBeNull();
+    expect((screen.getByRole("button", { name: "Save inspection package as PDF" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

@@ -42,7 +42,17 @@ pulls office corrections; the Sync tile on the bridge home shows Online, Offline
 The office runs one ship, the one in `.env` (`PELORUS_VESSEL_IMO`/`PELORUS_VESSEL_NAME`); for more, set `PELORUS_FLEET_JSON`.
 The browser trusts port 8443 with the same root CA as 443. Port 8443 is published only by the office file. The QR code on
 inspector PDFs can point to the office verify page: `PELORUS_VERIFY_URL=https://<name or ip>:8443`. The office is
-light-only and is never part of a ship installation. Halted means the ship and office chains disagree: look at it, do not
+light-only and is never part of a ship installation.
+
+**PDF and Inspection mode (office).** On the **Fleet log** tab, **Save as PDF** and **Print** give the inspector PDF of the
+chosen book and dates, drawn by the office server from its mirror with the same layouts and page seals as on board. The
+**Inspection mode** tab is the read-only view for an auditor: the hash-chain check of the office copy, signed pages, who
+entered, approved and signed each line, correction revisions, countersignature state per day and the page seals, plus
+**Inspection package**, one PDF with a cover sheet and every book that has signed entries in the period. If the hash chain
+of the office copy fails, nothing is shown as record and no PDF is made. The QR codes on these PDFs use
+`PELORUS_OFFICE_PUBLIC_URL` (or `PELORUS_VERIFY_URL`, or the address the browser used). The page header takes flag and call
+sign from `PELORUS_FLAG`, `PELORUS_CALL_SIGN`, `PELORUS_PORT_OF_REGISTRY` and `PELORUS_MMSI` in `.env`. The office server image
+now includes the PDF libraries, so rebuild it (`--build`, needs internet). Halted means the ship and office chains disagree: look at it, do not
 reset it.
 
 ## NMEA feed

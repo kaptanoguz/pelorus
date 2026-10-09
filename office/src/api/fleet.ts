@@ -188,7 +188,113 @@ export interface FleetOverview {
   vessels: VesselOverview[];
 }
 
+export interface TrailItem {
+  sequence: number;
+  kind: "created" | "approved" | "dismissed" | "corrected" | "office_correction" | "signed" | string;
+  recorded_at: string;
+  origin: string;
+  actor_id: string;
+  actor_name: string | null;
+  device_id: string;
+  event_hash: string;
+  detail: string;
+}
+
+export interface InspectionSignature {
+  revision: number;
+  signer_id: string;
+  signer_name: string;
+  signer_rank: string;
+  signer_role: string | null;
+  signed_at: string;
+  prev_sign_hash: string | null;
+  sign_hash: string;
+  method: string;
+}
+
+export interface InspectionEntry {
+  entry_id: string;
+  status: EntryStatus;
+  revision: number;
+  entry_code: string;
+  title: string;
+  occurred_at: string;
+  fields: Record<string, FieldValue>;
+  remarks: string;
+  latitude: number | null;
+  longitude: number | null;
+  nmea_status: string;
+  created_by: string;
+  created_by_name: string | null;
+  draft_source: string;
+  approved_by: string | null;
+  approved_by_name: string | null;
+  late_entry_reason: string | null;
+  signatures: InspectionSignature[];
+  signed_current_revision: boolean;
+  corrections: number;
+  office_revisions: number;
+  trail: TrailItem[];
+}
+
+export interface InspectionPage {
+  date: string;
+  countersign_state: CountersignState;
+  countersignature: (Countersignature & { signer_role?: string }) | null;
+  unsigned_count: number;
+  entries: InspectionEntry[];
+}
+
+export interface Inspection {
+  vessel_id: string;
+  vessel_name: string;
+  book_type: Book;
+  start: string;
+  end: string;
+  utc_offset_min: number;
+  generated_at: string;
+  read_only: boolean;
+  chain: {
+    ok: boolean;
+    events: number;
+    head_sequence: number;
+    head_hash: string;
+    error: string | null;
+    last_received_at: string | null;
+  };
+  totals: {
+    pages: number;
+    signed_entries: number;
+    countersigned_pages: number;
+    countersign_not_valid_pages: number;
+    not_countersigned_pages: number;
+    corrected_entries: number;
+    office_revisions: number;
+    awaiting_signature: number;
+    dismissed_drafts: number;
+  } | null;
+  seals: { pdf_pages: number; through_sequence: number; seals: string[] } | null;
+  pages: InspectionPage[];
+}
+
+export interface PdfFile {
+  blob: Blob;
+  filename: string;
+}
+
+export interface PdfQuery {
+  vesselId: string;
+  /** A single book's PDF, or the inspection package (every book with signed entries) when null. */
+  book: Book | null;
+  from: string;
+  to: string;
+  utcOffsetMin: number;
+}
+
 export interface FleetApi {
+  getInspection(q: LogbookQuery): Promise<Inspection>;
+  /** The inspector PDF drawn by the office server from its mirror. */
+  getPdf(q: PdfQuery): Promise<PdfFile>;
   getVessels(): Promise<FleetVessel[]>;
   /** Fleet-wide alert counts; `zones` maps IMO to the ship's UTC offset in minutes (default 0). */
   getOverview(zones: Record<string, number>): Promise<FleetOverview>;
@@ -208,6 +314,7 @@ export class OfficeApiError extends Error {
 }
 
 const TIMEOUT_MS = 15_000;
+const PDF_TIMEOUT_MS = 120_000; // a month of a busy book is a long PDF
 
 export function httpFleetApi(baseUrl: string, token: string, fetcher: typeof fetch = (...a) => fetch(...a)): FleetApi {
   const root = baseUrl.replace(/\/+$/, "");
@@ -230,7 +337,37 @@ export function httpFleetApi(baseUrl: string, token: string, fetcher: typeof fet
     return data as T;
   }
 
+  async function pdf(path: string, fallbackName: string): Promise<PdfFile> {
+    let res: Response;
+    try {
+      res = await fetcher(`${root}${path}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(PDF_TIMEOUT_MS),
+      });
+    } catch {
+      throw new OfficeApiError("Office server unreachable", 0);
+    }
+    if (!res.ok) {
+      const data: unknown = await res.json().catch(() => null);
+      const d = (data as { detail?: { message?: string } } | null)?.detail;
+      throw new OfficeApiError(d?.message ?? `Office server answered ${res.status}`, res.status);
+    }
+    const named = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1];
+    return { blob: await res.blob(), filename: named ?? fallbackName };
+  }
+
   return {
+    getInspection: (q) => {
+      const params = new URLSearchParams({ book_type: q.book, from: q.from, to: q.to, tz: String(q.utcOffsetMin) });
+      return get<Inspection>(`/v1/fleet/vessels/${encodeURIComponent(q.vesselId)}/inspection?${params}`);
+    },
+    getPdf: (q) => {
+      const params = new URLSearchParams({ from: q.from, to: q.to, tz: String(q.utcOffsetMin) });
+      const v = encodeURIComponent(q.vesselId);
+      return q.book
+        ? pdf(`/v1/fleet/vessels/${v}/reports/${q.book}.pdf?${params}`, `${q.vesselId}-${q.book}.pdf`)
+        : pdf(`/v1/fleet/vessels/${v}/inspection/package.pdf?${params}`, `${q.vesselId}-inspection.pdf`);
+    },
     getVessels: () => get<FleetVessel[]>("/v1/fleet/vessels"),
     getOverview: (zones) => {
       const params = new URLSearchParams();

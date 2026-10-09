@@ -158,6 +158,14 @@ class FleetReader:
             return ChainHead.genesis(), None
         return ChainHead(sequence=r[0], hash=r[1]), datetime.fromisoformat(r[2])
 
+    def events(self) -> list[EventEnvelope]:
+        """The whole mirrored ship chain from sequence 1 (read-only), e.g. to rebuild an inspector export."""
+        with self._open() as (mirror, _):
+            if mirror is None:
+                return []
+            rows = mirror.execute("SELECT body FROM ship_events ORDER BY sequence").fetchall()
+        return [EventEnvelope.model_validate_json(r[0]) for r in rows]
+
     def orders(self) -> list[tuple[OrderIssued, list[OrderAcknowledged]]]:
         """Every order in the mirror with the acknowledgements that name its exact
         text (``order_sign_hash``), oldest first."""
@@ -373,6 +381,8 @@ def create_router(
     vessel_names: Mapping[str, str],
     office_token: str,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    particulars: Mapping[str, Any] | None = None,
+    public_url: str | None = None,
 ) -> Any:
     """Read-only fleet routes for office staff, behind the office token:
 
@@ -382,6 +392,9 @@ def create_router(
       with no entry, the day cut at the ship's ``tz`` (UTC offset, minutes)
 
     ``vessel_names`` maps each IMO number the office syncs with to its name.
+    ``particulars`` maps an IMO number to its ``VesselParticulars`` (page header of the PDFs; the name
+    alone when missing); ``public_url`` is the office address printed in the PDF QR codes (the
+    request's own address when None). The inspection and PDF routes are in ``fleet_inspection``.
     """
     from typing import Annotated
 
@@ -437,4 +450,8 @@ def create_router(
     from .fleet_alerts import add_routes
 
     add_routes(router, reader, vessel_names, data_dir, clock)
+
+    from .fleet_inspection import add_routes as add_inspection_routes
+
+    add_inspection_routes(router, reader, vessel_names, particulars or {}, public_url, clock)
     return router

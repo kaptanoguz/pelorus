@@ -15,7 +15,7 @@ serial = ["pyserial-asyncio>=0.6"]
 sync = ["httpx>=0.27", "fastapi>=0.110"]
 auth = ["argon2-cffi>=23.1"]
 reports = ["reportlab>=4.0,<6"]
-office = ["fastapi>=0.110", "httpx>=0.27", "uvicorn>=0.29", "argon2-cffi>=23.1"]
+office = ["fastapi>=0.110", "httpx>=0.27", "uvicorn>=0.29", "argon2-cffi>=23.1", "reportlab>=4.0,<6", "pypdf>=4"]
 ship = ["fastapi>=0.110", "argon2-cffi>=23.1", "uvicorn>=0.29", "cryptography>=42", "websockets>=13", "httpx>=0.27"]
 
 [tool.setuptools]
