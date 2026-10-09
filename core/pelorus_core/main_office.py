@@ -24,6 +24,9 @@ Settings (environment):
   PDFs drawn here; without it the address the request came in on. In a fleet entry, ``flag``,
   ``call_sign``, ``port_of_registry`` and ``mmsi`` go into the page header (single-ship: ``PELORUS_FLAG``,
   ``PELORUS_CALL_SIGN``, ``PELORUS_PORT_OF_REGISTRY``, ``PELORUS_MMSI``).
+- ``email`` in a fleet entry (single-ship: ``PELORUS_VESSEL_EMAIL``) and ``PELORUS_SMTP_HOST`` / ``_PORT`` /
+  ``_USER`` / ``_PASSWORD`` / ``_FROM`` / ``_TLS`` (``mailer.py``): the mail to the ship when the office assigns a
+  crew account (``crew_assign.py``). Without them the assignment still works and the dashboard says no mail went.
 - ``PELORUS_OFFICE_CORS_ORIGINS``: comma-separated origins of the office
   dashboard. ``*`` is refused.
 """
@@ -39,7 +42,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from .crew_assign import create_router as crew_router
 from .fleet import create_router as fleet_router
+from .mailer import Mailer, mailer_from_env
 from .reports.model import VesselParticulars
 from .sync.office import create_app as sync_app
 
@@ -60,6 +65,7 @@ class FleetVesselConfig:
     call_sign: str | None = None
     port_of_registry: str | None = None
     mmsi: str | None = None
+    email: str | None = None  # where the office's notices for this ship go
 
     def __post_init__(self) -> None:
         if not re.fullmatch(r"\d{7}", self.imo):
@@ -78,6 +84,7 @@ class OfficeSettings:
     cors_origins: Sequence[str] = OFFICE_DEV_ORIGINS
     title: str = "Pelorus office server"
     public_url: str | None = None
+    mailer: Mailer | None = None
 
     def __post_init__(self) -> None:
         for origin in self.cors_origins:
@@ -123,6 +130,17 @@ def create_office_app(settings: OfficeSettings, clock: Callable[[], datetime] = 
             settings.data_dir, settings.vessel_names, settings.office_token, clock, particulars, settings.public_url
         )
     )
+    app.include_router(
+        crew_router(
+            settings.data_dir,
+            settings.vessel_names,
+            settings.vessel_tokens,
+            {v.imo: v.email for v in settings.fleet if v.email},
+            settings.office_token,
+            settings.mailer,
+            clock,
+        )
+    )
     return app
 
 
@@ -147,6 +165,7 @@ def settings_from_env(env: dict[str, str] | None = None) -> OfficeSettings:
                 "call_sign": env.get("PELORUS_CALL_SIGN"),
                 "port_of_registry": env.get("PELORUS_PORT_OF_REGISTRY"),
                 "mmsi": env.get("PELORUS_MMSI"),
+                "email": env.get("PELORUS_VESSEL_EMAIL"),
             }
         ]
     else:
@@ -155,7 +174,7 @@ def settings_from_env(env: dict[str, str] | None = None) -> OfficeSettings:
         FleetVesselConfig(
             imo=str(v["imo"]), name=v["name"], token=v["token"], flag=v.get("flag") or None,
             call_sign=v.get("call_sign") or None, port_of_registry=v.get("port_of_registry") or None,
-            mmsi=v.get("mmsi") or None,
+            mmsi=v.get("mmsi") or None, email=v.get("email") or None,
         )
         for v in vessels
     ]
@@ -166,6 +185,7 @@ def settings_from_env(env: dict[str, str] | None = None) -> OfficeSettings:
         fleet=fleet,
         cors_origins=tuple(o.strip() for o in origins.split(",") if o.strip()) if origins else OFFICE_DEV_ORIGINS,
         public_url=env.get("PELORUS_OFFICE_PUBLIC_URL") or env.get("PELORUS_VERIFY_URL") or None,
+        mailer=mailer_from_env(env),
     )
 
 

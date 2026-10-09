@@ -55,6 +55,17 @@ sign from `PELORUS_FLAG`, `PELORUS_CALL_SIGN`, `PELORUS_PORT_OF_REGISTRY` and `P
 now includes the PDF libraries, so rebuild it (`--build`, needs internet). Halted means the ship and office chains disagree: look at it, do not
 reset it.
 
+**Crew accounts from the office.** The **Crew** tab makes an account for a ship (name, rank, whether the person signs)
+and a six-digit temporary PIN. The PIN is shown once on the dashboard; the office keeps only its hash and gives it to the
+person by phone or in person. The ship adds the account at its next sync round (about a minute online) and the tab then
+says "Applied". The temporary PIN cannot sign: the person opens **Account > Change PIN** and chooses their own first.
+The master is enrolled on board and cannot be assigned from the office, and the office cannot change the master's
+account. To mail the ship a notice (name, rank, roles; never the PIN) set the ship's address and SMTP in `.env` (they
+are read by the office server, so recreate it after editing):
+`PELORUS_VESSEL_EMAIL` (one-ship setup) or `"email"` in each `PELORUS_FLEET_JSON` entry, and `PELORUS_SMTP_HOST`,
+`PELORUS_SMTP_PORT`, `PELORUS_SMTP_USER`, `PELORUS_SMTP_PASSWORD`, `PELORUS_SMTP_FROM`, `PELORUS_SMTP_TLS`
+(`starttls` default, `ssl`, or `none`). Without them the assignment still works and the tab says no mail went.
+
 ## NMEA feed
 
 The Master sets the feed on the bridge: **Settings > NMEA feed > Edit NMEA feed** (UDP, TCP, Signal K WebSocket or TCP,

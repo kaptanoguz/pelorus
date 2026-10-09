@@ -24,8 +24,10 @@ CREATE TABLE IF NOT EXISTS crew_credentials (
     pin_hash        TEXT NOT NULL,
     failed_attempts INTEGER NOT NULL DEFAULT 0,
     locked_until    TEXT,
-    lock_level      INTEGER NOT NULL DEFAULT 0
+    lock_level      INTEGER NOT NULL DEFAULT 0,
+    pin_temporary   INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS applied_assignments (assignment_id TEXT PRIMARY KEY);
 """
 
 
@@ -58,6 +60,9 @@ class CrewCredential(Model):
     failed_attempts: int = 0
     locked_until: AwareDatetime | None = None
     lock_level: int = Field(default=0, ge=0, description="Lockouts since the last right PIN; sets the next lock time.")
+    pin_temporary: bool = Field(
+        default=False, description="Set by the office: the PIN only works to choose a new one (no signing)."
+    )
 
 
 class CrewDirectory:
@@ -72,6 +77,10 @@ class CrewDirectory:
             self._db.execute("ALTER TABLE crew_credentials ADD COLUMN lock_level INTEGER NOT NULL DEFAULT 0")
         except sqlite3.OperationalError:
             pass
+        try:  # databases made before office-assigned accounts
+            self._db.execute("ALTER TABLE crew_credentials ADD COLUMN pin_temporary INTEGER NOT NULL DEFAULT 0")
+        except sqlite3.OperationalError:
+            pass
         self._lock = threading.Lock()
 
     def close(self) -> None:
@@ -80,7 +89,7 @@ class CrewDirectory:
     def get(self, user_id: str) -> CrewCredential | None:
         with self._lock:
             row = self._db.execute(
-                "SELECT body, pin_hash, failed_attempts, locked_until, lock_level "
+                "SELECT body, pin_hash, failed_attempts, locked_until, lock_level, pin_temporary "
                 "FROM crew_credentials WHERE user_id = ?",
                 (user_id,),
             ).fetchone()
@@ -92,12 +101,21 @@ class CrewDirectory:
             failed_attempts=row[2],
             locked_until=datetime.fromisoformat(row[3]) if row[3] else None,
             lock_level=row[4],
+            pin_temporary=bool(row[5]),
         )
 
     def members(self) -> list[CrewMember]:
         with self._lock:
             rows = self._db.execute("SELECT body FROM crew_credentials ORDER BY user_id").fetchall()
         return [CrewMember.model_validate_json(r[0]) for r in rows]
+
+    def mark_assignment_applied(self, assignment_id: str) -> bool:
+        """True the first time an office assignment is seen; False when it was applied before (its ack was lost)."""
+        with self._lock:
+            cur = self._db.execute(
+                "INSERT OR IGNORE INTO applied_assignments (assignment_id) VALUES (?)", (assignment_id,)
+            )
+            return cur.rowcount == 1
 
     def is_empty(self) -> bool:
         with self._lock:
@@ -117,7 +135,7 @@ class CrewDirectory:
         with self._lock:
             self._db.execute(
                 "UPDATE crew_credentials SET body = ?, pin_hash = ?, failed_attempts = ?, "
-                "locked_until = ?, lock_level = ? "
+                "locked_until = ?, lock_level = ?, pin_temporary = ? "
                 "WHERE user_id = ?",
                 (
                     cred.member.model_dump_json(),
@@ -125,6 +143,7 @@ class CrewDirectory:
                     cred.failed_attempts,
                     cred.locked_until.isoformat() if cred.locked_until else None,
                     cred.lock_level,
+                    int(cred.pin_temporary),
                     cred.member.user_id,
                 ),
             )

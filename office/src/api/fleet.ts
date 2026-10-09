@@ -291,7 +291,49 @@ export interface PdfQuery {
   utcOffsetMin: number;
 }
 
+export type AssignableRank =
+  | "chief_officer"
+  | "second_officer"
+  | "third_officer"
+  | "chief_engineer"
+  | "second_engineer"
+  | "third_engineer"
+  | "fourth_engineer"
+  | "electro_technical_officer"
+  | "cadet"
+  | "rating";
+
+export type SigningRole = "oow" | "chief_engineer" | "duty_engineer";
+
+export interface CrewAssignmentInput {
+  user_id: string;
+  name: string;
+  rank: AssignableRank;
+  roles: SigningRole[];
+}
+
+export interface CrewAssignment {
+  assignment_id: string;
+  user_id: string;
+  name: string;
+  rank: string;
+  roles: string[];
+  created_at: string;
+  status: "waiting_for_ship" | "applied";
+  applied_at: string | null;
+  mail: "sent" | "failed" | "not_configured" | "no_address";
+  mail_error: string | null;
+}
+
+export interface CrewAssignResult {
+  assignment: CrewAssignment;
+  /** Shown once; the office server keeps only its hash and the mail to the ship never carries it. */
+  temporary_pin: string;
+}
+
 export interface FleetApi {
+  getCrew(vesselId: string): Promise<CrewAssignment[]>;
+  assignCrew(vesselId: string, body: CrewAssignmentInput): Promise<CrewAssignResult>;
   getInspection(q: LogbookQuery): Promise<Inspection>;
   /** The inspector PDF drawn by the office server from its mirror. */
   getPdf(q: PdfQuery): Promise<PdfFile>;
@@ -319,11 +361,16 @@ const PDF_TIMEOUT_MS = 120_000; // a month of a busy book is a long PDF
 export function httpFleetApi(baseUrl: string, token: string, fetcher: typeof fetch = (...a) => fetch(...a)): FleetApi {
   const root = baseUrl.replace(/\/+$/, "");
 
-  async function get<T>(path: string): Promise<T> {
+  async function get<T>(path: string, body?: unknown): Promise<T> {
     let res: Response;
     try {
       res = await fetcher(`${root}${path}`, {
-        headers: { Authorization: `Bearer ${token}` },
+        method: body === undefined ? "GET" : "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch {
@@ -357,6 +404,9 @@ export function httpFleetApi(baseUrl: string, token: string, fetcher: typeof fet
   }
 
   return {
+    getCrew: (vesselId) => get<CrewAssignment[]>(`/v1/fleet/vessels/${encodeURIComponent(vesselId)}/crew`),
+    assignCrew: (vesselId, body) =>
+      get<CrewAssignResult>(`/v1/fleet/vessels/${encodeURIComponent(vesselId)}/crew`, body),
     getInspection: (q) => {
       const params = new URLSearchParams({ book_type: q.book, from: q.from, to: q.to, tz: String(q.utcOffsetMin) });
       return get<Inspection>(`/v1/fleet/vessels/${encodeURIComponent(q.vesselId)}/inspection?${params}`);

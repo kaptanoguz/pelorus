@@ -25,6 +25,7 @@ import {
 } from "../lib/format";
 import { OverdueCountersigns, UnreadOrders } from "./AlertSections";
 import { MissingWatchAlerts } from "./MissingWatchAlerts";
+import { CrewView } from "./CrewView";
 import { InspectionView } from "./InspectionView";
 import { OfficeDashboardView, useFleetOverview } from "./OfficeDashboardView";
 import { PdfButtons } from "./PdfButtons";
@@ -37,7 +38,7 @@ import { Empty, Stat } from "./ui";
 const ZONES = Array.from({ length: 27 }, (_, i) => (i - 12) * 60);
 const MAX_DAYS = 31;
 
-type View = "overview" | "logbook" | "alerts" | "inspection";
+type View = "overview" | "logbook" | "alerts" | "inspection" | "crew";
 
 interface Props {
   api: FleetApi;
@@ -98,6 +99,7 @@ export function FleetDashboard({ api, now = new Date(), onSignOut, initialView =
                     ["logbook", "Fleet log"],
                     ["alerts", "Alerts"],
                     ["inspection", "Inspection mode"],
+                    ["crew", "Crew"],
                   ] as const
                 ).map(([id, label]) => (
                   <button
@@ -133,7 +135,7 @@ export function FleetDashboard({ api, now = new Date(), onSignOut, initialView =
             )}
           </div>
 
-          <div className={`mt-4 flex flex-wrap items-end gap-3 ${view === "overview" ? "hidden" : ""}`}>
+          <div className={`mt-4 flex flex-wrap items-end gap-3 ${view === "overview" || view === "crew" ? "hidden" : ""}`}>
             {(view === "logbook" || view === "inspection") && (
             <Control label="Book">
               <select className={inputCls + " w-60"} value={book} onChange={(e) => setBook(e.target.value as Book)}>
@@ -192,6 +194,8 @@ export function FleetDashboard({ api, now = new Date(), onSignOut, initialView =
             />
           ) : vesselId === null ? (
             <Empty>{vessels.isPending ? "Loading the fleet…" : "No vessels are configured on the office server."}</Empty>
+          ) : view === "crew" ? (
+            <CrewView api={api} vesselId={vesselId} vesselName={vessel?.name ?? vesselId} />
           ) : rangeError ? null : view === "inspection" ? (
             <InspectionView api={api} vesselId={vesselId} book={book} from={from} to={to} utcOffsetMin={utcOffsetMin} now={now} />
           ) : view === "alerts" ? (
