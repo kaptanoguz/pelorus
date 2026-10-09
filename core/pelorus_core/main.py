@@ -40,8 +40,9 @@ Settings (environment):
   routes answer 503.
 - ``PELORUS_NMEA``: the navigation feed drafts take their snapshot from:
   ``udp:10110``, ``tcp:HOST:PORT``, ``signalk:HOST:PORT`` or
-  ``serial:/dev/ttyUSB0:4800``. Unset, every draft records the snapshot as
-  ``unavailable`` with that reason; no value is ever made up.
+  ``serial:/dev/ttyUSB0:4800``. It is only the starting value: once the master saves the feed on the
+  bridge (Settings > NMEA feed, ``/v1/nmea``) the saved setting wins. With no feed every draft records the
+  snapshot as ``unavailable`` with that reason; no value is ever made up.
 - ``PELORUS_QUICK_EVENTS``: JSON file replacing the default quick event table.
 - ``PELORUS_LOG_CODES``: JSON file replacing the deck and engine log code table
   of the manual entry form (``logcodes``).
@@ -94,6 +95,8 @@ from .logcodes import LOG_CODES, load_log_codes
 from .manual_entry import create_router as manual_entry_router
 from .marpol import CodeTable
 from .models import NmeaSnapshot
+from .nmea.service import NmeaService
+from .nmea.service import create_router as nmea_router
 from .orders import OrderService
 from .orders import create_router as orders_router
 from .quick_events import DEFAULT_QUICK_EVENTS, QuickEvent, load_quick_events
@@ -163,6 +166,7 @@ class ShipServices:
     vessel: VesselInfo = field(default_factory=VesselInfo)
     closers: list[Any] = field(default_factory=list)
     updates: UpdateService | None = None  # None: the update routes answer "not set up"
+    nmea: NmeaService | None = None  # None: no NMEA settings routes (tests that inject snapshot_provider)
 
 
 def create_ship_app(services: ShipServices, settings: ShipSettings | None = None) -> Any:
@@ -278,6 +282,8 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
     app.include_router(reports_router(*reports_args, auth=services.auth))
     app.include_router(reports_router(*reports_args), dependencies=[Depends(require_station)])
     app.include_router(ship_profile_router(profile, services.auth, services.directory))
+    if services.nmea is not None:
+        app.include_router(nmea_router(services.nmea, services.auth, services.directory))
     app.include_router(
         update_router(services.updates or UpdateService(None, services.auth, __version__, None, None))
     )
@@ -321,8 +327,6 @@ def services_from_env(env: dict[str, str] | None = None) -> ShipServices:
         vessel_type=env.get("PELORUS_VESSEL_TYPE") or "",
         ship_time_offset_min=int(env.get("PELORUS_UTC_OFFSET_MIN") or 0),
     )
-    if env.get("PELORUS_NMEA"):
-        services.snapshot_provider = _start_nmea(env["PELORUS_NMEA"], services.closers)
     services.particulars_extra = {
         k: env.get(f"PELORUS_{k.upper()}") or ""
         for k in ("call_sign", "port_of_registry", "mmsi")
@@ -338,6 +342,9 @@ def services_from_env(env: dict[str, str] | None = None) -> ShipServices:
     )
     services.profile = ShipProfileStore(db, imo, services.vessel, services.particulars_extra)
     services.closers.append(services.profile)
+    services.nmea = NmeaService(services.profile, env.get("PELORUS_NMEA", ""))
+    services.snapshot_provider = services.nmea.snapshot
+    services.closers.append(services.nmea)
     return services
 
 
@@ -359,40 +366,6 @@ def _license_guard(env: Mapping[str, str], imo: str, db: str, store: SqliteEvent
         latest_event_time=newest_event_time,
         bypass=bypass_enabled(env),
     )
-
-
-class _Stop:
-    def __init__(self, listener: Any) -> None:
-        self.listener = listener
-
-    def close(self) -> None:
-        self.listener.stop()
-
-
-def _start_nmea(spec: str, closers: list[Any]) -> Callable[[], NmeaSnapshot]:
-    from .nmea import NavState, NmeaListener
-    from .nmea.listener import LineSource, SerialSource, TcpSource, UdpSource
-
-    kind, _, rest = spec.partition(":")
-    source: LineSource
-    if kind == "udp":
-        source, feed = UdpSource(int(rest or 10110)), f"nmea0183://udp:{rest or 10110}"
-    elif kind in ("tcp", "signalk"):
-        host, _, port = rest.rpartition(":")
-        if not host:
-            host, port = rest, "10110" if kind == "tcp" else "8375"
-        source = TcpSource(host, int(port))
-        feed = f"{'nmea0183' if kind == 'tcp' else 'signalk'}://{host}:{port}"
-    elif kind == "serial":
-        device, _, baud = rest.partition(":")
-        source, feed = SerialSource(device, int(baud or 4800)), f"nmea0183://serial:{device}"
-    else:
-        raise RuntimeError(f"PELORUS_NMEA must start with udp:, tcp:, signalk: or serial:, not {spec!r}")
-    nav = NavState(feed)
-    listener = NmeaListener(nav, [source])
-    listener.start()
-    closers.append(_Stop(listener))
-    return nav.snapshot
 
 
 def settings_from_env(env: dict[str, str] | None = None) -> ShipSettings:

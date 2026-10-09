@@ -103,6 +103,16 @@ describe("ship server entries API", () => {
     expect(fetcher.mock.calls[1]![1].method).toBe("DELETE");
   });
 
+  it("the NMEA feed setting uses /v1/nmea", async () => {
+    const fetcher = reply(200, {});
+    const api = httpEntriesApi("", fetcher);
+    await api.getNmea();
+    await api.saveNmea({ enabled: true, kind: "udp", host: "", port: 10110, device: "", baud: 4800, officer_id: "M", pin: "1234" });
+    expect(fetcher.mock.calls[0]![0]).toBe("/v1/nmea");
+    expect(fetcher.mock.calls[1]![1].method).toBe("PUT");
+    expect(JSON.parse(fetcher.mock.calls[1]![1].body)).toMatchObject({ kind: "udp", port: 10110, officer_id: "M" });
+  });
+
   it("approve and dismiss send the officer and the revision read", async () => {
     const fetcher = reply(200, {});
     const api = httpEntriesApi("http://ship", fetcher);

@@ -24,8 +24,30 @@ Windows clients (as administrator):
 certutil -addstore -f Root pelorus-root-ca.crt
 ```
 
-`PELORUS_NMEA` needs the backend on the LAN: add `lan` to the backend's networks
-(and `ports: ["10110:10110/udp"]` for a UDP feed) when a feed is configured.
+## NMEA feed
+
+The Master sets the feed on the bridge: **Settings > NMEA feed > Edit NMEA feed** (UDP, TCP, Signal K WebSocket or TCP,
+serial port, on/off), with their PIN; **Test Connection** tries a source for a few seconds before saving. Any
+officer can cut the sensor data off with one tap (**Disable Sensor Data / Force Manual Entry**); drafts then take
+no NMEA value until it is restored. The ship server restarts its listener at once; the card shows whether sentences
+arrive and the last few raw lines. The setting is kept in the ship database; `PELORUS_NMEA` in `.env` is only the
+starting value until something is saved. The container needs a route to the sensors first:
+
+- **Network feed (TCP / Signal K, WebSocket default port 3000):** add `lan` to the backend's `networks` in `docker-compose.yml`
+  (`networks: [internal, lan]`) so it can reach the multiplexer.
+- **UDP broadcast:** the same `lan` network, plus `ports: ["10110:10110/udp"]` on the backend (use the port
+  chosen in Settings).
+- **Serial port:** pass the device through and let the container user open it, then enter the same path in Settings
+  (for example `/dev/ttyUSB0`):
+
+  ```yaml
+  backend:
+    devices: ["/dev/ttyUSB0:/dev/ttyUSB0"]
+    group_add: ["dialout"]   # or the numeric gid of the device's group (ls -ln /dev/ttyUSB0)
+  ```
+
+  Then `docker compose up -d backend`. A USB adapter that changes its number after a re-plug is better mapped by
+  its stable name under `/dev/serial/by-id/`. Without the mapping the card shows the open error under "Source".
 
 ## Software update
 

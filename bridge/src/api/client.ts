@@ -31,6 +31,9 @@ import type {
   SuggestedEvent,
   ValidationIssue,
   ValidationReport,
+  NmeaSaveRequest,
+  NmeaTestResult,
+  NmeaView,
   VesselProfile,
   VesselProfileRequest,
   ManualFixInput,
@@ -140,6 +143,14 @@ export interface BridgeApi {
   getVesselProfile(): Promise<VesselProfile>;
   /** The master saves the profile with their PIN. The IMO number does not change. */
   saveVesselProfile(req: VesselProfileRequest): Promise<VesselProfile>;
+  /** The NMEA feed setting and its live state. */
+  getNmea(): Promise<NmeaView>;
+  /** The master saves the feed setting with their PIN; the ship server restarts its listener. */
+  saveNmea(req: NmeaSaveRequest): Promise<NmeaView>;
+  /** Open the given source for a few seconds without saving it (master PIN). */
+  testNmea(req: NmeaSaveRequest): Promise<NmeaTestResult>;
+  /** Cut off (or restore) sensor data: drafts take no NMEA value. Any active crew member, no PIN. */
+  setNmeaOverride(officerId: string, active: boolean): Promise<NmeaView>;
   /** The position an officer typed in, standing in for a missing NMEA feed for a few hours. */
   getManualFix(): Promise<ManualFixView>;
   setManualFix(officerId: string, fix: ManualFixInput): Promise<ManualFixView>;

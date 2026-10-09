@@ -38,8 +38,8 @@ from .logcodes import LOG_CODES
 from .marpol.template import CodeTable, EntryTemplate, FieldKind
 from .models import Book, FieldValue, NmeaSnapshot, OriginRef, Scalar, SourceKind
 from .projection import EntryState
-from .validation import ValidationReport
 from .store import ConcurrencyError, IdempotencyConflict
+from .validation import ValidationReport
 
 # Namespace for draft ids derived from the client's request id (not the quick event one).
 _ENTRY_NS = UUID("0b6f3e1c-7d2a-4c55-9e8b-41a6d0c3f7e2")

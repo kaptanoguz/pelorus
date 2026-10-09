@@ -325,6 +325,60 @@ export interface VesselProfile {
 
 export type VesselProfileRequest = Omit<VesselProfile, "imo" | "updated_at" | "updated_by"> & { officer_id: string; pin: string };
 
+/** The NMEA feed setting and what it is delivering (GET/PUT /v1/nmea). */
+export type NmeaKind = "udp" | "tcp" | "signalk" | "signalk_ws" | "serial";
+
+export interface NmeaConfig {
+  enabled: boolean;
+  kind: NmeaKind;
+  host: string;
+  port: number;
+  device: string;
+  baud: number;
+}
+
+export interface NmeaFeedStatus {
+  state: "off" | "waiting" | "receiving" | "silent";
+  nav_status: string;
+  reason?: string | null;
+  feed?: string | null;
+  last_line_at?: string | null;
+  lines: number;
+  used: number;
+  rejected: number;
+  last_error?: string | null;
+  source_error?: string | null;
+}
+
+export interface NmeaOverride {
+  active: boolean;
+  by?: string | null;
+  at?: string | null;
+}
+
+export interface NmeaTestResult {
+  ok: boolean;
+  lines: number;
+  used: number;
+  rejected: number;
+  nav_status: string;
+  sample: string[];
+  error?: string | null;
+  seconds: number;
+}
+
+export interface NmeaView {
+  config: NmeaConfig;
+  override: NmeaOverride;
+  from_environment: boolean;
+  status: NmeaFeedStatus;
+  recent: { at: string; text: string }[];
+  updated_at?: string | null;
+  updated_by?: string | null;
+}
+
+export type NmeaSaveRequest = NmeaConfig & { officer_id: string; pin: string };
+
 /** A position, course and speed typed by an officer when no NMEA feed is connected. */
 export interface ManualFixInput {
   latitude: number;
