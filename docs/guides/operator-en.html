@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Pelorus Operator Guide</title><link rel="stylesheet" href="style.css"></head>
+<body>
+
+<section class="cover">
+  <span class="doctitle">Pelorus · Operator Guide</span>
+  <span class="footer">Pelorus · v0.1.0 · October 2026</span>
+  <div class="band"></div>
+  <div class="logo">{{LOGO}}PELORUS</div>
+  <h1>Operator<br>Guide</h1>
+  <div class="sub">For officers of the watch, engineers, the Master and the Chief Engineer: signing in, making entries, approving, signing with a PIN, countersigning, checklists, orders, tanks, reports and settings.</div>
+  <div class="shot"><img src="img/validation_rule_violation.png" style="width:60%;margin:0 auto;display:block;background:#fff"></div>
+  <div class="meta">Version 0.1.0 · October 2026</div>
+</section>
+
+<section class="toc">
+  <h2 style="font-size:16pt">Contents</h2>
+  <!--TOC-->
+</section>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Key ideas</h1>
+<p class="lead">In Pelorus a log line is written first and then read and signed by the responsible officer, just as in the paper book. The difference: once signed, a line cannot be changed, and the system checks every line against the rules.</p>
+
+<h2>The life of an entry</h2>
+<div class="flow">
+  <div class="st p">PENDING<small>draft</small></div><div class="ar">Approve ›</div>
+  <div class="st a">APPROVED<small>in the log, not locked</small></div><div class="ar">Sign (PIN) ›</div>
+  <div class="st s">SIGNED<small>locked record</small></div><div class="ar">Countersign ›</div>
+  <div class="st c">COUNTERSIGNED<small>Master / Chief Eng.</small></div>
+</div>
+<table>
+<tr><th style="width:22%">State</th><th>Meaning</th></tr>
+<tr><td><span class="tag pend">PENDING</span></td><td>A draft, opened by a quick action, the manual form, a checklist or the engine log. Not yet a record.</td></tr>
+<tr><td><span class="tag nmea">APPROVED</span></td><td>The officer approved it with one tap. The line is in the log but not locked.</td></tr>
+<tr><td><span class="tag okk">SIGNED</span></td><td>The officer signed with their PIN. The line is locked. Any later change is a correction with its own signature; the old value stays readable.</td></tr>
+<tr><td><span class="tag bad">DISMISSED</span></td><td>The draft was refused with a reason. It is not deleted; it stays on record as dismissed.</td></tr>
+</table>
+
+<h2>Where a value comes from</h2>
+<p>Every field carries a tag saying where its value came from:</p>
+<table>
+<tr><th style="width:22%">Tag</th><th>Meaning</th></tr>
+<tr><td><span class="tag nmea">NMEA 0183</span></td><td>Taken from the sensor feed at the moment the draft was opened.</td></tr>
+<tr><td><span class="tag off">OFFICER</span></td><td>Typed by the officer.</td></tr>
+<tr><td><span class="tag off">CHECKLIST</span></td><td>Taken from the note on a checklist item.</td></tr>
+</table>
+<div class="box info"><span class="t">The golden rule</span><p>Sensors and voice notes only fill the draft. What makes the official record is the officer's signature after reading, with their own PIN. An old sensor value is never shown as current.</p></div>
+
+<h2>PIN</h2>
+<ul>
+<li>Every officer has a personal 4–6 digit PIN. It is kept only on this ship and never sent to the office.</li>
+<li>You <b>sign in</b> to the screen with your own PIN.</li>
+<li><b>Approve</b> needs no PIN. <b>Sign</b>, countersign, issuing or reading orders and changing settings ask for the PIN again.</li>
+<li>5 wrong PINs in a row (at sign-in or signing) lock the account: first for 5 minutes, then 15 minutes, then 1 hour. The right PIN or a reset by the Master clears the count.</li>
+<li>Nobody shares their PIN. A signature belongs to the PIN's owner.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Signing in and out</h1>
+<p class="lead">The bridge screen opens on the sign-in page. Every officer and engineer on board picks their own name and signs in with <b>their own PIN</b>. Whoever signed in is that station's user.</p>
+<h2>Sign in</h2>
+<ol class="steps">
+<li>Pick your name from the list on the left.</li>
+<li>Type your PIN on the keyboard or the on-screen keypad.</li>
+<li><span class="ui">Sign in</span>. The home screen opens with you as the officer on watch.</li>
+</ol>
+<figure><img src="img/login_card.png"><figcaption>The sign-in screen.</figcaption></figure>
+<div class="pair">
+<figure><img src="img/login_wrong_pin.png"><figcaption>Wrong PIN: the attempts left are shown. After 5 the account locks (5 min, 15 min, 1 h). The Master can set a <span class="ui">New PIN</span>.</figcaption></figure>
+<figure><img src="img/login_choose_pin.png"><figcaption>First sign-in with a temporary PIN from the office: choose your own PIN first. A temporary PIN cannot sign anything.</figcaption></figure>
+</div>
+<h2>Signing out and handing over the watch</h2>
+<p>When handing over the watch, click your name at the top right and press <span class="ui">Sign out</span>. The relieving officer signs in with their own name and PIN. A session also ends by itself after 12 hours unused, when the browser is closed or when the server restarts (e.g. after an update). The screen returns to the sign-in page; nothing saved is lost.</p>
+<figure class="w50"><img src="img/account_modal_session.png"><figcaption>Account window: “Signed in on this station as …” and <span class="ui">Sign out</span>.</figcaption></figure>
+<div class="box warn"><p>Do not work under someone else's session. Approve and dismiss are recorded under the officer on watch shown on screen; signatures are always made with the signer's own PIN.</p></div>
+
+<!-- ============================================================ -->
+<h1 class="chapter">The screen</h1>
+<figure><img src="img/home_dashboard.png"><figcaption>Home. At the top: ship, time, navigation and system health. Below: watch tasks, drafts waiting for approval and quick actions.</figcaption></figure>
+<h2>Top bar</h2>
+<ul>
+<li><b>Ship name, IMO, flag</b>; on the right the server connection (<span class="tag okk">ONLINE</span>).</li>
+<li><b>Day / Twilight / Night</b>: display mode (see <i>Night and twilight mode</i>).</li>
+<li><b>Account</b>: who is signed in on this station. Click it to open the account window.</li>
+</ul>
+<h2>Menu</h2>
+<table>
+<tr><th style="width:18%">Tab</th><th>Contents</th></tr>
+<tr><td>Home</td><td>Navigation status, watch tasks, pending approvals, quick actions, the day's log page, manual entry, recent activity, the Master's countersignature</td></tr>
+<tr><td>Voyage</td><td>Navigation data, vessel, manual position without NMEA, voyage plan</td></tr>
+<tr><td>Logbook</td><td>The books (Deck, Engine, ORB I/II, Garbage, BWRB, Annex VI, Cargo, Compass, Radar, GMDSS), page status, filling instructions</td></tr>
+<tr><td>Tasks</td><td>Checklists (pre-arrival, pre-departure, monthly LSA/FFA)</td></tr>
+<tr><td>Orders</td><td>The Master's standing orders and night orders</td></tr>
+<tr><td>Tanks</td><td>Tank soundings and ROB</td></tr>
+<tr><td>Reports</td><td>The day's state of every book and the inspector PDF</td></tr>
+<tr><td>Manual</td><td>The manual entry form</td></tr>
+<tr><td>Settings</td><td>Vessel particulars, NMEA, crew, software update (Master)</td></tr>
+</table>
+<h2>System health</h2>
+<p>The <b>Server</b>, <b>NMEA</b>, <b>GPS</b> and <b>Sync</b> lines show only what the screen can actually see. With all <span class="tag okk">ONLINE</span> it reads “All feeds OK”. If a feed is lost, its line turns <span class="tag bad">OFFLINE</span>, position/speed/heading are blanked and the reason is shown (see <i>Trouble states</i>).</p>
+
+<h2>Night and twilight mode</h2>
+<p>To protect night vision on the bridge there are three modes: <b>Day</b> (bright bridge), <b>Twilight</b> (dusk and dawn, no blue light) and <b>Night</b> (dark canvas, amber text, no white and no blue). The choice is remembered per station; a reload never flashes white.</p>
+<div class="pair">
+<figure><img src="img/theme_twilight.png"><figcaption>Twilight mode.</figcaption></figure>
+<figure><img src="img/theme_night.png"><figcaption>Night mode.</figcaption></figure>
+</div>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Starting the watch</h1>
+<h2>Officer on watch</h2>
+<p>Whoever signs in is set as the officer on watch. If needed it can be changed under <span class="ui">Pending approvals › Officer on watch</span>. Approve and dismiss are recorded under this person. Quick actions do not work until an officer is chosen.</p>
+<figure class="w70"><img src="img/home_officer_selected.png"><figcaption>Officer on watch set; their name also shows at the top right.</figcaption></figure>
+
+<h2>My account: name and PIN</h2>
+<p>Click your name at the top right. The <span class="ui">Account</span> window shows rank, roles and user id. Here you change the name printed with your signature (<span class="ui">Name on signatures</span>) and your PIN (<span class="ui">Change PIN</span>), and <span class="ui">Sign out</span>.</p>
+
+<h2>Watch tasks</h2>
+<p><b>Watch tasks</b> in the left column lists the checklists assigned to this watch with their priority and progress (see <i>Checklists</i>).</p>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Making entries</h1>
+<p>A log line opens in one of two ways: a one-tap <b>quick action</b> or the detailed <b>manual form</b>. Both open a draft waiting for approval.</p>
+
+<h2>Quick actions</h2>
+<p>The buttons in the right column record frequent events with the time, position and speed of the moment they are pressed: <b>Standby engine (SBE)</b>, <b>Pilot on board (POB)</b>, <b>End of sea passage (EOSP)</b>. One press opens one draft; a double press does not open a second one. If the server cannot be reached nothing is queued, and the panel says so.</p>
+<figure class="w70"><img src="img/home_quick_action_draft.png"><figcaption>“Standby engine” opened a draft. Position, course, speed and heading are filled with the <span class="tag nmea">NMEA 0183</span> tag.</figcaption></figure>
+
+<h2>Manual entry: example “Hourly position and weather”</h2>
+<p>In the <span class="ui">Manual entry</span> card on Home (or on the Logbook / Manual tab), pick the book and press <span class="ui">New entry</span>.</p>
+<ol class="steps">
+<li><b>Entry</b>: the kind of entry, e.g. <i>Hourly position and weather (HOURLY_POS)</i>. The form shows that code's fields.</li>
+<li><b>Entered by</b>: who makes the entry. <b>Time (UTC)</b> empty means “now”; type the time for an earlier event.</li>
+<li>Fields tagged <b>NMEA</b> (latitude, longitude, course, speed, heading, depth, wind direction) are filled from the sensors if left empty. A typed value wins over the sensor.</li>
+<li>Fill the fields tagged <b>MANUAL</b>: wind force (Beaufort), sea, swell, weather/cloud, visibility, barometer, air and sea temperature.</li>
+<li>Fields marked <b>*</b> are mandatory. Add text in <b>Remarks</b>.</li>
+<li><span class="ui">Open draft</span>: the draft opens and appears under <i>Pending approvals</i>.</li>
+</ol>
+<figure><img src="img/manual_entry_form.png"><figcaption>Hourly position and weather. NMEA fields left empty (“NMEA if empty”); weather observations typed in.</figcaption></figure>
+<div class="box info"><p>Deck and engine codes are Pelorus's own codes, not IMO codes. The MARPOL books (ORB, Garbage, BWRB, Cargo, Annex VI) use the official codes and item numbers of the printed books.</p></div>
+
+<h2>Other books</h2>
+<p>The book choice in the manual entry card is the same as the one on the Logbook tab. For the engine log the form offers the engine codes (<i>ER_WATCH_HANDOVER, ME_OPS, AE_OPS, FO_CHANGEOVER, MARPOL_REF, ER_TESTS_DRILLS</i>). For the Garbage Record Book it offers the Annex V codes (<i>DISCHARGE_SEA, DISCHARGE_RECEPTION, INCINERATION, ACCIDENTAL_LOSS</i>) with categories A–K.</p>
+<figure><img src="img/manual_engine_fo_form.png"><figcaption>Engine log: fuel oil changeover (FO_CHANGEOVER) form.</figcaption></figure>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Approving and signing</h1>
+<p>Every draft appears in the <b>Pending approvals</b> card. Read the line, check the values and their sources, then:</p>
+<table>
+<tr><th style="width:22%">Button</th><th>What it does</th></tr>
+<tr><td><span class="ui">Approve</span></td><td>One tap, no PIN. The line enters the log but is not locked.</td></tr>
+<tr><td><span class="ui">Approve &amp; Sign</span></td><td>Approves and opens the signing window at once. If the window is closed, the line stays approved and unsigned.</td></tr>
+<tr><td><span class="ui">Sign</span></td><td>Signs an approved line with the PIN and locks it.</td></tr>
+<tr><td><span class="ui">Dismiss</span></td><td>Refuses the draft with a reason. It is not deleted.</td></tr>
+</table>
+
+<h2>Signing with your PIN</h2>
+<ol class="steps">
+<li>Pick the signing officer. Only those who may sign this book are listed; the officer on watch is preselected.</li>
+<li>Enter your PIN on the keyboard or the on-screen keypad.</li>
+<li><span class="ui">Sign</span>. The line becomes <span class="tag okk">SIGNED</span> and is locked.</li>
+</ol>
+<div class="pair">
+<figure><img src="img/pin_sign_dialog.png"><figcaption>Signing window: signing officer and PIN.</figcaption></figure>
+<figure><img src="img/pin_wrong.png"><figcaption>Wrong PIN: “PIN not accepted. 4 attempts left before signing is locked.” Nothing is written.</figcaption></figure>
+</div>
+<p>If the server cannot be reached, the signature is not queued; the line stays unsigned. If another station changed the line meanwhile, the window shows a <i>stale revision</i> warning with a reload button.</p>
+<figure><img src="img/logbook_table_signed.png"><figcaption>The day's deck log page: two lines signed.</figcaption></figure>
+
+<h2>Dismissing a draft</h2>
+<p>A wrong or unneeded draft is refused with <span class="ui">Dismiss</span> and a written reason. It stays on record as dismissed and never enters the log. A signed line cannot be dismissed, only corrected.</p>
+<figure class="w50"><img src="img/dismiss_dialog.png"><figcaption>Dismiss window: the reason is mandatory.</figcaption></figure>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Wrong entries and the rule engine</h1>
+<p class="lead">Pelorus checks every line against the rules before approval and signature. A wrong line is saved as a draft but <b>cannot be approved or signed</b>; the red box says exactly what is missing or wrong. The aim is to stop a line that would cause trouble in a PSC inspection from ever being signed.</p>
+<table>
+<tr><th style="width:26%">Warning</th><th>Meaning</th><th style="width:30%">What to do</th></tr>
+<tr><td><span class="tag bad">RULE VIOLATION · SIGNING BLOCKED</span></td><td>A mandatory field is missing or a rule is broken.</td><td>Dismiss the draft with a reason and enter it again correctly.</td></tr>
+<tr><td><span class="tag bad">WRONG OR INCOMPLETE ENTRY · SAVED AS A DRAFT ONLY</span></td><td>The same check, run when the form was sent. The draft is saved but cannot be approved.</td><td>The same.</td></tr>
+<tr><td><span class="tag pend">LATE ENTRY</span></td><td>The line's time is before the last approved line in the book.</td><td>Write the reason for the late entry; it goes on record with the approval.</td></tr>
+</table>
+
+<h2>Example 1: Anchoring without the cable length</h2>
+<p>In the deck log, <i>Anchoring</i> with operation <b>Let go</b> and the cable (<i>shackles</i>) left empty.</p>
+<div class="pair">
+<figure><img src="img/manual_anchoring_form.png"><figcaption>Wrong entry: “Cable (shackles)” empty.</figcaption></figure>
+<figure><img src="img/validation_rule_violation.png"><figcaption>Result: “shackles: required when operation is 'Let go'”. Approve and Approve &amp; Sign are disabled.</figcaption></figure>
+</div>
+<p><b>Fix:</b> <span class="ui">Dismiss</span> the draft with a reason (e.g. “Opened without cable length; re-entered.”) and open it again with the cable length. The check passes and the buttons open:</p>
+<figure class="w70"><img src="img/validation_ok_anchoring.png"><figcaption>Correct entry: 5 shackles, depth from NMEA. Approve and sign are open.</figcaption></figure>
+
+<h2>Example 2: Entering an ECA on high-sulphur fuel (engine)</h2>
+<p>Engine log, <i>Fuel oil changeover</i>: HFO to VLSFO, sulphur 0.50 %, reason “ECA entry”, ECA “North Sea SECA”, scrubber (EGCS) not in use.</p>
+<figure><img src="img/manual_engine_saved_warning.png"><figcaption>On sending the form: “Sulphur 0.5% m/m is above the ECA limit of 0.1% m/m (MARPOL Annex VI reg. 14.4)”. Saved as a draft only.</figcaption></figure>
+<figure class="w70"><img src="img/validation_eca_sulphur.png"><figcaption>The same violation on the approval card. The line cannot be signed.</figcaption></figure>
+<p><b>Fix:</b> dismiss the draft and enter the real changeover (e.g. ULSFO, 0.09 %). If the EGCS really is running, tick <i>Exhaust gas cleaning system in use</i>; the rule engine then allows the higher sulphur.</p>
+
+<h2>Example 3: Garbage into the sea inside a special area</h2>
+<p>A discharge of category <b>A (plastics)</b> into the sea, inside the Mediterranean (a special area), 14 nautical miles from land:</p>
+<div class="pair">
+<figure><img src="img/garbage_form.png"><figcaption>Garbage Record Book: DISCHARGE_SEA, category A.</figcaption></figure>
+<figure><img src="img/garbage_saved_warning.png"><figcaption>“A Plastics may not be discharged into the sea inside a special area (Annex V)”. If it really happened, record it as <i>ACCIDENTAL_LOSS</i> with the circumstances.</figcaption></figure>
+</div>
+<p>A wrong category letter is caught too. Choosing <b>D (cooking oil)</b> instead of food waste:</p>
+<figure class="w70"><img src="img/validation_garbage_plastics.png"><figcaption>“D Cooking oil may not be discharged into the sea inside a special area”. The correct category B (food waste, comminuted, more than 12 miles from land) passes the check.</figcaption></figure>
+<div class="box"><span class="t">If a violation really happened</span><p>A discharge against the rules can still be recorded: under the book's exceptional code (Garbage <i>ACCIDENTAL_LOSS</i>, ORB <i>G</i>, ORB Part II <i>N</i>, Cargo Record Book <i>I</i>, BWRB <i>E</i>) with the circumstances. The system never hides what happened; it makes sure it is recorded under the right code.</p></div>
+
+<h2>Example 4: Late entry (chronology)</h2>
+<p>The “Standby engine” draft was opened at 14:39, but the 14:40 hourly position line was approved before it. The order of the book is broken, so the system asks for a reason:</p>
+<figure class="w70"><img src="img/validation_late_entry.png"><figcaption>LATE ENTRY: “… is before the last approved deck entry … A late entry needs a written reason.” Once written, approval opens and the reason goes on record.</figcaption></figure>
+
+<h2>Example 5: A tank reading above capacity</h2>
+<figure class="w50"><img src="img/tank_over_capacity_error.png"><figcaption>620 m³ entered for a 500 m³ ballast tank: “620 m3 is more than the 500 m3 capacity”. The reading is not saved.</figcaption></figure>
+
+<h2>What the rule engine checks (summary)</h2>
+<ul>
+<li>Mandatory fields, value ranges, negative quantities, a time in the future.</li>
+<li>Deck: cable and depth for <i>ANCHORING</i> Let go/Brought up; whether a boat was lowered at an abandon ship drill; defects for a failed <i>SAFETY_TEST</i>; the zone on <i>TIME_ZONE_CHANGE</i>; remarks on an <i>INCIDENT</i>.</li>
+<li>Engine: the 0.10 % sulphur limit in an ECA (unless the EGCS is in use), changeover between different fuels, readings when main/auxiliary engines are “Running”, subject, participants or result for drills, training and tests.</li>
+<li>MARPOL: the Annex V garbage discharge matrix (distance, en route, special area, comminution), incineration rules (PVC, e-waste), ORB Part II and Cargo Record Book discharge conditions, ballast water exchange (200 nm / 200 m).</li>
+</ul>
+
+<!-- ============================================================ -->
+<h1 class="chapter">The Master's countersignature</h1>
+<p>A <b>page</b> is one book's entries on one ship's day. Once every line on the page has been signed by the responsible officer, the Master countersigns the page. For the engine log the Chief Engineer may do it too.</p>
+<ol class="steps">
+<li>In the <span class="ui">Master's countersignature</span> card pick the book and the day (‹ › for earlier days).</li>
+<li><b>1 · Officer in charge signs</b> must show every line signed (e.g. 3/3). Unsigned lines are listed and the countersign button stays disabled.</li>
+<li><span class="ui">Countersign day</span> › the Master's PIN › <span class="ui">Countersign</span>.</li>
+</ol>
+<div class="pair">
+<figure><img src="img/countersign_ready.png"><figcaption>All lines signed, waiting for the countersignature.</figcaption></figure>
+<figure><img src="img/countersign_dialog.png"><figcaption>Countersign window.</figcaption></figure>
+<figure><img src="img/countersign_done.png"><figcaption>COUNTERSIGNED: the Master's name, time and SHA-256 digest.</figcaption></figure>
+</div>
+<h2>When the page changes after the countersignature</h2>
+<p>If a line is added to a countersigned day or a correction is made, the countersignature no longer covers the page. It shows “OUT OF DATE” and the PDF prints <b>NOT VALID</b> on the Master's line. The Master countersigns the page again; the new countersignature is chained to the earlier one.</p>
+<figure class="w60"><img src="img/logbook_deck_stale.png"><figcaption>Three lines added after the countersignature: “OUT OF DATE”, “Re-sign needed”.</figcaption></figure>
+<figure class="w60"><img src="img/countersign_engine_done.png"><figcaption>Engine log page countersigned by the Chief Engineer.</figcaption></figure>
+
+<!-- ============================================================ -->
+<h1 class="chapter">The Logbook screen</h1>
+<p>The <span class="ui">Logbook</span> tab shows every book as a tab: <b>Deck log, Engine log, Oil Record Book I, Oil Record Book II, Garbage Record Book, Ballast Water RB, Annex VI, Cargo Record Book, Compass, Radar, GMDSS</b>. For each book the day's page status (lines, unsigned, drafts waiting, countersignature), the page table, the countersignature card and manual entry for that book are on one screen.</p>
+<figure><img src="img/logbook_deck.png"><figcaption>Deck log page, countersigned.</figcaption></figure>
+<figure><img src="img/logbook_garbage.png"><figcaption>Garbage Record Book: a signed line, waiting for the Master's countersignature.</figcaption></figure>
+<h2>Filling instructions</h2>
+<p>Under every book is a <span class="ui">Filling instructions</span> card; <span class="ui">Show</span> opens how that book is filled in.</p>
+<figure><img src="img/filling_instructions.png"><figcaption>Deck log filling instructions.</figcaption></figure>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Checklists (Tasks)</h1>
+<p>Built-in checklists: <b>Pre-arrival navigation checklist</b>, <b>Pre-departure navigation checklist</b>, <b>Monthly FFA inspection</b>, <b>Monthly LSA inspection</b>. The items are Pelorus's own drafts; the company can replace them with its own procedure.</p>
+<ol class="steps">
+<li>Tap the task card › <span class="ui">Start checklist</span>.</li>
+<li>For each item <span class="ui">Done</span> or <span class="ui">N/A</span> (with a reason). Items marked “Writes a log line when ticked” (e.g. steering gear test, whistle test) ask for a result note and open a log draft; they cannot be N/A.</li>
+<li>When every required item is done, <span class="ui">Complete checklist</span>. Completing it also opens a log draft.</li>
+<li>To finish later, <span class="ui">Close, continue later</span>. To abandon, <span class="ui">Stop checklist</span> (with a reason).</li>
+</ol>
+<div class="pair">
+<figure><img src="img/checklist_trigger_note.png"><figcaption>An item that writes a log line: enter the result note.</figcaption></figure>
+<figure><img src="img/checklist_completed.png"><figcaption>Completed: “A draft was opened in Pending approvals.”</figcaption></figure>
+</div>
+<figure class="w60 tall"><img src="img/pending_checklist_drafts.png"><figcaption>Drafts from the checklist (steering gear test, whistle test, checklist completed) go through the normal approve and sign flow.</figcaption></figure>
+
+<!-- ============================================================ -->
+<h1 class="chapter">The Master's orders</h1>
+<p>The Master's <b>standing orders</b> and <b>night orders</b> are issued here. Every officer of the watch signs with their PIN that they have read the order. The text never changes: a new text is a new order that replaces the old one and must be read again.</p>
+<h2>Issuing an order (Master)</h2>
+<p><span class="ui">New order (Master)</span>: kind (Night order / Standing order), the night it starts for a night order, title, text, the Master's PIN › <span class="ui">Sign and publish</span>.</p>
+<figure><img src="img/orders_new_form.png"><figcaption>Writing a night order.</figcaption></figure>
+<h2>“I have read” signature (officer of the watch)</h2>
+<div class="pair">
+<figure><img src="img/orders_tonight.png"><figcaption>Tonight's order: “Read 0 of 3”, who has not read it is listed.</figcaption></figure>
+<figure><img src="img/orders_read_dialog.png"><figcaption><span class="ui">Read / Okudum</span>: the officer picks themself and signs with their PIN.</figcaption></figure>
+</div>
+<p>The office sees orders still unread by everyone 2 hours after issue as an alert.</p>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Tanks (ROB)</h1>
+<p>The <span class="ui">Tanks</span> tab shows the latest reading of the HFO, MDO, fresh water and ballast tanks, product totals and alerts. Levels are not read from sensors; they are entered from soundings.</p>
+<ol class="steps">
+<li>Press <span class="ui">Sound</span> next to the tank.</li>
+<li>For a tank with a sounding table enter the sounding (cm); the volume comes from the table. For the others enter the volume (m³).</li>
+<li>Reason (Daily sounding, etc.), who recorded it, an optional note › <span class="ui">Record</span>.</li>
+</ol>
+<div class="pair">
+<figure><img src="img/tank_sound_dialog.png"><figcaption>Entering a sounding.</figcaption></figure>
+<figure><img src="img/tanks_view.png"><figcaption>Tank overview: the fresh water tank is LOW.</figcaption></figure>
+</div>
+<p>Alerts: <b>low / critical low</b> (below threshold), <b>unexplained gain</b> (an unexplained rise on a daily reading), <b>stale reading</b> (not sounded for too long). A wrong reading is never deleted; a new reading replaces it.</p>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Voyage</h1>
+<h2>Voyage plan</h2>
+<p><span class="ui">Set voyage plan</span>: voyage no., departure, ETA, distance and the ports in order (load, discharge, bunker, other at each). The ETA is typed in; nothing is calculated. The ETA on Home comes from this plan.</p>
+<div class="pair">
+<figure><img src="img/voyage_plan_form.png"><figcaption>Voyage plan form.</figcaption></figure>
+<figure><img src="img/voyage_plan_card.png"><figcaption>The saved plan.</figcaption></figure>
+</div>
+<h2>Manual position without NMEA</h2>
+<p>Without a feed, <span class="ui">Position without NMEA</span> takes position, course and speed by hand. For 3 hours they show on the status bar and fill new drafts, marked with the <code>manual</code> source. A working NMEA feed always wins.</p>
+<figure><img src="img/voyage_manual_pos.png"><figcaption>Manual position entry (disabled while a feed is delivering).</figcaption></figure>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Reports and the inspector PDF</h1>
+<p>The <span class="ui">Reports</span> tab lists every book of the day (lines, unsigned, page state). <b>Inspector export (PDF)</b> downloads a book over chosen days as a sealed PDF in the layout of the printed book. Only <b>signed</b> lines go into the official report.</p>
+<ol class="steps">
+<li>Book, start and end date (ship's date).</li>
+<li><b>Requested by</b>: pick your name and enter your PIN. Any crew member may download.</li>
+<li><span class="ui">Generate PDF</span>.</li>
+</ol>
+<figure><img src="img/reports_download_form.png"><figcaption>Downloading the inspector PDF.</figcaption></figure>
+<figure><img src="img/pdf_deck.png"><figcaption>Deck Log Book PDF: watch signature table, the Master's electronic countersignature (SHA-256), page seal and verification QR code. (The test installation prints a “DEV – LICENCE BYPASSED” stamp.)</figcaption></figure>
+<h2>What is in the PDF</h2>
+<ul>
+<li><b>Source tags</b>: <code>[N]</code> NMEA, <code>[SK]</code> Signal K, <code>[V]</code> voice note, <code>[CL]</code> checklist, <code>[C]</code> constant.</li>
+<li><b>Corrections</b>: the replaced value prints struck through but legible, then the new value; who, when and why are in the footnote.</li>
+<li><b>Countersignature</b>: if valid, the Master's name, time and digest; if the page changed since, <b>NOT VALID</b>.</li>
+<li><b>Page seal and QR</b>: every page is sealed with SHA-256 and chained to the one before. The QR opens the office verification page, which answers “match / no match / unverifiable”.</li>
+</ul>
+<figure class="w80"><img src="img/pdf_deck_not_valid.png"><figcaption>The PDF warning when the page changed after the countersignature: “NOT VALID: master's countersignature … no longer matches the page”.</figcaption></figure>
+<div class="pair">
+<figure><img src="img/pdf_engine.png"><figcaption>Engine Log Book PDF.</figcaption></figure>
+<figure><img src="img/pdf_garbage.png"><figcaption>Garbage Record Book PDF (Annex V layout).</figcaption></figure>
+</div>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Settings (Master)</h1>
+<p>Changes on the <span class="ui">Settings</span> tab need the Master's PIN.</p>
+<figure class="w70 tall"><img src="img/settings_overview.png"><figcaption>The Settings screen.</figcaption></figure>
+<h2>Vessel particulars</h2>
+<p><span class="ui">Edit vessel details</span>: name, flag, type, call sign, port of registry, MMSI, ship's time (UTC offset). Ship's time decides the day of a log page. The IMO number cannot be changed.</p>
+<figure class="w60"><img src="img/set_vessel_edit.png"><figcaption>Editing the vessel particulars.</figcaption></figure>
+<h2>NMEA feed</h2>
+<p><span class="ui">Edit NMEA feed</span>: source (UDP, TCP, Signal K WebSocket/TCP, serial port), port/address, on/off. Try it first with <span class="ui">Test Connection</span>, save with <span class="ui">Save and restart feed</span>.</p>
+<div class="box warn"><span class="t">If a sensor gives wrong data</span><p>Any officer can cut the feed off with one tap: <span class="ui">Disable Sensor Data / Force Manual Entry</span>. Drafts then take no NMEA value and everything is entered by hand until the feed is switched back on.</p></div>
+<div class="pair">
+<figure><img src="img/set_nmea_edit.png"><figcaption>NMEA setting.</figcaption></figure>
+<figure><img src="img/set_nmea.png"><figcaption>Feed state and the cut-off button.</figcaption></figure>
+</div>
+<h2>Crew</h2>
+<ul>
+<li><span class="ui">Add crew member</span>: name, rank, first PIN. The Master confirms with their own PIN.</li>
+<li><span class="ui">New PIN</span>: gives a new PIN to someone who forgot theirs or is locked out.</li>
+<li><span class="ui">Sign off</span>: deactivates someone who left the ship (their session ends; past signatures stay). <span class="ui">Sign on</span> undoes it.</li>
+</ul>
+<div class="pair">
+<figure><img src="img/settings_crew_add.png"><figcaption>Adding a crew member.</figcaption></figure>
+<figure><img src="img/settings_crew_synced.png"><figcaption>Crew on board (Deniz Aksoy assigned by the office).</figcaption></figure>
+</div>
+<h2>Software update</h2>
+<p><span class="ui">Check for updates</span> › a newer release shows with its notes › <span class="ui">Install</span> + the Master's PIN. The database is backed up first; if the new version does not come up, the old one is put back. After an update everyone signs in again.</p>
+<figure class="w60"><img src="img/set_update.png"><figcaption>Software update card.</figcaption></figure>
+
+<!-- ============================================================ -->
+<h1 class="chapter">The office dashboard (company)</h1>
+<p>The office sees an exact, read-only copy of the ship's records. It cannot change a ship record; a correction, when needed, goes to the ship as a separate “office revision”.</p>
+<table>
+<tr><th style="width:22%">Tab</th><th>Contents</th></tr>
+<tr><td>Fleet overview</td><td>Per ship: last sync, missing watch entries, overdue countersignatures, unread orders. Most urgent first.</td></tr>
+<tr><td>Fleet log</td><td>The chosen book and dates; who entered and who signed. <span class="ui">Save as PDF</span> / <span class="ui">Print</span>.</td></tr>
+<tr><td>Alerts</td><td>Missing watch alerts: for each ship's day, the 4-hour watches (six a day) with no entry.</td></tr>
+<tr><td>Inspection mode</td><td>Read-only view for an auditor: hash chain check, signed lines, countersignature state, page seals, the <b>Inspection package</b> PDF.</td></tr>
+<tr><td>Crew</td><td>Creates crew accounts for a ship (with a temporary PIN).</td></tr>
+</table>
+<figure><img src="img/office_fleet_log.png"><figcaption>Fleet log: ship records, signers and SHA-256 digests.</figcaption></figure>
+<figure><img src="img/office_inspection_mode.png"><figcaption>Inspection mode: “Hash chain verified”, countersigned day, signed lines.</figcaption></figure>
+<h2>Creating a crew account from the office</h2>
+<ol class="steps">
+<li>On the <span class="ui">Crew</span> tab enter user id, name, rank and signing right › <span class="ui">Assign to …</span>.</li>
+<li>A six-digit temporary PIN shows <b>once</b>. The office does not keep it. Give it to the person by phone or in person, never by e-mail.</li>
+<li>The ship adds the account at its next sync (about a minute when online). The status becomes “Applied”.</li>
+<li>On board the person signs in with the temporary PIN and the sign-in screen asks them to choose their own PIN first. A temporary PIN cannot sign.</li>
+</ol>
+<figure><img src="img/office_crew_pin.png"><figcaption>The temporary PIN is shown once; the row says “Waiting for the ship's next sync”.</figcaption></figure>
+<p class="small">The Master's account cannot be created or changed from the office; the Master is enrolled on board.</p>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Trouble states</h1>
+<table>
+<tr><th style="width:30%">On screen</th><th>Meaning and what to do</th></tr>
+<tr><td><b>NO FEED</b> instead of the position, NMEA/GPS <span class="tag bad">OFFLINE</span></td><td>No sensor feed. Drafts get no sensor values. Enter the position by hand (Voyage › Position without NMEA) and tell the IT officer/ETO.</td></tr>
+<tr><td><b>NO FIX</b></td><td>The GPS gives no position (no fix or dead reckoning). Enter the position by hand.</td></tr>
+<tr><td>Sync <b>Offline</b></td><td>No link to the office. Everything on board works; records go when the link returns.</td></tr>
+<tr><td>Sync <b>Halted</b></td><td>Ship and office records disagree. Tell the Master and the company; do not reset anything.</td></tr>
+<tr><td>“PIN not accepted. N attempts left”</td><td>Wrong PIN. After 5 the account locks (5 min, 15 min, 1 h). The Master can reset it with <span class="ui">New PIN</span>.</td></tr>
+<tr><td>Screen went back to the sign-in page</td><td>The session ended (12 hours unused, or the server restarted). Sign in again.</td></tr>
+<tr><td>Licence banner at the top, no entries accepted</td><td>The licence expired or is invalid. The system is read-only; history and PDFs stay open. The Master tells the company.</td></tr>
+<tr><td>“Demo data” banner</td><td>The screen is not connected to the ship server. Nothing can be signed.</td></tr>
+</table>
+<div class="pair">
+<figure><img src="img/home_no_feed.png"><figcaption>Feed lost: position, SOG and HDG blank, “silent for 23 s”.</figcaption></figure>
+<figure><img src="img/settings_nmea_nofeed.png"><figcaption>NMEA card: DISCONNECTED.</figcaption></figure>
+</div>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Quick reference</h1>
+<table>
+<tr><th style="width:40%">I want to</th><th>Where</th></tr>
+<tr><td>Open the station</td><td>Sign-in screen › your name › PIN › Sign in</td></tr>
+<tr><td>Hand over the watch</td><td>Account (top right) › Sign out, then the relieving officer signs in</td></tr>
+<tr><td>Record SBE / POB / EOSP</td><td>Home › Quick actions</td></tr>
+<tr><td>Hourly position, anchoring, a drill, etc.</td><td>Home › Manual entry › New entry</td></tr>
+<tr><td>Engine log / ORB / Garbage entry</td><td>Pick the book in Manual entry › New entry</td></tr>
+<tr><td>Approve and sign a draft</td><td>Pending approvals › Approve &amp; Sign › PIN</td></tr>
+<tr><td>Refuse a wrong draft</td><td>Pending approvals › Dismiss › reason</td></tr>
+<tr><td>Countersign a page (Master / Chief Eng.)</td><td>Master's countersignature › Countersign day › PIN</td></tr>
+<tr><td>Run a checklist</td><td>Tasks › checklist › Start checklist</td></tr>
+<tr><td>Sign a night order as read</td><td>Orders › Read / Okudum › PIN</td></tr>
+<tr><td>Sound a tank</td><td>Tanks › Sound</td></tr>
+<tr><td>Inspector PDF</td><td>Reports › Inspector export › PIN › Generate PDF</td></tr>
+<tr><td>Change my PIN</td><td>Account (top right) › Change PIN</td></tr>
+<tr><td>Night mode</td><td>Top bar › Night</td></tr>
+<tr><td>Switch the sensors off</td><td>Settings › NMEA feed › Disable Sensor Data</td></tr>
+</table>
+<p class="small">© 2026 Pelorus. All rights reserved. The ship, people and values in this guide are examples.</p>
+</body></html>
