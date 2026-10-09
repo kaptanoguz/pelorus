@@ -328,6 +328,8 @@ describe("FleetDashboard", () => {
     expect(screen.getByText(/Per ECDIS/)).toBeTruthy();
     expect(screen.getByText(/PDF page seals/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /correct|edit|delete/i })).toBeNull();
+    expect(screen.getAllByRole("button", { name: /as PDF$/ })).toHaveLength(1); // one Save, one Print, scope chosen by the select
+    expect(screen.getAllByRole("button", { name: /^Print/ })).toHaveLength(1);
   });
 
   it("inspection mode shows nothing as record when the chain check fails", async () => {
@@ -342,6 +344,6 @@ describe("FleetDashboard", () => {
     expect(await screen.findByText("Hash chain FAILED")).toBeTruthy();
     expect(screen.getByText(/hash mismatch at sequence 5/)).toBeTruthy();
     expect(screen.queryByText("Hourly position")).toBeNull();
-    expect((screen.getByRole("button", { name: "Save inspection package as PDF" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(((fireEvent.change(screen.getByLabelText("PDF of"), { target: { value: "package" } }), screen.getByRole("button", { name: "Save inspection package as PDF" })) as HTMLButtonElement).disabled).toBe(true);
   });
 });

@@ -24,6 +24,7 @@ interface Props {
 }
 
 export function InspectionView({ api, vesselId, book, from, to, utcOffsetMin, now }: Props) {
+  const [scope, setScope] = useState<"book" | "package">("book");
   const label = BOOKS.find((b) => b.id === book)?.label ?? book;
   const q = useQuery({
     queryKey: ["fleet", "inspection", vesselId, book, from, to, utcOffsetMin],
@@ -48,9 +49,30 @@ export function InspectionView({ api, vesselId, book, from, to, utcOffsetMin, no
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-2">
-          <PdfButtons api={api} vesselId={vesselId} book={book} from={from} to={to} utcOffsetMin={utcOffsetMin} label={label} disabled={!ins.chain.ok || !ins.seals} />
-          <PdfButtons api={api} vesselId={vesselId} book={null} from={from} to={to} utcOffsetMin={utcOffsetMin} label="inspection package" disabled={!ins.chain.ok} />
-          <p className="text-[11px] text-muted">Top: this book. Bottom: inspection package, every book with signed entries.</p>
+          <div className="flex items-center gap-2">
+            <label className="text-[11px] font-medium uppercase tracking-wider text-muted" htmlFor="pdf-scope">
+              PDF of
+            </label>
+            <select
+              id="pdf-scope"
+              className="h-9 rounded-md border border-line bg-surface px-2.5 text-sm text-ink focus:border-accent focus:outline-none"
+              value={scope}
+              onChange={(e) => setScope(e.target.value as "book" | "package")}
+            >
+              <option value="book">This book ({label})</option>
+              <option value="package">Inspection package (every book with signed entries)</option>
+            </select>
+          </div>
+          <PdfButtons
+            api={api}
+            vesselId={vesselId}
+            book={scope === "book" ? book : null}
+            from={from}
+            to={to}
+            utcOffsetMin={utcOffsetMin}
+            label={scope === "book" ? label : "inspection package"}
+            disabled={!ins.chain.ok || (scope === "book" && !ins.seals)}
+          />
         </div>
       </div>
 
