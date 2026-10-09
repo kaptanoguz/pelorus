@@ -1,5 +1,7 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { useChangePin, useCrew, useRenameMember } from "../api/queries";
+import { bridgeApi, useChangePin, useCrew, useRenameMember } from "../api/queries";
+import { useSessionStore } from "../state/sessionStore";
 import { useWatchStore } from "../state/watchStore";
 import { XIcon } from "./icons";
 import { signMessage } from "./OrderReadModal";
@@ -23,8 +25,9 @@ function Field({ id, label, children }: { id: string; label: string; children: R
 const pinOk = (p: string) => p.length >= PIN_MIN && p.length <= PIN_MAX && /^\d+$/.test(p);
 
 /**
- * The account of whoever is on watch at this station: name and rank as they stand on the ship server, a
- * name correction and a PIN change. Both ask for the member's own PIN; the ship server checks it.
+ * The account of whoever signed in on this station (demo data: whoever is on watch): name and rank as they
+ * stand on the ship server, a name correction, a PIN change and sign-out. Name and PIN changes ask for the
+ * member's own PIN; the ship server checks it.
  */
 export function AccountModal({ onClose }: { onClose: () => void }) {
   const crew = useCrew();
@@ -32,8 +35,24 @@ export function AccountModal({ onClose }: { onClose: () => void }) {
   const changePin = useChangePin();
   const officerId = useWatchStore((s) => s.officerId);
   const setOfficerId = useWatchStore((s) => s.setOfficerId);
+  const sessionUser = useSessionStore((s) => s.userId);
+  const endSession = useSessionStore((s) => s.signOut);
+  const queryClient = useQueryClient();
   const members = (crew.data ?? []).filter((m) => m.active);
-  const me = members.find((m) => m.user_id === officerId) ?? null;
+  // Signed in with a PIN: the account is that person's. Demo data has no sign-in; the station's pick stands.
+  const me = members.find((m) => m.user_id === (sessionUser ?? officerId)) ?? null;
+
+  const signOut = async () => {
+    try {
+      await bridgeApi.logout();
+    } catch {
+      // The server may already have ended it (idle, restart); sign out here either way.
+    }
+    endSession();
+    setOfficerId(null);
+    queryClient.clear();
+    onClose();
+  };
 
   const [name, setName] = useState("");
   const [namePin, setNamePin] = useState("");
@@ -97,16 +116,27 @@ export function AccountModal({ onClose }: { onClose: () => void }) {
         </button>
       </div>
 
-      <Field id="account-member" label="Signed in on this station as">
-        <select id="account-member" value={officerId ?? ""} onChange={(ev) => setOfficerId(ev.target.value || null)} className={INPUT}>
-          <option value="">Choose…</option>
-          {members.map((m) => (
-            <option key={m.user_id} value={m.user_id}>
-              {m.name}, {RANK_LABEL[m.rank]}
-            </option>
-          ))}
-        </select>
-      </Field>
+      {sessionUser ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-raised px-4 py-3">
+          <span className="text-sm text-ink">
+            Signed in on this station as <span className="font-semibold">{me ? `${me.name}, ${RANK_LABEL[me.rank]}` : sessionUser}</span>
+          </span>
+          <button type="button" onClick={() => void signOut()} className={buttonSecondary}>
+            Sign out
+          </button>
+        </div>
+      ) : (
+        <Field id="account-member" label="Signed in on this station as">
+          <select id="account-member" value={officerId ?? ""} onChange={(ev) => setOfficerId(ev.target.value || null)} className={INPUT}>
+            <option value="">Choose…</option>
+            {members.map((m) => (
+              <option key={m.user_id} value={m.user_id}>
+                {m.name}, {RANK_LABEL[m.rank]}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
 
       {crew.isError && (
         <p role="alert" className="text-sm font-medium text-alarm">

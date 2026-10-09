@@ -360,7 +360,17 @@ needs the signer's 4 to 6 digit PIN.
   never synced. Five wrong PINs in a row lock the account for five minutes;
   the master can reset a PIN. Repeated digits and straight runs are refused.
 - The first account on a new installation is the master's; after that only
-  the master enrols crew, changes roles or signs someone off.
+  the master enrols crew, changes roles or signs someone off. The bridge's
+  sign-in screen makes that first account when nobody is enrolled yet.
+- Sign-in (`auth/session.py`): every crew member opens the bridge station with
+  their own PIN, `POST /v1/auth/login` (same check and lockout as signing; a
+  temporary office PIN signs in but must be changed first). With
+  `PELORUS_REQUIRE_LOGIN` (default on in `app_from_env`) every other `/v1` route
+  needs `Authorization: Bearer <session>` or the station token, else `401
+  login_required`; open are the crew list, the licence status, the login and,
+  while no account exists, enrolling the master. Sessions live in memory, end
+  after `PELORUS_SESSION_IDLE_MIN` (720) without a request, at sign-out, when the
+  member is signed off or the server restarts.
 - HTTP: `auth.api.create_router(...)` gives `POST /v1/entries/{id}/sign`
   (`{revision, signer_id, pin, role?}`) and `/v1/auth/crew`, `/v1/auth/policy`.
 
@@ -436,9 +446,11 @@ PELORUS_VESSEL_IMO=9000001 PELORUS_STATION_TOKEN=<16+ chars> \
 - `PELORUS_DB` is the SQLite file for the event log and crew table.
 
 What the station token does not cover: it is one shared secret per ship, not
-per person, and it travels in clear unless a TLS proxy sits in front. The
-queue, approve and dismiss routes are open to anyone on the ship LAN; only
-signing is tied to a person, by PIN.
+per person, and it travels in clear unless a TLS proxy sits in front. With
+sign-in on (the default), the queue, approve and dismiss routes need a
+session opened with a crew member's PIN; with `PELORUS_REQUIRE_LOGIN=false`
+they are open to anyone on the ship LAN. Signing is always tied to a person,
+by PIN.
 
 ## Inspector export (PDF)
 

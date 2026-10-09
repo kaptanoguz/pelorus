@@ -4,8 +4,10 @@
 // page countersignature under /v1/logbooks, and the manual entry form
 // (/v1/log-codes, /v1/entries/manual), and the checklists (/v1/checklists), and the master's orders (/v1/orders), and status, activity and notes. Errors arrive as {"detail": {"error": kind, "message", ...}}.
 
+import { useSessionStore } from "../state/sessionStore";
 import {
   AccountLocked,
+  LoginRequired,
   PinRejected,
   ShipServerFault,
   ShipServerUnreachable,
@@ -13,6 +15,7 @@ import {
   StaleRevision,
   ValidationRejected,
   type BridgeApi,
+  type LoginResult,
 } from "./client";
 import type {
   AcknowledgeOrderRequest,
@@ -71,6 +74,9 @@ export type ShipEntriesApi = Pick<
   | "clearManualFix"
   | "downloadReport"
   | "getCrew"
+  | "login"
+  | "logout"
+  | "enrolFirstMaster"
   | "getUpdateStatus"
   | "checkForUpdate"
   | "installUpdate"
@@ -124,6 +130,7 @@ function toError(status: number, body: unknown): Error {
   const raw = (body as { detail?: unknown } | null)?.detail;
   const d: ErrorDetail = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as ErrorDetail) : {};
   const message = d.message ?? `Ship server answered ${status}`;
+  if (status === 401 && d.error === "login_required") return new LoginRequired(message);
   if (status === 401 && d.error === "invalid_pin") return new PinRejected("PIN not accepted", d.attempts_left ?? null);
   if (status === 423) return new AccountLocked(d.locked_until ? new Date(d.locked_until) : null);
   if (status === 409 && (d.error === "stale_revision" || d.error === "stale_page")) return new StaleRevision(message);
@@ -131,6 +138,18 @@ function toError(status: number, body: unknown): Error {
     return new ValidationRejected(d.issues ?? [], d.error === "acknowledgement_required", message);
   if (status >= 500) return new ShipServerFault(status);
   return new SignRefused(message);
+}
+
+/** The station's session token on every request; a 401 login_required ends the session here too. */
+function headers(json: boolean): Record<string, string> {
+  const token = useSessionStore.getState().token;
+  return { ...(json ? { "Content-Type": "application/json" } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+}
+
+function failed(status: number, body: unknown): Error {
+  const e = toError(status, body);
+  if (e instanceof LoginRequired) useSessionStore.getState().signOut();
+  return e;
 }
 
 export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) => fetch(...a)): ShipEntriesApi {
@@ -141,7 +160,7 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
     try {
       res = await fetcher(`${root}${path}`, {
         method,
-        headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+        headers: headers(body !== undefined),
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
@@ -150,7 +169,7 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
     }
     if (res.status === 204) return undefined as T;
     const data: unknown = await res.json().catch(() => null);
-    if (!res.ok) throw toError(res.status, data);
+    if (!res.ok) throw failed(res.status, data);
     return data as T;
   }
 
@@ -159,14 +178,14 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
     try {
       res = await fetcher(`${root}${path}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: headers(true),
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(PDF_TIMEOUT_MS),
       });
     } catch {
       throw new ShipServerUnreachable();
     }
-    if (!res.ok) throw toError(res.status, await res.json().catch(() => null));
+    if (!res.ok) throw failed(res.status, await res.json().catch(() => null));
     const named = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "");
     return { blob: await res.blob(), filename: named?.[1] ?? "pelorus-report.pdf" };
   }
@@ -197,6 +216,9 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
     clearManualFix: () => call<ManualFixView>("DELETE", "/v1/nav/manual"),
     downloadReport: ({ book, ...body }: ReportRequest) => callBlob(`/v1/reports/${encodeURIComponent(book)}.pdf`, body),
     getCrew: () => call<CrewMember[]>("GET", "/v1/auth/crew"),
+    login: (userId, pin) => call<LoginResult>("POST", "/v1/auth/login", { user_id: userId, pin }),
+    logout: () => call<void>("POST", "/v1/auth/logout"),
+    enrolFirstMaster: (member, pin) => call<CrewMember>("POST", "/v1/auth/crew", { member, pin }),
     getSigningPolicy: () => call<SigningPolicy>("GET", "/v1/auth/policy"),
     getLicenseStatus: () => call<LicenseStatus>("GET", "/v1/license"),
     getTankRob: () => call<RobOverview>("GET", "/v1/tank-soundings"),

@@ -70,6 +70,14 @@ export interface ResetPinRequest extends MasterAuth {
   new_pin: string;
 }
 
+/** What the ship server answers to a sign-in with a crew member's PIN (core auth/session.py). */
+export interface LoginResult {
+  token: string;
+  member: CrewMember;
+  pin_change_required: boolean;
+  idle_timeout_min: number;
+}
+
 export interface BridgeApi {
   /** True when the entry queue is demo data. Signing is then refused: it is never checked in the browser. */
   readonly isDemo: boolean;
@@ -167,6 +175,12 @@ export interface BridgeApi {
   renameMember(userId: string, pin: string, name: string): Promise<CrewMember>;
   /** A member changes their own PIN with the current one. */
   changePin(userId: string, currentPin: string, newPin: string): Promise<void>;
+  /** Open a session on this station with a crew member's own PIN. Wrong PIN and lockout as for signing. */
+  login(userId: string, pin: string): Promise<LoginResult>;
+  /** End this station's session on the ship server. */
+  logout(): Promise<void>;
+  /** A new installation: the master's account is the first one, made before anyone can sign in. */
+  enrolFirstMaster(member: CrewMember, pin: string): Promise<CrewMember>;
   /** The master adds a crew member with a first PIN (core POST /v1/auth/crew). Roles follow the rank. */
   enrolMember(req: EnrolMemberRequest): Promise<CrewMember>;
   /** The master signs a member off or back on. */
@@ -222,6 +236,14 @@ export class ValidationRejected extends SignRefused {
   ) {
     super(message);
     this.name = "ValidationRejected";
+  }
+}
+
+/** 401 login_required: no session, or it ended (idle, signed off, server restarted). Sign in again. */
+export class LoginRequired extends Error {
+  constructor(message = "Sign in with your PIN") {
+    super(message);
+    this.name = "LoginRequired";
   }
 }
 
