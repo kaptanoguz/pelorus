@@ -426,8 +426,9 @@ PELORUS_VESSEL_IMO=9000001 PELORUS_STATION_TOKEN=<16+ chars> \
   reason goes on record in `LogApproved`. Missing watches lists the 4-hour
   watches of a ship's day with no deck or engine entry.
 - `PELORUS_NMEA` (`udp:10110`, `tcp:HOST:PORT`, `signalk:HOST:PORT`,
-  `serial:/dev/ttyUSB0:4800`) starts the NMEA listener for those snapshots;
-  unset, drafts record the snapshot as `unavailable`.
+  `serial:/dev/ttyUSB0:4800`) is the starting value of the NMEA feed for those snapshots. The master changes it
+  on the bridge (Settings > NMEA feed; `GET/PUT /v1/nmea`, master PIN, saved in the ship database, listener
+  restarts at once) and the saved setting wins. With no feed, drafts record the snapshot as `unavailable`.
 - `/engine-deck/*` needs `Authorization: Bearer $PELORUS_STATION_TOKEN`;
   without a configured token it answers 503.
 - CORS: only the origins in `PELORUS_CORS_ORIGINS` (comma-separated; default

@@ -16,6 +16,7 @@ import type {
   QueuedEntry,
   QuickEntryRequest,
   SignRequest,
+  NmeaSaveRequest,
   VesselProfileRequest,
   ManualFixInput,
   InstallUpdateRequest,
@@ -408,6 +409,23 @@ export function useInstallUpdate() {
     retry: false,
     networkMode: "always",
     onSuccess: (v) => client.setQueryData(updateKey, v),
+  });
+}
+
+export const nmeaKey = ["nmea"] as const;
+/** Live: the card shows whether sentences are arriving, so it polls while Settings is open. */
+export const useNmea = () => useQuery({ queryKey: nmeaKey, queryFn: () => bridgeApi.getNmea(), refetchInterval: 3_000, retry: false });
+
+/** The master saves the feed; the status poll picks up the new snapshot source. */
+export function useSaveNmea() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (req: NmeaSaveRequest) => bridgeApi.saveNmea(req),
+    retry: false,
+    onSuccess: (v) => {
+      client.setQueryData(nmeaKey, v);
+      void client.invalidateQueries({ queryKey: statusKey });
+    },
   });
 }
 

@@ -10,6 +10,7 @@ import { CrewCard } from "./CrewCard";
 import { DynamicLogEntryForm } from "./DynamicLogEntryForm";
 import { ManualFixCard } from "./ManualFixCard";
 import { ReportDownload } from "./ReportDownload";
+import { NmeaCard } from "./NmeaCard";
 import { VesselProfileCard } from "./VesselProfileCard";
 import { VoyagePlanPanel } from "./VoyagePlanPanel";
 import { OperationalNotesPanel, PendingQueuePanel, RecentActivityPanel, TasksPanel } from "./panels";
@@ -162,6 +163,7 @@ export function SettingsView() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
       <PageTitle icon={<GearIcon />}>Settings</PageTitle>
       <VesselProfileCard />
+      <NmeaCard />
       <Card className="flex flex-col gap-3 p-5">
         <div className="flex items-center justify-between">
           <span className="text-sm text-ink">Day / night mode</span>

@@ -119,6 +119,25 @@ class ShipProfileStore:
                 "SELECT body, updated_at, updated_by FROM ship_settings WHERE key = ?", (key,)
             ).fetchone()
 
+    def read_setting(self, key: str) -> str | None:
+        """Another module's JSON row in ``ship_settings`` (the NMEA feed settings)."""
+        row = self._row(key)
+        return row[0] if row else None
+
+    def read_setting_meta(self, key: str) -> tuple[str, str] | None:
+        """(updated_at, updated_by) of that row, or None when nothing was saved."""
+        row = self._row(key)
+        return (row[1], row[2]) if row else None
+
+    def write_setting(self, key: str, body: str, officer_name: str) -> None:
+        with self._lock:
+            self._db.execute(
+                "INSERT INTO ship_settings (key, body, updated_at, updated_by) VALUES (?, ?, ?, ?)"
+                " ON CONFLICT(key) DO UPDATE SET body = excluded.body, updated_at = excluded.updated_at,"
+                " updated_by = excluded.updated_by",
+                (key, body, self._clock().isoformat(), officer_name),
+            )
+
     def profile(self) -> ProfileView:
         row = self._row("vessel")
         if row:
