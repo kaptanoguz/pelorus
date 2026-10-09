@@ -25,7 +25,9 @@ import {
 } from "../lib/format";
 import { OverdueCountersigns, UnreadOrders } from "./AlertSections";
 import { MissingWatchAlerts } from "./MissingWatchAlerts";
+import { InspectionView } from "./InspectionView";
 import { OfficeDashboardView, useFleetOverview } from "./OfficeDashboardView";
+import { PdfButtons } from "./PdfButtons";
 import { Empty, Stat } from "./ui";
 
 // Fleet log: the office's read-only view of what each ship has synced.
@@ -35,12 +37,14 @@ import { Empty, Stat } from "./ui";
 const ZONES = Array.from({ length: 27 }, (_, i) => (i - 12) * 60);
 const MAX_DAYS = 31;
 
+type View = "overview" | "logbook" | "alerts" | "inspection";
+
 interface Props {
   api: FleetApi;
   /** Injected for tests; the default range is the last seven days up to today. */
   now?: Date;
   onSignOut?: () => void;
-  initialView?: "overview" | "logbook" | "alerts";
+  initialView?: View;
 }
 
 export function FleetDashboard({ api, now = new Date(), onSignOut, initialView = "overview" }: Props) {
@@ -49,7 +53,7 @@ export function FleetDashboard({ api, now = new Date(), onSignOut, initialView =
   const vesselId = selected ?? vessels.data?.[0]?.vessel_id ?? null;
   const vessel = vessels.data?.find((v) => v.vessel_id === vesselId) ?? null;
 
-  const [view, setView] = useState<"overview" | "logbook" | "alerts">(initialView);
+  const [view, setView] = useState<View>(initialView);
   const [book, setBook] = useState<Book>("deck");
   const [from, setFrom] = useState(() => isoDate(new Date(now.getTime() - 6 * 86_400_000)));
   const [to, setTo] = useState(() => isoDate(now));
@@ -93,6 +97,7 @@ export function FleetDashboard({ api, now = new Date(), onSignOut, initialView =
                     ["overview", "Fleet overview"],
                     ["logbook", "Fleet log"],
                     ["alerts", "Alerts"],
+                    ["inspection", "Inspection mode"],
                   ] as const
                 ).map(([id, label]) => (
                   <button
@@ -115,10 +120,21 @@ export function FleetDashboard({ api, now = new Date(), onSignOut, initialView =
               </h1>
             </div>
             {view === "logbook" && logbook.data && <MirrorLine log={logbook.data} now={now} />}
+            {view === "logbook" && vesselId && !rangeError && (
+              <PdfButtons
+                api={api}
+                vesselId={vesselId}
+                book={book}
+                from={from}
+                to={to}
+                utcOffsetMin={utcOffsetMin}
+                label={BOOKS.find((b) => b.id === book)?.label ?? book}
+              />
+            )}
           </div>
 
           <div className={`mt-4 flex flex-wrap items-end gap-3 ${view === "overview" ? "hidden" : ""}`}>
-            {view === "logbook" && (
+            {(view === "logbook" || view === "inspection") && (
             <Control label="Book">
               <select className={inputCls + " w-60"} value={book} onChange={(e) => setBook(e.target.value as Book)}>
                 {BOOKS.map((b) => (
@@ -176,7 +192,9 @@ export function FleetDashboard({ api, now = new Date(), onSignOut, initialView =
             />
           ) : vesselId === null ? (
             <Empty>{vessels.isPending ? "Loading the fleet…" : "No vessels are configured on the office server."}</Empty>
-          ) : rangeError ? null : view === "alerts" ? (
+          ) : rangeError ? null : view === "inspection" ? (
+            <InspectionView api={api} vesselId={vesselId} book={book} from={from} to={to} utcOffsetMin={utcOffsetMin} now={now} />
+          ) : view === "alerts" ? (
             <div className="min-h-0 flex-1 overflow-auto">
               <MissingWatchAlerts api={api} vesselId={vesselId} from={from} to={to} utcOffsetMin={utcOffsetMin} now={now} />
               <OverdueCountersigns api={api} vesselId={vesselId} from={from} to={to} utcOffsetMin={utcOffsetMin} now={now} />
