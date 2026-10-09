@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS crew_credentials (
     body            TEXT NOT NULL,
     pin_hash        TEXT NOT NULL,
     failed_attempts INTEGER NOT NULL DEFAULT 0,
-    locked_until    TEXT
+    locked_until    TEXT,
+    lock_level      INTEGER NOT NULL DEFAULT 0
 );
 """
 
@@ -56,6 +57,7 @@ class CrewCredential(Model):
     pin_hash: str
     failed_attempts: int = 0
     locked_until: AwareDatetime | None = None
+    lock_level: int = Field(default=0, ge=0, description="Lockouts since the last right PIN; sets the next lock time.")
 
 
 class CrewDirectory:
@@ -66,6 +68,10 @@ class CrewDirectory:
         self._db.execute("PRAGMA journal_mode=WAL")
         self._db.execute("PRAGMA busy_timeout=5000")
         self._db.executescript(_SCHEMA)
+        try:  # databases made before the escalating lockout
+            self._db.execute("ALTER TABLE crew_credentials ADD COLUMN lock_level INTEGER NOT NULL DEFAULT 0")
+        except sqlite3.OperationalError:
+            pass
         self._lock = threading.Lock()
 
     def close(self) -> None:
@@ -74,7 +80,8 @@ class CrewDirectory:
     def get(self, user_id: str) -> CrewCredential | None:
         with self._lock:
             row = self._db.execute(
-                "SELECT body, pin_hash, failed_attempts, locked_until FROM crew_credentials WHERE user_id = ?",
+                "SELECT body, pin_hash, failed_attempts, locked_until, lock_level "
+                "FROM crew_credentials WHERE user_id = ?",
                 (user_id,),
             ).fetchone()
         if row is None:
@@ -84,6 +91,7 @@ class CrewDirectory:
             pin_hash=row[1],
             failed_attempts=row[2],
             locked_until=datetime.fromisoformat(row[3]) if row[3] else None,
+            lock_level=row[4],
         )
 
     def members(self) -> list[CrewMember]:
@@ -108,13 +116,15 @@ class CrewDirectory:
     def put(self, cred: CrewCredential) -> None:
         with self._lock:
             self._db.execute(
-                "UPDATE crew_credentials SET body = ?, pin_hash = ?, failed_attempts = ?, locked_until = ? "
+                "UPDATE crew_credentials SET body = ?, pin_hash = ?, failed_attempts = ?, "
+                "locked_until = ?, lock_level = ? "
                 "WHERE user_id = ?",
                 (
                     cred.member.model_dump_json(),
                     cred.pin_hash,
                     cred.failed_attempts,
                     cred.locked_until.isoformat() if cred.locked_until else None,
+                    cred.lock_level,
                     cred.member.user_id,
                 ),
             )

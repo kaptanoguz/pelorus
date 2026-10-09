@@ -46,6 +46,9 @@ class AuthService:
         self.clock = clock
         self.max_attempts = max_attempts
         self.lockout = lockout
+        # Each lockout since the last right PIN is longer, up to the last step: guessing a PIN gets slower and slower,
+        # while a crew member who mistyped and then got it right starts again at the first step.
+        self.lockout_steps = (lockout, lockout * 3, lockout * 12)  # 5 min, 15 min, 1 h
 
     # --- verification ----------------------------------------------------------
 
@@ -63,16 +66,20 @@ class AuthService:
         if not self.hasher.verify(cred.pin_hash, pin):
             failed = cred.failed_attempts + 1
             if failed >= self.max_attempts:
-                until = now + self.lockout
-                self.directory.put(cred.model_copy(update={"failed_attempts": 0, "locked_until": until}))
+                until = now + self.lockout_steps[min(cred.lock_level, len(self.lockout_steps) - 1)]
+                self.directory.put(
+                    cred.model_copy(
+                        update={"failed_attempts": 0, "locked_until": until, "lock_level": cred.lock_level + 1}
+                    )
+                )
                 raise AccountLocked(until)
             self.directory.put(cred.model_copy(update={"failed_attempts": failed, "locked_until": None}))
             raise InvalidPin(self.max_attempts - failed)
 
-        update: dict[str, object] = {"failed_attempts": 0, "locked_until": None}
+        update: dict[str, object] = {"failed_attempts": 0, "locked_until": None, "lock_level": 0}
         if self.hasher.needs_rehash(cred.pin_hash):
             update["pin_hash"] = self.hasher.hash(pin)
-        if cred.failed_attempts or cred.locked_until or "pin_hash" in update:
+        if cred.failed_attempts or cred.locked_until or cred.lock_level or "pin_hash" in update:
             self.directory.put(cred.model_copy(update=update))
         return cred.member
 
@@ -148,7 +155,14 @@ class AuthService:
             raise NotPermitted("current PIN or the master's authorization is needed")
         cred = self._existing(user_id)
         self.directory.put(
-            cred.model_copy(update={"pin_hash": self.hasher.hash(new_pin), "failed_attempts": 0, "locked_until": None})
+            cred.model_copy(
+                update={
+                    "pin_hash": self.hasher.hash(new_pin),
+                    "failed_attempts": 0,
+                    "locked_until": None,
+                    "lock_level": 0,
+                }
+            )
         )
 
     def _existing(self, user_id: str) -> CrewCredential:
