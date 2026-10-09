@@ -39,3 +39,31 @@
 		format console
 	}
 }
+
+# Office dashboard and office server (docker-compose.office.yml). Port 8443 is published only by that file.
+{$PELORUS_OFFICE_HOSTS:pelorus.local:8443} {
+	tls internal
+
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		-Server
+	}
+
+	handle /v1/* {
+		reverse_proxy office-server:8090
+	}
+
+	handle {
+		reverse_proxy office-ui:8080
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

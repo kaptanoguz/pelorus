@@ -1,0 +1,33 @@
+# Office side on the same machine (a test setup). Adds the office server and dashboard and publishes Caddy's 8443:
+#   docker compose -f docker-compose.yml -f docker-compose.office.yml up -d --build
+# See README "Office on the same machine". Never on a ship: the office runs ashore.
+services:
+  office-server:
+    build:
+      context: ../core
+      dockerfile: ../deploy/office-server.Dockerfile
+    image: pelorus/office-server:local
+    restart: always
+    env_file: .env
+    volumes:
+      - office-data:/data
+    networks: [internal]
+
+  office-ui:
+    build:
+      context: ../office
+      dockerfile: ../deploy/office-ui.Dockerfile
+    image: pelorus/office-ui:local
+    restart: always
+    read_only: true
+    tmpfs: [/tmp]
+    networks: [internal]
+
+  caddy:
+    ports:
+      - "8443:8443"
+    environment:
+      PELORUS_OFFICE_HOSTS: ${PELORUS_OFFICE_HOSTS:-pelorus.local:8443}
+
+volumes:
+  office-data:

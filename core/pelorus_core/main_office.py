@@ -17,7 +17,9 @@ Settings (environment):
 - ``PELORUS_OFFICE_DATA``: directory holding one folder per vessel (``pelorus-office``)
 - ``PELORUS_OFFICE_TOKEN`` (required, at least 16 characters): bearer token for office staff
 - ``PELORUS_FLEET`` (required): JSON file, a list of
-  ``{"imo": "9000001", "name": "MV Example", "token": "<the ship's sync token>"}``
+  ``{"imo": "9000001", "name": "MV Example", "token": "<the ship's sync token>"}``. Instead:
+  ``PELORUS_FLEET_JSON`` (the same list inline), or, for one ship,
+  ``PELORUS_VESSEL_IMO`` + ``PELORUS_VESSEL_NAME`` + ``PELORUS_OFFICE_SYNC_TOKEN``
 - ``PELORUS_OFFICE_CORS_ORIGINS``: comma-separated origins of the office
   dashboard. ``*`` is refused.
 """
@@ -108,9 +110,22 @@ def settings_from_env(env: dict[str, str] | None = None) -> OfficeSettings:
     if not token:
         raise RuntimeError("PELORUS_OFFICE_TOKEN is required")
     fleet_file = env.get("PELORUS_FLEET")
-    if not fleet_file:
+    if fleet_file:
+        vessels = _load(fleet_file)
+    elif env.get("PELORUS_FLEET_JSON"):
+        vessels = json.loads(env["PELORUS_FLEET_JSON"])
+    elif env.get("PELORUS_VESSEL_IMO") and env.get("PELORUS_OFFICE_SYNC_TOKEN"):
+        # One-ship installation (a test setup): the ship's own .env names the vessel and the sync token.
+        vessels = [
+            {
+                "imo": env["PELORUS_VESSEL_IMO"],
+                "name": env.get("PELORUS_VESSEL_NAME") or f"IMO {env['PELORUS_VESSEL_IMO']}",
+                "token": env["PELORUS_OFFICE_SYNC_TOKEN"],
+            }
+        ]
+    else:
         raise RuntimeError("PELORUS_FLEET (fleet JSON file) is required")
-    fleet = [FleetVesselConfig(imo=str(v["imo"]), name=v["name"], token=v["token"]) for v in _load(fleet_file)]
+    fleet = [FleetVesselConfig(imo=str(v["imo"]), name=v["name"], token=v["token"]) for v in vessels]
     origins = env.get("PELORUS_OFFICE_CORS_ORIGINS")
     return OfficeSettings(
         data_dir=Path(env.get("PELORUS_OFFICE_DATA", "pelorus-office")),
