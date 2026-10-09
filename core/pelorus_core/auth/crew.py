@@ -112,10 +112,9 @@ class CrewDirectory:
     def mark_assignment_applied(self, assignment_id: str) -> bool:
         """True the first time an office assignment is seen; False when it was applied before (its ack was lost)."""
         with self._lock:
-            cur = self._db.execute(
-                "INSERT OR IGNORE INTO applied_assignments (assignment_id) VALUES (?)", (assignment_id,)
-            )
-            return cur.rowcount == 1
+            self._db.execute("INSERT OR IGNORE INTO applied_assignments (assignment_id) VALUES (?)", (assignment_id,))
+            # changes(), not cursor.rowcount: some Python/SQLite builds report -1 for this statement.
+            return self._db.execute("SELECT changes()").fetchone()[0] == 1
 
     def is_empty(self) -> bool:
         with self._lock:

@@ -39,6 +39,9 @@ Settings (environment):
   from a browser (the local Vite dev and preview addresses). ``*`` is refused.
 - ``PELORUS_STATION_TOKEN``: shared secret for ``/engine-deck``; unset, those
   routes answer 503.
+- ``PELORUS_REQUIRE_LOGIN`` (default ``true``): every ``/v1`` route needs a session opened with a crew
+  member's PIN (``auth.session``) or the station token. ``false`` leaves the routes open on the LAN.
+- ``PELORUS_SESSION_IDLE_MIN``: minutes without a request after which a session ends (720).
 - ``PELORUS_NMEA``: the navigation feed drafts take their snapshot from:
   ``udp:10110``, ``tcp:HOST:PORT``, ``signalk:HOST:PORT`` or
   ``serial:/dev/ttyUSB0:4800``. It is only the starting value: once the master saves the feed on the
@@ -69,7 +72,7 @@ import socket
 from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -78,6 +81,8 @@ from .api_docs import api_docs_off
 from .auth.api import create_router as auth_router
 from .auth.crew import CrewDirectory
 from .auth.service import AuthService
+from .auth.session import DEFAULT_IDLE, SessionMiddleware, SessionStore
+from .auth.session import create_router as session_router
 from .auth.signing import SigningService
 from .bridge.listener import EngineDeckBridge
 from .bridge_status import SyncView, VesselInfo
@@ -131,6 +136,9 @@ class ShipSettings:
     cors_origins: Sequence[str] = DEV_ORIGINS
     station_token: str | None = None
     title: str = "Pelorus ship server"
+    # Off for library and test use; app_from_env turns it on unless PELORUS_REQUIRE_LOGIN=false.
+    require_login: bool = False
+    session_idle: timedelta = DEFAULT_IDLE
 
     def __post_init__(self) -> None:
         for origin in self.cors_origins:
@@ -202,6 +210,12 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
         # Added before CORS so it sits inside it: the 403 still carries the CORS headers.
         app.add_middleware(ReadOnlyMiddleware, guard=services.license)
         app.include_router(license_router(services.license))
+
+    if settings.require_login:
+        # Inside CORS too, so a 401 carries the CORS headers and the bridge can read it.
+        sessions = SessionStore(services.auth, settings.session_idle)
+        app.add_middleware(SessionMiddleware, sessions=sessions, station_token=settings.station_token)
+        app.include_router(session_router(sessions))
 
     app.add_middleware(
         CORSMiddleware,
@@ -417,7 +431,12 @@ def settings_from_env(env: dict[str, str] | None = None) -> ShipSettings:
     env = dict(os.environ if env is None else env)
     raw = env.get("PELORUS_CORS_ORIGINS")
     origins = tuple(o.strip() for o in raw.split(",") if o.strip()) if raw is not None else DEV_ORIGINS
-    return ShipSettings(cors_origins=origins, station_token=env.get("PELORUS_STATION_TOKEN") or None)
+    return ShipSettings(
+        cors_origins=origins,
+        station_token=env.get("PELORUS_STATION_TOKEN") or None,
+        require_login=(env.get("PELORUS_REQUIRE_LOGIN") or "true").strip().lower() not in ("false", "0", "no"),
+        session_idle=timedelta(minutes=int(env.get("PELORUS_SESSION_IDLE_MIN") or 720)),
+    )
 
 
 def app_from_env() -> Any:

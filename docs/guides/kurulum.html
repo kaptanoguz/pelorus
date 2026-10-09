@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Pelorus Kurulum Kılavuzu</title><link rel="stylesheet" href="style.css"></head>
+<body>
+
+<section class="cover">
+  <span class="doctitle">Pelorus · Kurulum Kılavuzu</span>
+  <span class="footer">Pelorus · v0.1.0 · Ekim 2026</span>
+  <div class="band"></div>
+  <div class="logo">{{LOGO}}PELORUS</div>
+  <h1>Gemi Sunucusu<br>Kurulum Kılavuzu</h1>
+  <div class="sub">Köprüüstü ve makine dairesi için çevrimdışı güverte ve makine jurnali. Kurulum, ilk ayarlar, NMEA bağlantısı, lisans, ofis senkronizasyonu ve bakım.</div>
+  <div class="shot"><img src="img/home_dashboard.png"></div>
+  <div class="meta">Sürüm 0.1.0 · Ekim 2026 · Gemi IT sorumlusu, Kaptan ve şirket süperintendanı için</div>
+</section>
+
+<section class="toc">
+  <h2 style="font-size:16pt">İçindekiler</h2>
+  <!--TOC-->
+</section>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Bu kılavuz hakkında</h1>
+<p class="lead">Bu kılavuz, Pelorus gemi sunucusunun bir gemi bilgisayarına kurulmasını ve ilk kez çalışır hâle getirilmesini adım adım anlatır. Günlük kullanım (kayıt girme, onaylama, imzalama) ayrı bir belgede, <b>Operatör Kullanım Kılavuzu</b>'ndadır.</p>
+
+<h2>Kimler için</h2>
+<table>
+<tr><th style="width:30%">Kim</th><th>Bu kılavuzda ne yapar</th></tr>
+<tr><td>Gemi IT sorumlusu / ETO</td><td>Bilgisayarı hazırlar, Docker'ı kurar, <code>.env</code> dosyasını doldurur, servisleri başlatır, sertifikayı köprüüstü PC'lerine dağıtır.</td></tr>
+<tr><td>Kaptan</td><td>İlk hesabı (Kaptan hesabı) açar, zabitleri ve mühendisleri tanımlar, gemi bilgilerini ve NMEA beslemesini PIN'i ile kaydeder, güncellemeleri kurar.</td></tr>
+<tr><td>Şirket (ofis)</td><td>Lisans dosyasını sağlar; isteğe bağlı olarak ofis senkronizasyonunu ve filo panelini kurar.</td></tr>
+</table>
+
+<h2>Ekran görüntüleri hakkında</h2>
+<p>Kılavuzdaki görüntüler, örnek bir gemiyle (<b>MV Aegean Star</b>, IMO 9876543) çalışan bir test kurulumundan alınmıştır. Kişi adları, konumlar ve değerler örnektir. Test kurulumu lisanssız (geliştirme modu) çalıştığı için bazı ekranlarda ve PDF'lerde <i>“LICENCE BYPASS (dev)”</i> uyarısı görülebilir. Gemideki gerçek kurulumda bu uyarı görünmez.</p>
+
+<div class="box info"><span class="t">Temel ilke</span>
+<p>Sensör verisi, sesli not ya da elle girilen bilgi yalnızca bir <b>taslak</b> açar. Taslak, sorumlu zabit okuyup PIN'i ile imzalamadan resmî kayıt olmaz. Kayıtlar silinmez ve üzerine yazılmaz: her değişiklik yeni bir olaydır ve SHA-256 zinciriyle bir öncekine bağlanır. Tasarım, IMO MEPC.312(74) elektronik kayıt ilkelerini izler. Klas onayı tamamlanana kadar, gereken yerlerde kâğıt jurnal resmî kayıt olarak kalır.</p></div>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Sistem mimarisi</h1>
+<p>Pelorus gemide tek bir bilgisayarda, Docker konteynerleri olarak çalışır. Köprüüstü PC'leri ve tabletler sistemi bir web tarayıcısıyla, gemi ağı (LAN) üzerinden <b>HTTPS</b> ile açar. İnternet bağlantısı gerekmez. Bağlantı geldiğinde kayıtlar ofise kendiliğinden gönderilir.</p>
+
+<svg class="arch" viewBox="0 0 700 330" xmlns="http://www.w3.org/2000/svg" font-family="Doc Sans" font-size="11">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6577"/></marker></defs>
+  <rect x="10" y="20" width="150" height="60" rx="6" fill="#fff" stroke="#0f1b2d"/><text x="85" y="45" text-anchor="middle" font-weight="bold">Köprüüstü PC / tablet</text><text x="85" y="62" text-anchor="middle" fill="#5b6577" font-size="10">tarayıcı · https://pelorus.local</text>
+  <rect x="10" y="100" width="150" height="60" rx="6" fill="#fff" stroke="#0f1b2d"/><text x="85" y="125" text-anchor="middle" font-weight="bold">Makine dairesi PC</text><text x="85" y="142" text-anchor="middle" fill="#5b6577" font-size="10">tarayıcı</text>
+  <rect x="10" y="200" width="150" height="60" rx="6" fill="#fff" stroke="#0f1b2d"/><text x="85" y="225" text-anchor="middle" font-weight="bold">NMEA multiplexer</text><text x="85" y="242" text-anchor="middle" fill="#5b6577" font-size="10">GPS · gyro · rüzgâr · iskandil</text>
+  <rect x="200" y="10" width="330" height="300" rx="10" fill="#f3f5f8" stroke="#ef7d1a" stroke-dasharray="5 3"/><text x="365" y="30" text-anchor="middle" font-weight="bold" fill="#ef7d1a">Gemi sunucusu (Docker)</text>
+  <rect x="220" y="50" width="120" height="50" rx="6" fill="#fff" stroke="#0f1b2d"/><text x="280" y="72" text-anchor="middle" font-weight="bold">caddy</text><text x="280" y="88" text-anchor="middle" fill="#5b6577" font-size="10">HTTPS :443</text>
+  <rect x="390" y="50" width="125" height="50" rx="6" fill="#fff" stroke="#0f1b2d"/><text x="452" y="72" text-anchor="middle" font-weight="bold">frontend</text><text x="452" y="88" text-anchor="middle" fill="#5b6577" font-size="10">köprüüstü ekranı</text>
+  <rect x="390" y="130" width="125" height="60" rx="6" fill="#fff" stroke="#0f1b2d"/><text x="452" y="152" text-anchor="middle" font-weight="bold">backend</text><text x="452" y="167" text-anchor="middle" fill="#5b6577" font-size="10">gemi sunucusu</text><text x="452" y="181" text-anchor="middle" fill="#5b6577" font-size="10">SQLite · zincir</text>
+  <rect x="220" y="230" width="120" height="55" rx="6" fill="#fff" stroke="#0f1b2d"/><text x="280" y="253" text-anchor="middle" font-weight="bold">updater</text><text x="280" y="269" text-anchor="middle" fill="#5b6577" font-size="10">imzalı güncelleme</text>
+  <rect x="390" y="230" width="125" height="55" rx="6" fill="#fff" stroke="#0f1b2d"/><text x="452" y="253" text-anchor="middle" font-weight="bold">ship-data</text><text x="452" y="269" text-anchor="middle" fill="#5b6577" font-size="10">veri birimi (volume)</text>
+  <rect x="570" y="60" width="120" height="60" rx="6" fill="#fff" stroke="#0f1b2d"/><text x="630" y="85" text-anchor="middle" font-weight="bold">Ofis sunucusu</text><text x="630" y="102" text-anchor="middle" fill="#5b6577" font-size="10">filo paneli (karada)</text>
+  <rect x="570" y="230" width="120" height="55" rx="6" fill="#fff" stroke="#0f1b2d"/><text x="630" y="253" text-anchor="middle" font-weight="bold">Güncelleme adresi</text><text x="630" y="269" text-anchor="middle" fill="#5b6577" font-size="10">üretici (internet)</text>
+  <path d="M160 50 L218 70" stroke="#5b6577" marker-end="url(#a)" fill="none"/><path d="M160 130 L218 90" stroke="#5b6577" marker-end="url(#a)" fill="none"/>
+  <path d="M340 75 L388 75" stroke="#5b6577" marker-end="url(#a)"/><path d="M320 100 L400 130" stroke="#5b6577" marker-end="url(#a)" fill="none"/>
+  <path d="M160 230 L388 170" stroke="#5b6577" marker-end="url(#a)" fill="none"/><text x="250" y="205" fill="#5b6577" font-size="9.5">UDP / TCP / Signal K / seri port</text>
+  <path d="M452 190 L452 228" stroke="#5b6577" marker-end="url(#a)"/>
+  <path d="M515 150 L568 105" stroke="#5b6577" marker-end="url(#a)" fill="none"/><text x="520" y="138" fill="#5b6577" font-size="9.5">senkron</text>
+  <path d="M340 257 L568 257" stroke="#5b6577" marker-end="url(#a)" stroke-dasharray="3 3"/>
+</svg>
+<table>
+<tr><th style="width:22%">Servis</th><th>Görevi</th></tr>
+<tr><td><code>caddy</code></td><td>Dışarıya açılan tek kapı: <b>443</b> numaralı port. Kendi sertifika otoritesiyle (Pelorus Ship CA) HTTPS sertifikası üretir. <code>/v1</code> isteklerini sunucuya, geri kalanını ekrana yönlendirir.</td></tr>
+<tr><td><code>backend</code></td><td>Gemi sunucusu: kayıtlar, imzalar, kural motoru, NMEA dinleyici, PDF raporlar, ofis senkronizasyonu, giriş. Veritabanı <code>ship-data</code> biriminde tek bir SQLite dosyasıdır.</td></tr>
+<tr><td><code>frontend</code></td><td>Köprüüstü ekranı (PWA). Salt-okunur konteyner.</td></tr>
+<tr><td><code>updater</code></td><td>Yazılım güncellemesi. Docker soketine erişen ve internete çıkabilen tek konteynerdir. Yalnızca imzalı sürümleri kurar.</td></tr>
+</table>
+<p><code>backend</code> ve <code>frontend</code> dış dünyaya bağlantısı olmayan iç ağdadır. Bu yüzden NMEA cihazına ulaşmak için ayrıca izin verilmesi gerekir (bkz. <i>NMEA bağlantısı</i>).</p>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Gereksinimler</h1>
+<h2>Donanım</h2>
+<ul>
+<li>Gemi ağına bağlı, sürekli açık kalacak bir bilgisayar (x86-64). Önerilen: 4 GB RAM, 20 GB boş disk, kablolu ağ bağlantısı.</li>
+<li>Sabit bir IP adresi (ör. <code>192.168.1.10</code>) ya da gemi ağında çözülebilen bir ad (ör. <code>pelorus.local</code>).</li>
+<li>Elektrik kesintisinden sonra kendiliğinden açılabilmesi için BIOS/UEFI'de <b>Restore on AC power loss = Power On</b> ayarı (Bölüm <i>Elektrik kesintisi sonrası</i>).</li>
+<li>İsteğe bağlı: NMEA 0183 multiplexer'ına ağ bağlantısı, ya da USB-seri dönüştürücü.</li>
+</ul>
+<h2>Yazılım</h2>
+<ul>
+<li>Linux (ör. Ubuntu Server 22.04/24.04 LTS).</li>
+<li>Docker Engine ve Docker Compose eklentisi (<code>docker compose</code> komutu).</li>
+<li>Pelorus dağıtım klasörü (<code>deploy/</code> ve yanındaki <code>core/</code>, <code>bridge/</code> klasörleri).</li>
+<li><b>İlk kurulumda internet</b>: konteyner imajları ilk kez oluşturulurken (<code>--build</code>) paketler indirilir. Sonraki çalıştırmalarda internet gerekmez.</li>
+</ul>
+<h2>Kurulumdan önce hazırlanacaklar</h2>
+<table>
+<tr><th style="width:38%">Bilgi</th><th>Örnek</th></tr>
+<tr><td>Geminin IMO numarası</td><td><code>9876543</code> (kayıt zincirinin kimliğidir, sonradan <b>değiştirilemez</b>)</td></tr>
+<tr><td>Sunucunun adı ve IP adresi</td><td><code>pelorus.local</code>, <code>192.168.1.10</code></td></tr>
+<tr><td>Gemi adı, bayrak, tip, çağrı işareti, bağlama limanı, MMSI</td><td>MV Aegean Star, Malta, Bulk carrier, 9HA1234, Valletta, 256123000</td></tr>
+<tr><td>Gemi saati (UTC farkı)</td><td>+3 saat (Türkiye)</td></tr>
+<tr><td>NMEA kaynağı</td><td>UDP 10110 yayını, TCP adresi, Signal K sunucusu ya da <code>/dev/ttyUSB0</code></td></tr>
+<tr><td>Kaptanın adı ve kendi seçeceği 4–6 haneli PIN</td><td>—</td></tr>
+<tr><td>Lisans dosyası (<code>license.key</code>)</td><td>Şirketten / lisans verenden, donanım kimliği gönderildikten sonra</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Kurulum adımları</h1>
+
+<h2>Docker'ı kurun ve açılışta başlatın</h2>
+<p>Docker Engine ve Compose eklentisini dağıtımınızın resmî yöntemiyle kurun. Ardından Docker'ın bilgisayar açılırken başlamasını sağlayın:</p>
+<pre>sudo systemctl enable --now docker
+docker compose version          <span class="c"># Compose eklentisi kurulu mu?</span></pre>
+
+<h2>Pelorus dosyalarını kopyalayın</h2>
+<p>Pelorus klasörünü sunucuya kopyalayın (ör. <code>/opt/pelorus</code>) ve dağıtım klasörüne geçin:</p>
+<pre>cd /opt/pelorus/deploy
+ls
+<span class="c"># Caddyfile  docker-compose.yml  docker-compose.office.yml  .env.example  check-autostart.sh ...</span></pre>
+
+<h2><code>.env</code> dosyasını hazırlayın</h2>
+<pre>cp .env.example .env
+nano .env</pre>
+<p>Doldurulması gereken alanlar:</p>
+<table>
+<tr><th style="width:36%">Değişken</th><th>Açıklama</th></tr>
+<tr><td><code>PELORUS_HOSTS</code></td><td>Köprüüstü PC'lerinin tarayıcıya yazacağı ad ve IP'ler, virgülle ayrılır ve <b>her virgülden sonra bir boşluk</b> bırakılır: <code>pelorus.local, 192.168.1.10</code></td></tr>
+<tr><td><code>PELORUS_DEFAULT_SNI</code></td><td>Sunucu IP adresiyle açılacaksa bu IP yazılır (sertifika için gerekli): <code>192.168.1.10</code></td></tr>
+<tr><td><code>COMPOSE_ENV_FILES</code></td><td>Olduğu gibi bırakın: <code>.env,.update.env</code></td></tr>
+<tr><td><code>PELORUS_VESSEL_IMO</code></td><td>Geminin IMO numarası. <b>Sonradan değiştirilmez.</b></td></tr>
+<tr><td><code>PELORUS_STATION_TOKEN</code></td><td>En az 16 karakterlik rastgele bir parola (betikler ve makine-güverte köprüsü için).</td></tr>
+<tr><td><code>PELORUS_UPDATER_TOKEN</code></td><td>En az 16 karakterlik ikinci bir rastgele parola (sunucu ile güncelleyici arasında).</td></tr>
+<tr><td><code>PELORUS_VESSEL_NAME</code>, <code>PELORUS_FLAG</code>, <code>PELORUS_VESSEL_TYPE</code></td><td>İlk değerler. Kaptan bunları sonra ekrandan değiştirebilir.</td></tr>
+<tr><td><code>PELORUS_UTC_OFFSET_MIN</code></td><td>Gemi saati, UTC'nin kaç dakika doğusunda olduğu (Türkiye: <code>180</code>).</td></tr>
+<tr><td><code>PELORUS_REQUIRE_LOGIN</code>, <code>PELORUS_SESSION_IDLE_MIN</code></td><td>Köprüüstü ekranına PIN ile giriş (varsayılan açık) ve oturumun kullanılmadan kapanma süresi, dakika (varsayılan 720 = 12 saat).</td></tr>
+<tr><td><code>PELORUS_NMEA</code></td><td>NMEA beslemesinin ilk değeri: <code>udp:10110</code>, <code>tcp:HOST:PORT</code>, <code>signalk:HOST:PORT</code>, <code>serial:/dev/ttyUSB0:4800</code>. Ekrandan kaydedilen ayar bunun yerine geçer.</td></tr>
+<tr><td><code>PELORUS_VERIFY_URL</code></td><td>PDF sayfalarındaki QR kodun açacağı ofis doğrulama adresi. Ofis çalışana kadar boş bırakılabilir.</td></tr>
+<tr><td><code>PELORUS_UPDATE_URL</code></td><td>Üreticinin verdiği güncelleme adresi.</td></tr>
+</table>
+<p>Rastgele parola üretmek için:</p>
+<pre>openssl rand -hex 24</pre>
+<div class="box warn"><span class="t">Gemide asla kullanmayın</span>
+<p><code>PELORUS_ENV=development</code>, <code>PELORUS_BYPASS_LICENSE=true</code> ve <code>PELORUS_UPDATE_ALLOW_UNSIGNED=true</code> satırları yalnızca test kurulumları içindir. Gemi kurulumunda bu satırlar yorum satırı (<code>#</code>) olarak kalmalıdır.</p></div>
+
+<h2>Servisleri başlatın</h2>
+<pre>touch .update.env                 <span class="c"># güncelleyicinin yazdığı sürüm bilgisi (bir kez)</span>
+docker compose up -d --build      <span class="c"># ilk seferde internet gerekir</span></pre>
+<p>Birkaç dakika sonra tüm servislerin çalıştığını kontrol edin:</p>
+<pre>docker compose ps
+<span class="c">NAME                 SERVICE    STATUS
+pelorus-backend-1    backend    Up (healthy)
+pelorus-frontend-1   frontend   Up (healthy)
+pelorus-updater-1    updater    Up
+pelorus-caddy-1      caddy      Up</span></pre>
+<p>Caddy, <code>backend</code> ve <code>frontend</code> sağlıklı (<i>healthy</i>) olana kadar bekler. Bir servis sürekli yeniden başlıyorsa günlüğüne bakın: <code>docker compose logs backend</code>.</p>
+
+<h2>Otomatik başlamayı kontrol edin</h2>
+<pre>./check-autostart.sh
+<span class="c">OK        Docker starts at boot
+OK        backend restarts by itself
+OK        frontend restarts by itself
+OK        updater restarts by itself
+OK        caddy restarts by itself
+CHECK     BIOS/UEFI: set 'Restore on AC power loss' (or 'After power failure') to Power On ...</span></pre>
+<p><code>FIX</code> ile başlayan her satır, yanında yazan komutla düzeltilir. BIOS ayarı yazılımla değiştirilemez, bilgisayarın açılış menüsünden yapılır.</p>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Sertifikanın dağıtılması</h1>
+<p>Caddy, gemiye özel bir sertifika otoritesi (<b>Pelorus Ship CA</b>) oluşturur. Köprüüstü PC'lerinin ve tabletlerin “güvenli değil” uyarısı göstermemesi için bu kök sertifikanın her istemciye bir kez yüklenmesi gerekir. Konteynerler yeniden oluşturulsa bile sertifika aynı kalır (<code>caddy-data</code> biriminde saklanır).</p>
+<h3>Sertifikayı sunucudan alın</h3>
+<pre>docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./pelorus-root-ca.crt</pre>
+<h3>Windows istemciler (yönetici olarak)</h3>
+<pre>certutil -addstore -f Root pelorus-root-ca.crt</pre>
+<h3>Linux istemciler (Ubuntu/Debian)</h3>
+<pre>sudo cp pelorus-root-ca.crt /usr/local/share/ca-certificates/pelorus-root-ca.crt
+sudo update-ca-certificates</pre>
+<h3>macOS istemciler</h3>
+<pre>sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain pelorus-root-ca.crt</pre>
+<p>Tabletlerde sertifika dosyası cihaza aktarılıp <i>Ayarlar › Güvenlik › Sertifika yükle</i> (Android) veya profil olarak (iPadOS: yükledikten sonra <i>Genel › Hakkında › Sertifika Güven Ayarları</i>'ndan etkinleştirilir) yüklenir.</p>
+<div class="box info"><p>Firefox kendi sertifika deposunu kullanabilir. Uyarı devam ederse Firefox'ta <i>Ayarlar › Gizlilik ve Güvenlik › Sertifikaları Göster › Yetkililer › İçe Aktar</i> ile aynı dosyayı yükleyin.</p></div>
+
+<!-- ============================================================ -->
+<h1 class="chapter">İlk açılış ve Kaptan hesabı</h1>
+<h2>Ekranı açın: ilk açılış</h2>
+<p>Köprüüstü PC'sinde tarayıcıyı açın ve <code>https://pelorus.local</code> (veya <code>https://192.168.1.10</code>) adresine gidin. Henüz hiç hesap olmadığı için ekran <b>First start: the master's account</b> formuyla açılır.</p>
+<figure class="w60"><img src="img/login_first_master.png"><figcaption>İlk açılış: Kaptan hesabı oluşturma.</figcaption></figure>
+<ol class="steps">
+<li><b>Name</b>: imzalarda basılacak ad (ör. <i>Capt. Ahmet Demir</i>).</li>
+<li><b>User id</b>: harf, rakam, nokta, tire. İmzalarda kişiyi tanımlar, sonradan değişmez. Varsayılan <code>master</code>.</li>
+<li><b>PIN</b> ve tekrarı: 4–6 hane. <code>1111</code>, <code>1234</code> gibi tekrar eden ya da ardışık rakamlar kabul edilmez.</li>
+<li><span class="ui">Create the master's account</span>: hesap açılır ve Kaptan otomatik olarak giriş yapmış olur.</li>
+</ol>
+<div class="box info"><p>Yeni bir kurulumda açılan <b>ilk hesap mutlaka Kaptanın hesabı</b> olmalıdır. Bu form yalnızca hiç hesap yokken görünür. Bundan sonra bütün hesapları Kaptan açar.</p></div>
+
+<h2>Giriş (Sign in)</h2>
+<p>Sonraki her açılışta ekran <b>Sign in</b> ile başlar. Her zabit ve mühendis kendi adını seçer ve <b>kendi PIN'ini</b> girer. Giriş PIN'i, imza PIN'iyle aynıdır ve aynı kilitleme kuralı geçerlidir: 5 yanlış denemeden sonra 5 dakika, sonra 15 dakika, sonra 1 saat.</p>
+<figure><img src="img/login_card.png"><figcaption>Giriş ekranı: solda mürettebat listesi, sağda PIN ve tuş takımı.</figcaption></figure>
+<p>Oturum 12 saat kullanılmazsa, <span class="ui">Account › Sign out</span> ile çıkılınca, tarayıcı kapanınca, kişi gemiden ayrılmış (<i>Sign off</i>) olarak işaretlenince ya da sunucu yeniden başlayınca (ör. güncellemeden sonra) kapanır. Bu süre <code>PELORUS_SESSION_IDLE_MIN</code> ile değiştirilebilir. Giriş zorunluluğu <code>PELORUS_REQUIRE_LOGIN=false</code> ile kapatılabilir, ama gemide önerilmez.</p>
+<div class="box info"><p>Betikler ve ofis entegrasyonları <code>/v1</code> uçlarına <code>Authorization: Bearer &lt;PELORUS_STATION_TOKEN&gt;</code> ile erişmeye devam eder.</p></div>
+
+<h2>Zabitleri ve mühendisleri tanımlayın</h2>
+<p><span class="ui">Settings › Crew on board › Add crew member</span>: ad, rütbe ve kişinin ilk PIN'i girilir. Altta Kaptan kendini seçer ve kendi PIN'iyle onaylar.</p>
+<div class="pair">
+<figure><img src="img/settings_crew_add.png"><figcaption>Yeni mürettebat: ad, rütbe, ilk PIN; Kaptan onayı.</figcaption></figure>
+<figure><img src="img/settings_crew_synced.png"><figcaption>Gemideki mürettebat listesi: <span class="ui">New PIN</span> ile PIN sıfırlama, <span class="ui">Sign off</span> ile gemiden ayrılan kişiyi pasif yapma.</figcaption></figure>
+</div>
+<p>Rütbe, kişinin hangi defteri imzalayabileceğini belirler:</p>
+<table>
+<tr><th style="width:18%">Rol</th><th style="width:30%">Rütbeler</th><th>İmzalayabildiği defterler</th></tr>
+<tr><td>Master</td><td>Master</td><td>Güverte, makine, ORB Part I, Annex VI, ORB Part II, Cargo, Garbage, BWRB, Compass, Radar, GMDSS; sayfa kontrasignı; emirler</td></tr>
+<tr><td>OOW (Vardiya zabiti)</td><td>Chief Officer, 2nd Officer, 3rd Officer</td><td>Güverte jurnali, ORB Part II, Cargo Record Book, Garbage, BWRB, Compass, Radar, GMDSS</td></tr>
+<tr><td>Chief Engineer</td><td>Chief Engineer</td><td>Makine jurnali (ve makine sayfası kontrasignı), ORB Part I, Annex VI, Garbage, BWRB</td></tr>
+<tr><td>Duty Engineer</td><td>2nd, 3rd, 4th Engineer</td><td>Makine jurnali, ORB Part I, Annex VI, Garbage, BWRB</td></tr>
+</table>
+<p class="small">Cadet, Rating ve ETO hesapları sistemde tanımlanabilir ancak imza yetkisi taşımaz. Ofis, Kaptan dışındaki hesapları uzaktan da açabilir (bkz. <i>Ofis senkronizasyonu</i>).</p>
+
+<h2>Gemi bilgilerini kaydedin</h2>
+<p><span class="ui">Settings › Vessel › Edit vessel details</span>: gemi adı, bayrak, tip, çağrı işareti, bağlama limanı, MMSI ve gemi saati. Kaptan PIN'i ile kaydedilir. Kaydedilen değerler <code>.env</code>'deki ilk değerlerin yerine geçer. IMO numarası kayıt zincirinin kimliğidir ve değiştirilemez.</p>
+<div class="pair">
+<figure><img src="img/set_vessel.png"><figcaption>Gemi bilgileri.</figcaption></figure>
+<figure><img src="img/set_vessel_edit.png"><figcaption>Düzenleme formu: Kaptan ve PIN ile kaydedilir.</figcaption></figure>
+</div>
+
+<!-- ============================================================ -->
+<h1 class="chapter">NMEA bağlantısı</h1>
+<p>Pelorus seyir verisini (konum, rota, sürat, pruva, rüzgâr, derinlik, GNSS saati) geminin NMEA beslemesinden okur. Desteklenen cümleler: RMC, GGA, ZDA, VTG, HDT, THS, MWD, MWV, DPT, DBT. NMEA 2000 verisi, cümleleri 0183'e çeviren bir ağ geçidi ya da Signal K sunucusu üzerinden alınır.</p>
+<div class="box info"><p>Sensör verisi yalnızca taslağı doldurur. Eski bir değer asla güncel gibi gösterilmez: konum 5 saniye, diğer değerler 10 saniye geçerlidir. Besleme susarsa taslaklara değer yazılmaz ve nedeni kayda geçer (<code>no_feed</code>, <code>no_fix</code>, <code>invalid_checksum</code>).</p></div>
+
+<h2>Konteynere NMEA erişimi verin</h2>
+<p><code>backend</code> varsayılan olarak dışarıya kapalı iç ağdadır. Kaynağın türüne göre <code>docker-compose.yml</code> içinde <code>backend</code> servisine şunlar eklenir:</p>
+<table>
+<tr><th style="width:28%">Kaynak</th><th>docker-compose.yml değişikliği</th></tr>
+<tr><td>TCP / Signal K (WebSocket varsayılan port 3000)</td><td><code>networks: [internal, lan]</code></td></tr>
+<tr><td>UDP yayını</td><td><code>networks: [internal, lan]</code> ve <code>ports: ["10110:10110/udp"]</code> (Ayarlar'da seçilen port)</td></tr>
+<tr><td>Seri port (USB)</td><td>Aşağıdaki cihaz eşlemesi</td></tr>
+</table>
+<pre>  backend:
+    devices: ["/dev/ttyUSB0:/dev/ttyUSB0"]
+    group_add: ["dialout"]   <span class="c"># veya cihazın grup numarası: ls -ln /dev/ttyUSB0</span></pre>
+<p>Ardından <code>docker compose up -d backend</code>. Takıp çıkarınca numarası değişen USB dönüştürücüler için <code>/dev/serial/by-id/...</code> altındaki kalıcı adı kullanın.</p>
+
+<h2>Beslemeyi ekrandan ayarlayın</h2>
+<p><span class="ui">Settings › NMEA feed › Edit NMEA feed</span>: kaynak türü (UDP, TCP, Signal K WebSocket, Signal K TCP, seri port), adres/port ve açık/kapalı. <span class="ui">Test Connection</span> kaydetmeden önce kaynağı birkaç saniye dener. <span class="ui">Save and restart feed</span> ile Kaptan PIN'iyle kaydedilir. Dinleyici hemen yeniden başlar.</p>
+<div class="pair">
+<figure><img src="img/set_nmea_edit.png"><figcaption>NMEA ayarı (yalnız Kaptan).</figcaption></figure>
+<figure><img src="img/set_nmea.png"><figcaption>Bağlı besleme: durum, alınan cümle sayısı ve son ham cümleler.</figcaption></figure>
+</div>
+<p>Kartta <b>CONNECTED</b> görünmeli, <i>Sentences</i> sayısı artmalı ve <i>Drafts get</i> satırında <code>captured</code> yazmalıdır. Kaynağa ulaşılamıyorsa hata <i>Source</i> satırında gösterilir.</p>
+<h3>Sahada kontrol</h3>
+<pre>docker compose exec backend python -m pelorus_core.nmea --udp 10110
+<span class="c"># her 5 saniyede bir taslağın alacağı anlık görüntüyü yazar</span></pre>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Lisans</h1>
+<p>Gemi sunucusu, geminin IMO numarasına ve bu bilgisayara bağlı, imzalı bir <code>license.key</code> dosyası ister. Lisans yoksa ya da süresi ve ek süresi dolmuşsa sistem <b>salt-okunur</b> çalışır:</p>
+<ul>
+<li>Yeni kayıt ve imza alınmaz (<code>403 license_read_only</code>).</li>
+<li>Geçmiş okunabilir, PDF'ler indirilebilir. PDF'lere “UNLICENSED COPY” filigranı eklenir.</li>
+<li>Hiçbir veri silinmez. Ofis senkronizasyonu etkilenmez.</li>
+</ul>
+<h2>Donanım kimliğini alın</h2>
+<pre>docker compose run --rm --no-deps backend python -m pelorus_core.license_validator hwid</pre>
+<p>Çıkan 64 karakterlik onaltılık dizeyi lisans verene gönderin.</p>
+<h2>Lisansı yükleyin</h2>
+<pre>docker compose cp license.key backend:/data/license.key</pre>
+<p>Dosya yeniden başlatmaya gerek kalmadan algılanır. Lisans durumu <span class="ui">Settings</span> ekranındaki <i>Licence</i> satırında ve ekranın üstündeki bantta görünür. Son 30 günde sistem <i>expiring</i> uyarısı verir. Süre dolduktan sonra (varsayılan 14 günlük) ek süre başlar.</p>
+<div class="box warn"><p>Anakart ya da ağ kartı değiştirilirse veya işletim sistemi yeniden kurulursa (yeni <code>machine-id</code>) yeni lisans gerekir. Bilgisayarın saatini geri almak süresi dolmuş bir lisansı canlandırmaz.</p></div>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Ofis senkronizasyonu (isteğe bağlı)</h1>
+<p>Gemi sunucusu kayıt zincirini dakikada bir ofis sunucusuna gönderir ve ofisin düzeltmelerini alır. Bağlantı yoksa gemi normal çalışır. Bağlantı geldiğinde kalan kayıtlar gönderilir. Ofis imzalı gemi kaydının üzerine asla yazamaz: ofisin düzeltmesi ayrı bir revizyon olarak tutulur.</p>
+<h2>Gemi tarafı ayarları</h2>
+<table>
+<tr><th style="width:36%">Değişken</th><th>Açıklama</th></tr>
+<tr><td><code>PELORUS_OFFICE_URL</code></td><td>Ofis sunucusunun adresi</td></tr>
+<tr><td><code>PELORUS_OFFICE_SYNC_TOKEN</code></td><td>Bu geminin ofisteki gizli anahtarı (16+ karakter)</td></tr>
+<tr><td><code>PELORUS_OFFICE_SYNC_INTERVAL_S</code></td><td>Senkron aralığı, saniye (varsayılan 60)</td></tr>
+<tr><td><code>PELORUS_VERIFY_URL</code></td><td>PDF'lerdeki QR kodun açacağı ofis doğrulama sayfası</td></tr>
+</table>
+<p>Durum, ana ekrandaki <b>Sync</b> satırında görünür: <b>Online</b>, <b>Offline</b> (bağlantı yok, kayıtlar kuyrukta) veya <b>Halted</b> (gemi ve ofis zinciri uyuşmuyor).</p>
+<div class="box warn"><span class="t">“Halted” görünürse</span><p>Gemi ve ofis kayıt zincirleri birbirini tutmuyor demektir (ör. yanlış bir yedek geri yüklenmiş). Sistem bunu kendiliğinden çözmez. Hiçbir şeyi sıfırlamayın, şirketle iletişime geçin.</p></div>
+
+<h2>Test için ofisi aynı bilgisayarda çalıştırmak</h2>
+<p>Ofisin ne gördüğünü denemek için ofis sunucusu ve filo paneli aynı makinede çalıştırılabilir. Gemi kurulumunda <b>kullanılmaz</b>, ofis karada çalışır.</p>
+<ol class="steps">
+<li><code>.env</code> içinde şunları açın: <code>PELORUS_OFFICE_URL=http://office-server:8090</code>, <code>PELORUS_OFFICE_SYNC_TOKEN</code>, <code>PELORUS_OFFICE_TOKEN</code> (16+ karakter) ve <code>PELORUS_OFFICE_HOSTS</code> (<code>PELORUS_HOSTS</code> ile aynı adlar, her birinin sonunda <code>:8443</code>).</li>
+<li><code>docker compose -f docker-compose.yml -f docker-compose.office.yml up -d --build</code></li>
+<li><code>https://pelorus.local:8443</code> adresini açın ve ofis anahtarını (<code>PELORUS_OFFICE_TOKEN</code>) girin. Geminin kayıtları ilk senkron turundan sonra (yaklaşık bir dakika) görünür.</li>
+</ol>
+<div class="pair">
+<figure><img src="img/office_signin.png"><figcaption>Ofis paneli girişi: ofis anahtarı sekme başına bir kez girilir.</figcaption></figure>
+<figure><img src="img/office_home.png"><figcaption>Filo görünümü: son senkron, eksik vardiya, gecikmiş kontrasign ve okunmamış emir sayıları.</figcaption></figure>
+</div>
+<h3>Ofisten mürettebat hesabı açılması için e-posta (isteğe bağlı)</h3>
+<p>Ofis bir hesap açtığında gemiye bilgi e-postası gitmesi için (PIN e-postada asla yer almaz): <code>PELORUS_VESSEL_EMAIL</code>, <code>PELORUS_SMTP_HOST</code>, <code>PELORUS_SMTP_PORT</code>, <code>PELORUS_SMTP_USER</code>, <code>PELORUS_SMTP_PASSWORD</code>, <code>PELORUS_SMTP_FROM</code>, <code>PELORUS_SMTP_TLS</code> (<code>starttls</code>, <code>ssl</code> veya <code>none</code>). Değişiklikten sonra ofis sunucusunu yeniden oluşturun.</p>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Yazılım güncelleme</h1>
+<p>Kaptan gemiyi köprüüstünden günceller. Terminal gerekmez: <span class="ui">Settings › Software update › Check for updates</span>, ardından <span class="ui">Install</span> ve Kaptan PIN'i.</p>
+<figure class="w70"><img src="img/set_update.png"><figcaption>Yazılım güncelleme kartı. (Test kurulumunda güncelleyici servisi olmadığından “not set up” uyarısı görünür.)</figcaption></figure>
+<h2>Nasıl çalışır</h2>
+<ol class="steps">
+<li>Güncelleyici, <code>PELORUS_UPDATE_URL</code>'deki sürüm bildirimini indirir ve üreticinin imzasını kendisi doğrular. İmzasız ya da daha eski bir sürüm reddedilir.</li>
+<li>Kurulumdan önce gemi sunucusu veritabanını <code>backups/</code> klasörüne kopyalar (son beş kopya saklanır).</li>
+<li>Bildirimde adı geçen iki imaj (özet ile sabitlenmiş) indirilir, <code>backend</code> ve <code>frontend</code> değiştirilir, <code>/health</code> beklenir.</li>
+<li>Yeni sürüm sağlıklı açılmazsa önceki sürüm geri yüklenir. Veri birimine dokunulmaz.</li>
+</ol>
+<p>Kurulu sürüm <code>.update.env</code> dosyasında tutulur. Sonraki <code>docker compose up -d</code> güncel sürümde kalır. Güncelleme lisanssız ya da süresi dolmuş bir kopyada da çalışır. <code>updater</code> ve <code>caddy</code> güncellemeyle değişmez. Bunlar gerektiğinde <code>docker compose up -d --build updater</code> ile yeniden oluşturulur. Güncelleme sunucuyu yeniden başlattığı için herkes yeniden giriş yapar.</p>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Elektrik kesintisi, yedekleme ve bakım</h1>
+<h2>Elektrik kesintisi sonrası</h2>
+<p>Gemi sunucusu, elektrik geri geldiğinde kimse oturum açmadan kendiliğinden çalışır. Bunun için üç koşul gerekir (<code>./check-autostart.sh</code> eksik olanı söyler):</p>
+<ol>
+<li>BIOS/UEFI: <b>Restore on AC power loss</b> (veya <i>After power failure</i>) = <b>Power On</b>.</li>
+<li>Docker açılışta başlar: <code>sudo systemctl enable docker</code>.</li>
+<li>Konteynerler <code>restart: always</code> ile tanımlıdır, Docker ile birlikte başlar.</li>
+</ol>
+<p>Veritabanı <code>synchronous=FULL</code>, WAL modunda yazılır. Bir kesinti en fazla o anda yazılmakta olan kaydı kaybettirir. Önceki kayıtlar kaybolmaz ve zincir doğrulanabilir kalır.</p>
+
+<h2>Yedekleme</h2>
+<p>Gemi verisi <code>pelorus_ship-data</code> adlı Docker biriminde durur. Düzenli bir yedek için sunucuyu kısa süre durdurup birimi arşivleyin ve arşivi ayrı bir diske kopyalayın:</p>
+<pre>docker compose stop backend
+docker run --rm -v pelorus_ship-data:/data -v "$PWD":/b alpine \
+  tar czf /b/pelorus-data-$(date +%F).tgz -C /data .
+docker compose start backend</pre>
+<div class="box warn"><p>Yedeği geri yüklemek ofis senkronizasyonunda <b>Halted</b> durumuna yol açabilir (gemi zinciri ofisteki kopyadan geride kalır). Geri yüklemeyi şirketle birlikte planlayın.</p></div>
+
+<h2>Sık kullanılan komutlar</h2>
+<table>
+<tr><th style="width:48%">Komut</th><th>Ne yapar</th></tr>
+<tr><td><code>docker compose ps</code></td><td>Servislerin durumu</td></tr>
+<tr><td><code>docker compose logs -f backend</code></td><td>Gemi sunucusu günlüğü (canlı)</td></tr>
+<tr><td><code>docker compose restart backend</code></td><td>Sunucuyu yeniden başlatır (veri korunur, herkes yeniden giriş yapar)</td></tr>
+<tr><td><code>docker compose up -d</code></td><td>Eksik/durmuş servisleri başlatır</td></tr>
+<tr><td><code>./check-autostart.sh</code></td><td>Otomatik başlama kontrolü</td></tr>
+<tr><td><code>curl --cacert pelorus-root-ca.crt https://pelorus.local/health</code></td><td>Sunucu ayakta mı?</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Sorun giderme</h1>
+<table>
+<tr><th style="width:30%">Belirti</th><th style="width:30%">Olası neden</th><th>Çözüm</th></tr>
+<tr><td>Tarayıcı “bağlantınız gizli değil” diyor</td><td>Kök sertifika istemciye yüklenmemiş</td><td><i>Sertifikanın dağıtılması</i> bölümündeki adımlar.</td></tr>
+<tr><td>IP adresiyle açınca sertifika hatası</td><td><code>PELORUS_DEFAULT_SNI</code> boş</td><td><code>.env</code>'de IP'yi <code>PELORUS_HOSTS</code> ve <code>PELORUS_DEFAULT_SNI</code>'ye yazın, <code>docker compose up -d</code>.</td></tr>
+<tr><td>Ekranda <b>NO FEED</b>, NMEA/GPS <b>OFFLINE</b></td><td>Besleme gelmiyor ya da konteyner kaynağa ulaşamıyor</td><td>Multiplexer'ı ve kabloyu kontrol edin. <code>lan</code> ağı / UDP portu / seri cihaz eşlemesini kontrol edin. <span class="ui">Test Connection</span>.</td></tr>
+<tr><td>NMEA kartında <i>Source</i> altında açma hatası</td><td>Seri cihaz konteynere verilmemiş ya da izin yok</td><td><code>devices</code> ve <code>group_add</code> satırları (bkz. <i>NMEA bağlantısı</i>).</td></tr>
+<tr><td>Kayıt ve imza alınmıyor, <code>license_read_only</code></td><td>Lisans yok, yanlış makine ya da süresi dolmuş</td><td><i>Lisans</i> bölümü. Okuma ve PDF açık kalır.</td></tr>
+<tr><td>Sync <b>Offline</b></td><td>Ofise bağlantı yok</td><td>Bir şey yapmaya gerek yok. Kayıtlar kuyrukta, bağlantı gelince gider.</td></tr>
+<tr><td>Sync <b>Halted</b></td><td>Gemi ve ofis zinciri uyuşmuyor</td><td>Sıfırlamayın. Şirketle iletişime geçin.</td></tr>
+<tr><td>Ekran giriş sayfasına döndü</td><td>Oturum kapandı (12 saat kullanılmadı, sunucu yeniden başladı ya da kişi “Sign off” yapıldı)</td><td>Adınızı seçip PIN'inizle yeniden giriş yapın.</td></tr>
+<tr><td>Bir servis sürekli yeniden başlıyor</td><td>Eksik/yanlış <code>.env</code> değeri (ör. 16 karakterden kısa token)</td><td><code>docker compose logs &lt;servis&gt;</code> çıktısındaki hata satırı.</td></tr>
+</table>
+<div class="pair">
+<figure><img src="img/home_no_feed.png"><figcaption>Besleme kesildiğinde ana ekran: konum, SOG, HDG boşaltılır ve neden yazılır. Eski değer gösterilmez.</figcaption></figure>
+<figure><img src="img/settings_nmea_nofeed.png"><figcaption>NMEA kartı: <b>DISCONNECTED</b>, “Silent”, taslaklara <code>no_feed</code> yazılır.</figcaption></figure>
+</div>
+
+<h1 class="chapter">Ek: örnek .env</h1>
+<pre>PELORUS_HOSTS=pelorus.local, 192.168.1.10
+PELORUS_DEFAULT_SNI=192.168.1.10
+COMPOSE_ENV_FILES=.env,.update.env
+
+PELORUS_VESSEL_IMO=9876543
+PELORUS_STATION_TOKEN=&lt;openssl rand -hex 24&gt;
+PELORUS_VESSEL_NAME=MV Aegean Star
+PELORUS_FLAG=Malta
+PELORUS_VESSEL_TYPE=Bulk carrier
+PELORUS_CALL_SIGN=9HA1234
+PELORUS_PORT_OF_REGISTRY=Valletta
+PELORUS_MMSI=256123000
+PELORUS_UTC_OFFSET_MIN=180
+PELORUS_NMEA=udp:10110
+PELORUS_VERIFY_URL=https://office.example.com
+
+<span class="c"># Ofis senkronizasyonu (isteğe bağlı)</span>
+# PELORUS_OFFICE_URL=https://office.example.com
+# PELORUS_OFFICE_SYNC_TOKEN=&lt;16+ karakter&gt;
+
+<span class="c"># Yazılım güncelleme</span>
+PELORUS_UPDATE_URL=https://updates.example.com/pelorus/stable.json
+PELORUS_UPDATER_TOKEN=&lt;openssl rand -hex 24&gt;</pre>
+<p class="small">© 2026 Pelorus. Tüm hakları saklıdır.</p>
+</body></html>

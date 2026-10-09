@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Pelorus Installation Guide</title><link rel="stylesheet" href="style.css"></head>
+<body>
+
+<section class="cover">
+  <span class="doctitle">Pelorus · Installation Guide</span>
+  <span class="footer">Pelorus · v0.1.0 · October 2026</span>
+  <div class="band"></div>
+  <div class="logo">{{LOGO}}PELORUS</div>
+  <h1>Ship Server<br>Installation Guide</h1>
+  <div class="sub">Offline deck and engine logbook for the bridge and the engine room. Installation, first setup, NMEA connection, licence, office sync and maintenance.</div>
+  <div class="shot"><img src="img/home_dashboard.png"></div>
+  <div class="meta">Version 0.1.0 · October 2026 · For the ship's IT officer, the Master and the company superintendent</div>
+</section>
+
+<section class="toc">
+  <h2 style="font-size:16pt">Contents</h2>
+  <!--TOC-->
+</section>
+
+<!-- ============================================================ -->
+<h1 class="chapter">About this guide</h1>
+<p class="lead">This guide takes you step by step through installing the Pelorus ship server on a ship's computer and bringing it into service for the first time. Daily use (making entries, approving, signing) is in a separate document, the <b>Operator Guide</b>.</p>
+
+<h2>Who it is for</h2>
+<table>
+<tr><th style="width:30%">Who</th><th>What they do in this guide</th></tr>
+<tr><td>Ship's IT officer / ETO</td><td>Prepares the computer, installs Docker, fills in the <code>.env</code> file, starts the services and distributes the certificate to the bridge PCs.</td></tr>
+<tr><td>Master</td><td>Creates the first account (the Master's), enrols the officers and engineers, saves the vessel particulars and the NMEA feed with their PIN, and installs updates.</td></tr>
+<tr><td>Company (office)</td><td>Provides the licence file; optionally sets up office sync and the fleet dashboard.</td></tr>
+</table>
+
+<h2>About the screenshots</h2>
+<p>The screenshots come from a test installation running a sample ship (<b>MV Aegean Star</b>, IMO 9876543). Names, positions and values are examples. The test installation runs without a licence (development mode), so some PDFs show a <i>“LICENCE BYPASS (dev)”</i> stamp. A real ship installation does not.</p>
+
+<div class="box info"><span class="t">The basic principle</span>
+<p>A sensor feed, a voice note or a typed value only opens a <b>draft</b>. The draft is not an official record until the responsible officer has read it and signed it with their PIN. Records are never deleted or overwritten: every change is a new event, chained to the one before with SHA-256. The design follows the electronic record principles of IMO resolution MEPC.312(74). Until class approval is complete, the paper book remains the official record where required.</p></div>
+
+<!-- ============================================================ -->
+<h1 class="chapter">System architecture</h1>
+<p>Pelorus runs on one computer on board, as Docker containers. Bridge PCs and tablets open it in a web browser over the ship's LAN with <b>HTTPS</b>. No internet connection is needed; when a link is available, records go to the office by themselves.</p>
+
+<svg class="arch" viewBox="0 0 700 330" xmlns="http://www.w3.org/2000/svg" font-family="Doc Sans" font-size="11">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b6577"/></marker></defs>
+  <rect x="10" y="20" width="150" height="60" rx="6" fill="#fff" stroke="#0f1b2d"/><text x="85" y="45" text-anchor="middle" font-weight="bold">Bridge PC / tablet</text><text x="85" y="62" text-anchor="middle" fill="#5b6577" font-size="10">browser · https://pelorus.local</text>
+  <rect x="10" y="100" width="150" height="60" rx="6" fill="#fff" stroke="#0f1b2d"/><text x="85" y="125" text-anchor="middle" font-weight="bold">Engine room PC</text><text x="85" y="142" text-anchor="middle" fill="#5b6577" font-size="10">browser</text>
+  <rect x="10" y="200" width="150" height="60" rx="6" fill="#fff" stroke="#0f1b2d"/><text x="85" y="225" text-anchor="middle" font-weight="bold">NMEA multiplexer</text><text x="85" y="242" text-anchor="middle" fill="#5b6577" font-size="10">GPS · gyro · wind · echo sounder</text>
+  <rect x="200" y="10" width="330" height="300" rx="10" fill="#f3f5f8" stroke="#ef7d1a" stroke-dasharray="5 3"/><text x="365" y="30" text-anchor="middle" font-weight="bold" fill="#ef7d1a">Ship server (Docker)</text>
+  <rect x="220" y="50" width="120" height="50" rx="6" fill="#fff" stroke="#0f1b2d"/><text x="280" y="72" text-anchor="middle" font-weight="bold">caddy</text><text x="280" y="88" text-anchor="middle" fill="#5b6577" font-size="10">HTTPS :443</text>
+  <rect x="390" y="50" width="125" height="50" rx="6" fill="#fff" stroke="#0f1b2d"/><text x="452" y="72" text-anchor="middle" font-weight="bold">frontend</text><text x="452" y="88" text-anchor="middle" fill="#5b6577" font-size="10">bridge screen</text>
+  <rect x="390" y="130" width="125" height="60" rx="6" fill="#fff" stroke="#0f1b2d"/><text x="452" y="152" text-anchor="middle" font-weight="bold">backend</text><text x="452" y="167" text-anchor="middle" fill="#5b6577" font-size="10">ship server</text><text x="452" y="181" text-anchor="middle" fill="#5b6577" font-size="10">SQLite · chain</text>
+  <rect x="220" y="230" width="120" height="55" rx="6" fill="#fff" stroke="#0f1b2d"/><text x="280" y="253" text-anchor="middle" font-weight="bold">updater</text><text x="280" y="269" text-anchor="middle" fill="#5b6577" font-size="10">signed updates</text>
+  <rect x="390" y="230" width="125" height="55" rx="6" fill="#fff" stroke="#0f1b2d"/><text x="452" y="253" text-anchor="middle" font-weight="bold">ship-data</text><text x="452" y="269" text-anchor="middle" fill="#5b6577" font-size="10">data volume</text>
+  <rect x="570" y="60" width="120" height="60" rx="6" fill="#fff" stroke="#0f1b2d"/><text x="630" y="85" text-anchor="middle" font-weight="bold">Office server</text><text x="630" y="102" text-anchor="middle" fill="#5b6577" font-size="10">fleet dashboard (ashore)</text>
+  <rect x="570" y="230" width="120" height="55" rx="6" fill="#fff" stroke="#0f1b2d"/><text x="630" y="253" text-anchor="middle" font-weight="bold">Update address</text><text x="630" y="269" text-anchor="middle" fill="#5b6577" font-size="10">vendor (internet)</text>
+  <path d="M160 50 L218 70" stroke="#5b6577" marker-end="url(#a)" fill="none"/><path d="M160 130 L218 90" stroke="#5b6577" marker-end="url(#a)" fill="none"/>
+  <path d="M340 75 L388 75" stroke="#5b6577" marker-end="url(#a)"/><path d="M320 100 L400 130" stroke="#5b6577" marker-end="url(#a)" fill="none"/>
+  <path d="M160 230 L388 170" stroke="#5b6577" marker-end="url(#a)" fill="none"/><text x="250" y="205" fill="#5b6577" font-size="9.5">UDP / TCP / Signal K / serial</text>
+  <path d="M452 190 L452 228" stroke="#5b6577" marker-end="url(#a)"/>
+  <path d="M515 150 L568 105" stroke="#5b6577" marker-end="url(#a)" fill="none"/><text x="525" y="138" fill="#5b6577" font-size="9.5">sync</text>
+  <path d="M340 257 L568 257" stroke="#5b6577" marker-end="url(#a)" stroke-dasharray="3 3"/>
+</svg>
+<table>
+<tr><th style="width:22%">Service</th><th>What it does</th></tr>
+<tr><td><code>caddy</code></td><td>The only door to the outside: port <b>443</b>. Issues the HTTPS certificate from its own certificate authority (Pelorus Ship CA). Sends <code>/v1</code> requests to the server and everything else to the screen.</td></tr>
+<tr><td><code>backend</code></td><td>The ship server: entries, signatures, rule engine, NMEA listener, PDF reports, office sync, sign-in. The database is one SQLite file in the <code>ship-data</code> volume.</td></tr>
+<tr><td><code>frontend</code></td><td>The bridge screen (PWA). Read-only container.</td></tr>
+<tr><td><code>updater</code></td><td>Software updates. The only container with the Docker socket and the only one that can reach the internet. Installs signed releases only.</td></tr>
+</table>
+<p><code>backend</code> and <code>frontend</code> sit on an internal network with no route out. Reaching the NMEA device therefore needs a deliberate opening (see <i>NMEA connection</i>).</p>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Requirements</h1>
+<h2>Hardware</h2>
+<ul>
+<li>A computer on the ship's network that stays on (x86-64). Suggested: 4 GB RAM, 20 GB free disk, wired network.</li>
+<li>A fixed IP address (e.g. <code>192.168.1.10</code>) or a name the ship's network resolves (e.g. <code>pelorus.local</code>).</li>
+<li>BIOS/UEFI set to <b>Restore on AC power loss = Power On</b>, so it starts again after a power cut (see <i>Power cuts</i>).</li>
+<li>Optional: a network connection to the NMEA 0183 multiplexer, or a USB-serial adapter.</li>
+</ul>
+<h2>Software</h2>
+<ul>
+<li>Linux (e.g. Ubuntu Server 22.04/24.04 LTS).</li>
+<li>Docker Engine and the Docker Compose plugin (the <code>docker compose</code> command).</li>
+<li>The Pelorus distribution folder (<code>deploy/</code> with the <code>core/</code> and <code>bridge/</code> folders next to it).</li>
+<li><b>Internet for the first build</b>: packages are downloaded when the container images are built the first time (<code>--build</code>). Later starts need no internet.</li>
+</ul>
+<h2>Have this ready</h2>
+<table>
+<tr><th style="width:38%">Item</th><th>Example</th></tr>
+<tr><td>The ship's IMO number</td><td><code>9876543</code> (the identity of the record chain; it <b>cannot be changed</b> later)</td></tr>
+<tr><td>Server name and IP address</td><td><code>pelorus.local</code>, <code>192.168.1.10</code></td></tr>
+<tr><td>Ship name, flag, type, call sign, port of registry, MMSI</td><td>MV Aegean Star, Malta, Bulk carrier, 9HA1234, Valletta, 256123000</td></tr>
+<tr><td>Ship's time (UTC offset)</td><td>+3 hours</td></tr>
+<tr><td>NMEA source</td><td>UDP 10110 broadcast, a TCP address, a Signal K server or <code>/dev/ttyUSB0</code></td></tr>
+<tr><td>The Master's name and a 4–6 digit PIN of their own choosing</td><td>—</td></tr>
+<tr><td>Licence file (<code>license.key</code>)</td><td>From the company / licensor, after you send the hardware id</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Installation steps</h1>
+
+<h2>Install Docker and start it at boot</h2>
+<p>Install Docker Engine and the Compose plugin the way your distribution recommends, then make Docker start with the computer:</p>
+<pre>sudo systemctl enable --now docker
+docker compose version          <span class="c"># is the Compose plugin there?</span></pre>
+
+<h2>Copy the Pelorus files</h2>
+<p>Copy the Pelorus folder to the server (e.g. <code>/opt/pelorus</code>) and change to the deployment folder:</p>
+<pre>cd /opt/pelorus/deploy
+ls
+<span class="c"># Caddyfile  docker-compose.yml  docker-compose.office.yml  .env.example  check-autostart.sh ...</span></pre>
+
+<h2>Prepare the <code>.env</code> file</h2>
+<pre>cp .env.example .env
+nano .env</pre>
+<p>Fields to fill in:</p>
+<table>
+<tr><th style="width:36%">Variable</th><th>Meaning</th></tr>
+<tr><td><code>PELORUS_HOSTS</code></td><td>The names and IPs the bridge PCs type in the browser, comma-separated <b>with a space after each comma</b>: <code>pelorus.local, 192.168.1.10</code></td></tr>
+<tr><td><code>PELORUS_DEFAULT_SNI</code></td><td>If the server is opened by IP address, that IP (needed for the certificate): <code>192.168.1.10</code></td></tr>
+<tr><td><code>COMPOSE_ENV_FILES</code></td><td>Leave as is: <code>.env,.update.env</code></td></tr>
+<tr><td><code>PELORUS_VESSEL_IMO</code></td><td>The ship's IMO number. <b>Never changed later.</b></td></tr>
+<tr><td><code>PELORUS_STATION_TOKEN</code></td><td>A random secret of at least 16 characters (for scripts and the engine–deck bridge).</td></tr>
+<tr><td><code>PELORUS_UPDATER_TOKEN</code></td><td>A second random secret of at least 16 characters (between the server and the updater).</td></tr>
+<tr><td><code>PELORUS_VESSEL_NAME</code>, <code>PELORUS_FLAG</code>, <code>PELORUS_VESSEL_TYPE</code></td><td>Starting values. The Master can change them later on screen.</td></tr>
+<tr><td><code>PELORUS_UTC_OFFSET_MIN</code></td><td>Ship's time, minutes east of UTC (e.g. <code>180</code> for UTC+3).</td></tr>
+<tr><td><code>PELORUS_REQUIRE_LOGIN</code>, <code>PELORUS_SESSION_IDLE_MIN</code></td><td>Sign-in with a PIN on the bridge screen (on by default) and the minutes a session may stay unused before it ends (default 720 = 12 hours).</td></tr>
+<tr><td><code>PELORUS_NMEA</code></td><td>Starting value of the NMEA feed: <code>udp:10110</code>, <code>tcp:HOST:PORT</code>, <code>signalk:HOST:PORT</code>, <code>serial:/dev/ttyUSB0:4800</code>. A setting saved on screen replaces it.</td></tr>
+<tr><td><code>PELORUS_VERIFY_URL</code></td><td>The office verification address the QR code on PDF pages opens. May stay empty until the office runs.</td></tr>
+<tr><td><code>PELORUS_UPDATE_URL</code></td><td>The update address the vendor gives you.</td></tr>
+</table>
+<p>To make a random secret:</p>
+<pre>openssl rand -hex 24</pre>
+<div class="box warn"><span class="t">Never on a ship</span>
+<p>The lines <code>PELORUS_ENV=development</code>, <code>PELORUS_BYPASS_LICENSE=true</code> and <code>PELORUS_UPDATE_ALLOW_UNSIGNED=true</code> are for test installations only. On a ship they stay commented out (<code>#</code>).</p></div>
+
+<h2>Start the services</h2>
+<pre>touch .update.env                 <span class="c"># version pins written by the updater (once)</span>
+docker compose up -d --build      <span class="c"># the first time needs internet</span></pre>
+<p>After a few minutes, check that all services run:</p>
+<pre>docker compose ps
+<span class="c">NAME                 SERVICE    STATUS
+pelorus-backend-1    backend    Up (healthy)
+pelorus-frontend-1   frontend   Up (healthy)
+pelorus-updater-1    updater    Up
+pelorus-caddy-1      caddy      Up</span></pre>
+<p>Caddy waits until <code>backend</code> and <code>frontend</code> report <i>healthy</i>. If a service keeps restarting, read its log: <code>docker compose logs backend</code>.</p>
+
+<h2>Check the automatic start</h2>
+<pre>./check-autostart.sh
+<span class="c">OK        Docker starts at boot
+OK        backend restarts by itself
+OK        frontend restarts by itself
+OK        updater restarts by itself
+OK        caddy restarts by itself
+CHECK     BIOS/UEFI: set 'Restore on AC power loss' (or 'After power failure') to Power On ...</span></pre>
+<p>Every line starting with <code>FIX</code> is fixed with the command printed next to it. The BIOS setting cannot be changed by software; it is made in the computer's setup menu.</p>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Distributing the certificate</h1>
+<p>Caddy creates a certificate authority of the ship's own (<b>Pelorus Ship CA</b>). For bridge PCs and tablets not to show a “not secure” warning, this root certificate is installed once on every client. It stays the same when the containers are rebuilt (it is kept in the <code>caddy-data</code> volume).</p>
+<h3>Take the certificate from the server</h3>
+<pre>docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./pelorus-root-ca.crt</pre>
+<h3>Windows clients (as administrator)</h3>
+<pre>certutil -addstore -f Root pelorus-root-ca.crt</pre>
+<h3>Linux clients (Ubuntu/Debian)</h3>
+<pre>sudo cp pelorus-root-ca.crt /usr/local/share/ca-certificates/pelorus-root-ca.crt
+sudo update-ca-certificates</pre>
+<h3>macOS clients</h3>
+<pre>sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain pelorus-root-ca.crt</pre>
+<p>On tablets, copy the certificate file to the device and install it under <i>Settings › Security › Install certificate</i> (Android) or as a profile (iPadOS: after installing, enable it under <i>General › About › Certificate Trust Settings</i>).</p>
+<div class="box info"><p>Firefox may use its own certificate store. If the warning stays, import the same file in Firefox under <i>Settings › Privacy &amp; Security › View Certificates › Authorities › Import</i>.</p></div>
+
+<!-- ============================================================ -->
+<h1 class="chapter">First start and the Master's account</h1>
+<h2>Open the screen: first start</h2>
+<p>On a bridge PC, open the browser at <code>https://pelorus.local</code> (or <code>https://192.168.1.10</code>). With no account yet, the screen opens on the <b>First start: the master's account</b> form.</p>
+<figure class="w60"><img src="img/login_first_master.png"><figcaption>First start: creating the Master's account.</figcaption></figure>
+<ol class="steps">
+<li><b>Name</b>: the name printed with the signature (e.g. <i>Capt. Ahmet Demir</i>).</li>
+<li><b>User id</b>: letters, digits, dot, dash. It identifies the person on every signature and never changes. Default <code>master</code>.</li>
+<li><b>PIN</b> and its repeat: 4–6 digits. Repeated or straight runs such as <code>1111</code> or <code>1234</code> are refused.</li>
+<li><span class="ui">Create the master's account</span>: the account is made and the Master is signed in.</li>
+</ol>
+<div class="box info"><p>On a new installation the <b>first account must be the Master's</b>. This form only appears while no account exists. From then on, the Master creates every account.</p></div>
+
+<h2>Sign in</h2>
+<p>Every later visit starts on <b>Sign in</b>. Each officer and engineer picks their own name and enters <b>their own PIN</b>. The sign-in PIN is the same PIN that signs entries, with the same lockout: after 5 wrong tries 5 minutes, then 15 minutes, then 1 hour.</p>
+<figure><img src="img/login_card.png"><figcaption>Sign-in screen: crew list on the left, PIN and keypad on the right.</figcaption></figure>
+<p>A session ends after 12 hours unused, at <span class="ui">Account › Sign out</span>, when the browser is closed, when the person is signed off, or when the server restarts (e.g. after an update). The idle time is set with <code>PELORUS_SESSION_IDLE_MIN</code>. Sign-in can be switched off with <code>PELORUS_REQUIRE_LOGIN=false</code>; this is not recommended on a ship.</p>
+<div class="box info"><p>Scripts and office integrations keep reaching the <code>/v1</code> routes with <code>Authorization: Bearer &lt;PELORUS_STATION_TOKEN&gt;</code>.</p></div>
+
+<h2>Enrol the officers and engineers</h2>
+<p><span class="ui">Settings › Crew on board › Add crew member</span>: name, rank and the person's first PIN. Below, the Master picks themself and confirms with their own PIN.</p>
+<div class="pair">
+<figure><img src="img/settings_crew_add.png"><figcaption>New crew member: name, rank, first PIN; the Master's confirmation.</figcaption></figure>
+<figure><img src="img/settings_crew_synced.png"><figcaption>Crew on board: <span class="ui">New PIN</span> resets a PIN, <span class="ui">Sign off</span> deactivates someone who left the ship.</figcaption></figure>
+</div>
+<p>The rank decides which books a person may sign:</p>
+<table>
+<tr><th style="width:18%">Role</th><th style="width:30%">Ranks</th><th>Books they may sign</th></tr>
+<tr><td>Master</td><td>Master</td><td>Deck, engine, ORB Part I, Annex VI, ORB Part II, Cargo, Garbage, BWRB, Compass, Radar, GMDSS; page countersignature; orders</td></tr>
+<tr><td>OOW (Officer of the watch)</td><td>Chief Officer, 2nd Officer, 3rd Officer</td><td>Deck log, ORB Part II, Cargo Record Book, Garbage, BWRB, Compass, Radar, GMDSS</td></tr>
+<tr><td>Chief Engineer</td><td>Chief Engineer</td><td>Engine log (and engine page countersignature), ORB Part I, Annex VI, Garbage, BWRB</td></tr>
+<tr><td>Duty Engineer</td><td>2nd, 3rd, 4th Engineer</td><td>Engine log, ORB Part I, Annex VI, Garbage, BWRB</td></tr>
+</table>
+<p class="small">Cadet, rating and ETO accounts can be enrolled but carry no signing right. The office can also create accounts other than the Master's remotely (see <i>Office sync</i>).</p>
+
+<h2>Save the vessel particulars</h2>
+<p><span class="ui">Settings › Vessel › Edit vessel details</span>: ship name, flag, type, call sign, port of registry, MMSI and ship's time, saved with the Master's PIN. Saved values replace the starting values from <code>.env</code>. The IMO number is the identity of the record chain and cannot be changed.</p>
+<div class="pair">
+<figure><img src="img/set_vessel.png"><figcaption>Vessel particulars.</figcaption></figure>
+<figure><img src="img/set_vessel_edit.png"><figcaption>Edit form: saved with the Master and their PIN.</figcaption></figure>
+</div>
+
+<!-- ============================================================ -->
+<h1 class="chapter">NMEA connection</h1>
+<p>Pelorus reads navigation data (position, course, speed, heading, wind, depth, GNSS time) from the ship's NMEA feed. Sentences: RMC, GGA, ZDA, VTG, HDT, THS, MWD, MWV, DPT, DBT. NMEA 2000 data comes through a gateway that converts to 0183 sentences, or through a Signal K server.</p>
+<div class="box info"><p>Sensor data only fills drafts. An old value is never shown as current: position is used for 5 seconds, other values for 10 seconds. If the feed goes silent, drafts get no values and the reason goes on record (<code>no_feed</code>, <code>no_fix</code>, <code>invalid_checksum</code>).</p></div>
+
+<h2>Give the container access to the NMEA source</h2>
+<p><code>backend</code> sits on an internal network by default. Depending on the source, add to the <code>backend</code> service in <code>docker-compose.yml</code>:</p>
+<table>
+<tr><th style="width:28%">Source</th><th>docker-compose.yml change</th></tr>
+<tr><td>TCP / Signal K (WebSocket default port 3000)</td><td><code>networks: [internal, lan]</code></td></tr>
+<tr><td>UDP broadcast</td><td><code>networks: [internal, lan]</code> and <code>ports: ["10110:10110/udp"]</code> (the port chosen in Settings)</td></tr>
+<tr><td>Serial port (USB)</td><td>The device mapping below</td></tr>
+</table>
+<pre>  backend:
+    devices: ["/dev/ttyUSB0:/dev/ttyUSB0"]
+    group_add: ["dialout"]   <span class="c"># or the device's group id: ls -ln /dev/ttyUSB0</span></pre>
+<p>Then <code>docker compose up -d backend</code>. For a USB adapter whose number changes after a re-plug, use its stable name under <code>/dev/serial/by-id/...</code>.</p>
+
+<h2>Set the feed on screen</h2>
+<p><span class="ui">Settings › NMEA feed › Edit NMEA feed</span>: source type (UDP, TCP, Signal K WebSocket, Signal K TCP, serial port), address/port and on/off. <span class="ui">Test Connection</span> tries the source for a few seconds before saving. <span class="ui">Save and restart feed</span> saves it with the Master's PIN; the listener restarts at once.</p>
+<div class="pair">
+<figure><img src="img/set_nmea_edit.png"><figcaption>NMEA setting (Master only).</figcaption></figure>
+<figure><img src="img/set_nmea.png"><figcaption>Connected feed: state, sentence counts and the latest raw sentences.</figcaption></figure>
+</div>
+<p>The card should show <b>CONNECTED</b>, the <i>Sentences</i> count should rise and <i>Drafts get</i> should read <code>captured</code>. If the source cannot be reached, the error shows on the <i>Source</i> line.</p>
+<h3>Check on board</h3>
+<pre>docker compose exec backend python -m pelorus_core.nmea --udp 10110
+<span class="c"># prints every 5 seconds the snapshot a draft would get</span></pre>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Licence</h1>
+<p>The ship server needs a signed <code>license.key</code> for the vessel's IMO number and this computer. Without a valid licence, or after its validity and grace period, it runs <b>read-only</b>:</p>
+<ul>
+<li>No new entries or signatures are accepted (<code>403 license_read_only</code>).</li>
+<li>History stays readable and PDFs stay downloadable; they carry an “UNLICENSED COPY” watermark.</li>
+<li>No data is deleted. Office sync is not affected.</li>
+</ul>
+<h2>Take the hardware id</h2>
+<pre>docker compose run --rm --no-deps backend python -m pelorus_core.license_validator hwid</pre>
+<p>Send the 64-character hex string to the licensor.</p>
+<h2>Install the licence</h2>
+<pre>docker compose cp license.key backend:/data/license.key</pre>
+<p>The file is picked up without a restart. The licence state shows on the <i>Licence</i> line in <span class="ui">Settings</span> and in the banner at the top of the screen. In the last 30 days it says <i>expiring</i>; after expiry a grace period (14 days by default) begins.</p>
+<div class="box warn"><p>Replacing the mainboard or network card, or reinstalling the operating system (new <code>machine-id</code>), needs a new licence. Setting the clock back does not revive an expired licence.</p></div>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Office sync (optional)</h1>
+<p>The ship server pushes its record chain to the office server every minute and pulls the office's corrections. Without a link the ship works normally; when the link returns, the remaining records go. The office can never overwrite a signed ship record: an office correction is kept as a separate revision.</p>
+<h2>Ship-side settings</h2>
+<table>
+<tr><th style="width:36%">Variable</th><th>Meaning</th></tr>
+<tr><td><code>PELORUS_OFFICE_URL</code></td><td>The office server address</td></tr>
+<tr><td><code>PELORUS_OFFICE_SYNC_TOKEN</code></td><td>This ship's secret at the office (16+ characters)</td></tr>
+<tr><td><code>PELORUS_OFFICE_SYNC_INTERVAL_S</code></td><td>Sync interval, seconds (default 60)</td></tr>
+<tr><td><code>PELORUS_VERIFY_URL</code></td><td>The office verification page the QR code on PDFs opens</td></tr>
+</table>
+<p>The state shows on the <b>Sync</b> line of the home screen: <b>Online</b>, <b>Offline</b> (no link, records queued) or <b>Halted</b> (ship and office chains disagree).</p>
+<div class="box warn"><span class="t">If “Halted” appears</span><p>The ship and office record chains do not match (e.g. a wrong backup was restored). The system does not resolve this by itself. Do not reset anything; contact the company.</p></div>
+
+<h2>Running the office on the same machine for testing</h2>
+<p>To see what the office sees, the office server and fleet dashboard can run on the same machine. This is <b>not</b> used on a ship; the office runs ashore.</p>
+<ol class="steps">
+<li>In <code>.env</code> uncomment: <code>PELORUS_OFFICE_URL=http://office-server:8090</code>, <code>PELORUS_OFFICE_SYNC_TOKEN</code>, <code>PELORUS_OFFICE_TOKEN</code> (16+ characters) and <code>PELORUS_OFFICE_HOSTS</code> (the same names as <code>PELORUS_HOSTS</code>, each ending in <code>:8443</code>).</li>
+<li><code>docker compose -f docker-compose.yml -f docker-compose.office.yml up -d --build</code></li>
+<li>Open <code>https://pelorus.local:8443</code> and type the office token (<code>PELORUS_OFFICE_TOKEN</code>). The ship's records appear after the first sync round (about a minute).</li>
+</ol>
+<div class="pair">
+<figure><img src="img/office_signin.png"><figcaption>Office dashboard sign-in: the office token is typed once per browser tab.</figcaption></figure>
+<figure><img src="img/office_home.png"><figcaption>Fleet overview: last sync, missing watches, overdue countersignatures and unread orders.</figcaption></figure>
+</div>
+<h3>Mail to the ship when the office creates a crew account (optional)</h3>
+<p>For a notice mail to the ship when the office creates an account (the PIN is never in the mail): <code>PELORUS_VESSEL_EMAIL</code>, <code>PELORUS_SMTP_HOST</code>, <code>PELORUS_SMTP_PORT</code>, <code>PELORUS_SMTP_USER</code>, <code>PELORUS_SMTP_PASSWORD</code>, <code>PELORUS_SMTP_FROM</code>, <code>PELORUS_SMTP_TLS</code> (<code>starttls</code>, <code>ssl</code> or <code>none</code>). Recreate the office server after changing them.</p>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Software update</h1>
+<p>The Master updates the ship from the bridge, no terminal needed: <span class="ui">Settings › Software update › Check for updates</span>, then <span class="ui">Install</span> and the Master's PIN.</p>
+<figure class="w70"><img src="img/set_update.png"><figcaption>Software update card. (The test installation has no updater service, so it says “not set up”.)</figcaption></figure>
+<h2>How it works</h2>
+<ol class="steps">
+<li>The updater fetches the release manifest from <code>PELORUS_UPDATE_URL</code> and checks the vendor's signature itself. An unsigned or older release is refused.</li>
+<li>Before installing, the ship server copies its database to <code>backups/</code> (the last five are kept).</li>
+<li>The two images named in the manifest (pinned by digest) are pulled, <code>backend</code> and <code>frontend</code> are swapped and <code>/health</code> is awaited.</li>
+<li>If the new version does not come up healthy, the previous one is put back. The data volume is never touched.</li>
+</ol>
+<p>The installed version is kept in <code>.update.env</code>, so a later <code>docker compose up -d</code> stays on it. Updates work on an unlicensed or lapsed copy too. <code>updater</code> and <code>caddy</code> are not replaced by an update; rebuild them when needed with <code>docker compose up -d --build updater</code>. An update restarts the server, so everyone signs in again.</p>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Power cuts, backups and maintenance</h1>
+<h2>After a power cut</h2>
+<p>The ship server comes back by itself when power returns, with nobody logging in. Three things make that true (<code>./check-autostart.sh</code> tells you which is missing):</p>
+<ol>
+<li>BIOS/UEFI: <b>Restore on AC power loss</b> (or <i>After power failure</i>) = <b>Power On</b>.</li>
+<li>Docker starts at boot: <code>sudo systemctl enable docker</code>.</li>
+<li>The containers carry <code>restart: always</code> and start with Docker.</li>
+</ol>
+<p>The database is written with <code>synchronous=FULL</code> in WAL mode. A cut loses at most the entry being written at that instant; earlier entries are never lost and the chain stays verifiable.</p>
+
+<h2>Backups</h2>
+<p>The ship's data lives in the Docker volume <code>pelorus_ship-data</code>. For a regular backup, stop the server briefly, archive the volume and copy the archive to a separate disk:</p>
+<pre>docker compose stop backend
+docker run --rm -v pelorus_ship-data:/data -v "$PWD":/b alpine \
+  tar czf /b/pelorus-data-$(date +%F).tgz -C /data .
+docker compose start backend</pre>
+<div class="box warn"><p>Restoring a backup may put office sync into <b>Halted</b> (the ship chain falls behind the office's copy). Plan a restore together with the company.</p></div>
+
+<h2>Common commands</h2>
+<table>
+<tr><th style="width:48%">Command</th><th>What it does</th></tr>
+<tr><td><code>docker compose ps</code></td><td>Service status</td></tr>
+<tr><td><code>docker compose logs -f backend</code></td><td>Ship server log (live)</td></tr>
+<tr><td><code>docker compose restart backend</code></td><td>Restarts the server (data kept; everyone signs in again)</td></tr>
+<tr><td><code>docker compose up -d</code></td><td>Starts missing or stopped services</td></tr>
+<tr><td><code>./check-autostart.sh</code></td><td>Automatic start check</td></tr>
+<tr><td><code>curl --cacert pelorus-root-ca.crt https://pelorus.local/health</code></td><td>Is the server up?</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Troubleshooting</h1>
+<table>
+<tr><th style="width:30%">Symptom</th><th style="width:30%">Likely cause</th><th>Fix</th></tr>
+<tr><td>Browser says “your connection is not private”</td><td>Root certificate not installed on the client</td><td>See <i>Distributing the certificate</i>.</td></tr>
+<tr><td>Certificate error when opened by IP</td><td><code>PELORUS_DEFAULT_SNI</code> empty</td><td>Put the IP in <code>PELORUS_HOSTS</code> and <code>PELORUS_DEFAULT_SNI</code> in <code>.env</code>, then <code>docker compose up -d</code>.</td></tr>
+<tr><td><b>NO FEED</b> on screen, NMEA/GPS <b>OFFLINE</b></td><td>No feed, or the container cannot reach the source</td><td>Check the multiplexer and cable; check the <code>lan</code> network / UDP port / serial device mapping; <span class="ui">Test Connection</span>.</td></tr>
+<tr><td>Open error under <i>Source</i> on the NMEA card</td><td>Serial device not passed to the container, or no permission</td><td>The <code>devices</code> and <code>group_add</code> lines (see <i>NMEA connection</i>).</td></tr>
+<tr><td>No entries or signatures, <code>license_read_only</code></td><td>No licence, wrong machine or expired</td><td>See <i>Licence</i>. Reading and PDFs stay open.</td></tr>
+<tr><td>Screen went back to the sign-in page</td><td>Session ended (12 h unused, server restarted, or the person was signed off)</td><td>Pick your name and sign in again with your PIN.</td></tr>
+<tr><td>Sync <b>Offline</b></td><td>No link to the office</td><td>Nothing to do. Records are queued and go when the link returns.</td></tr>
+<tr><td>Sync <b>Halted</b></td><td>Ship and office chains disagree</td><td>Do not reset. Contact the company.</td></tr>
+<tr><td>A service keeps restarting</td><td>Missing or wrong <code>.env</code> value (e.g. a token shorter than 16 characters)</td><td>The error line in <code>docker compose logs &lt;service&gt;</code>.</td></tr>
+</table>
+<div class="pair">
+<figure><img src="img/home_no_feed.png"><figcaption>Home screen with the feed lost: position, SOG and HDG are blanked and the reason shown. No old value is displayed.</figcaption></figure>
+<figure><img src="img/settings_nmea_nofeed.png"><figcaption>NMEA card: <b>DISCONNECTED</b>, “Silent”; drafts get <code>no_feed</code>.</figcaption></figure>
+</div>
+
+<h1 class="chapter">Appendix: sample .env</h1>
+<pre>PELORUS_HOSTS=pelorus.local, 192.168.1.10
+PELORUS_DEFAULT_SNI=192.168.1.10
+COMPOSE_ENV_FILES=.env,.update.env
+
+PELORUS_VESSEL_IMO=9876543
+PELORUS_STATION_TOKEN=&lt;openssl rand -hex 24&gt;
+PELORUS_VESSEL_NAME=MV Aegean Star
+PELORUS_FLAG=Malta
+PELORUS_VESSEL_TYPE=Bulk carrier
+PELORUS_CALL_SIGN=9HA1234
+PELORUS_PORT_OF_REGISTRY=Valletta
+PELORUS_MMSI=256123000
+PELORUS_UTC_OFFSET_MIN=180
+PELORUS_NMEA=udp:10110
+PELORUS_VERIFY_URL=https://office.example.com
+
+<span class="c"># Sign-in on the bridge screen (default on)</span>
+# PELORUS_REQUIRE_LOGIN=true
+# PELORUS_SESSION_IDLE_MIN=720
+
+<span class="c"># Office sync (optional)</span>
+# PELORUS_OFFICE_URL=https://office.example.com
+# PELORUS_OFFICE_SYNC_TOKEN=&lt;16+ characters&gt;
+
+<span class="c"># Software update</span>
+PELORUS_UPDATE_URL=https://updates.example.com/pelorus/stable.json
+PELORUS_UPDATER_TOKEN=&lt;openssl rand -hex 24&gt;</pre>
+<p class="small">© 2026 Pelorus. All rights reserved.</p>
+</body></html>

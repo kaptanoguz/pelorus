@@ -3,6 +3,7 @@ import { AppShell } from "./components/AppShell";
 import { CountersignPanel } from "./components/CountersignPanel";
 import { DashboardLayout } from "./components/DashboardLayout";
 import { LicenseBanner } from "./components/LicenseBanner";
+import { LoginScreen } from "./components/LoginScreen";
 import { DynamicLogEntryForm } from "./components/DynamicLogEntryForm";
 import { OperationalNotesPanel, PendingQueuePanel, RecentActivityPanel, TasksPanel } from "./components/panels";
 import { LogbookPageTable } from "./components/LogbookPageTable";
@@ -14,6 +15,7 @@ import { QuickEventsPanel } from "./components/QuickEventsPanel";
 import { TopStatusBar } from "./components/TopStatusBar";
 import { useNow } from "./lib/useNow";
 import { useWatchOfficer } from "./state/useWatchOfficer";
+import { useSessionStore } from "./state/sessionStore";
 import { useViewStore } from "./state/viewStore";
 
 function StatusRow() {
@@ -34,6 +36,9 @@ function StatusRow() {
 export function App() {
   const officer = useWatchOfficer();
   const view = useViewStore((s) => s.view);
+  const signedIn = useSessionStore((s) => s.token !== null && !s.pinChangeRequired);
+  // Demo data has no ship server to check a PIN against: the station opens without one.
+  if (!bridgeApi.isDemo && !signedIn) return <LoginScreen />;
   return (
     <AppShell
       officer={officer}

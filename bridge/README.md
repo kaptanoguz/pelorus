@@ -31,6 +31,17 @@ and stay on demo data (`src/api/mock.ts`); the banner says so. Without
 states can be tried from the address bar: `?mock=server-down`, `no-feed`,
 `no-fix`, `sync-offline`, `sync-halted` (comma-separated).
 
+## Sign in
+
+With a ship server the station opens on a sign-in screen: each crew member
+picks their name and enters their own PIN (`components/LoginScreen.tsx`,
+core `POST /v1/auth/login`). The session token lives in sessionStorage
+(`state/sessionStore.ts`) and goes with every request; a `401
+login_required` (idle, signed off, server restarted) returns to the screen.
+A temporary PIN from the office signs in only to choose one's own. With
+nobody enrolled yet, the screen makes the master's account. **Account › Sign
+out** ends the session. Demo data opens without sign-in.
+
 ## Approve and sign
 
 Pick the **officer on watch** once per station (top of Pending approvals,

@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Pelorus Operatör Kullanım Kılavuzu</title><link rel="stylesheet" href="style.css"></head>
+<body>
+
+<section class="cover">
+  <span class="doctitle">Pelorus · Operatör Kullanım Kılavuzu</span>
+  <span class="footer">Pelorus · v0.1.0 · Ekim 2026</span>
+  <div class="band"></div>
+  <div class="logo">{{LOGO}}PELORUS</div>
+  <h1>Operatör<br>Kullanım Kılavuzu</h1>
+  <div class="sub">Vardiya zabitleri, mühendisler, Kaptan ve Başmühendis için: giriş, kayıt girme, onaylama, PIN ile imzalama, kontrasign, kontrol listeleri, emirler, tanklar, raporlar ve ayarlar.</div>
+  <div class="shot"><img src="img/validation_rule_violation.png" style="width:60%;margin:0 auto;display:block;background:#fff"></div>
+  <div class="meta">Sürüm 0.1.0 · Ekim 2026</div>
+</section>
+
+<section class="toc">
+  <h2 style="font-size:16pt">İçindekiler</h2>
+  <!--TOC-->
+</section>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Temel kavramlar</h1>
+<p class="lead">Pelorus'ta bir jurnal satırı, kâğıt jurnaldeki gibi önce yazılır, sonra sorumlu zabit tarafından okunup imzalanır. Fark şudur: bir satır imzalandıktan sonra değiştirilemez ve sistem her satırı kurallara göre kontrol eder.</p>
+
+<h2>Bir kaydın yaşam döngüsü</h2>
+<div class="flow">
+  <div class="st p">PENDING<small>taslak</small></div><div class="ar">Approve ›</div>
+  <div class="st a">APPROVED<small>jurnalde, kilitsiz</small></div><div class="ar">Sign (PIN) ›</div>
+  <div class="st s">SIGNED<small>kilitli kayıt</small></div><div class="ar">Countersign ›</div>
+  <div class="st c">COUNTERSIGNED<small>Kaptan / Başmüh.</small></div>
+</div>
+<table>
+<tr><th style="width:22%">Durum</th><th>Anlamı</th></tr>
+<tr><td><span class="tag pend">PENDING</span></td><td>Taslak. Hızlı işlem, manuel form, kontrol listesi ya da makine jurnali tarafından açılır. Henüz kayıt değildir.</td></tr>
+<tr><td><span class="tag nmea">APPROVED</span></td><td>Zabit tek dokunuşla onayladı. Satır jurnalde görünür ama kilitli değildir.</td></tr>
+<tr><td><span class="tag okk">SIGNED</span></td><td>Zabit PIN'i ile imzaladı. Satır kilitlenir. Sonraki her değişiklik, kendi imzası olan ayrı bir düzeltmedir ve eski değer okunur kalır.</td></tr>
+<tr><td><span class="tag bad">DISMISSED</span></td><td>Taslak, gerekçesiyle birlikte reddedildi. Silinmez, kayıtta “dismissed” olarak kalır.</td></tr>
+</table>
+
+<h2>Değerlerin kaynağı</h2>
+<p>Her alanın yanında, değerin nereden geldiğini gösteren bir etiket vardır:</p>
+<table>
+<tr><th style="width:22%">Etiket</th><th>Anlamı</th></tr>
+<tr><td><span class="tag nmea">NMEA 0183</span></td><td>Değer sensör beslemesinden, taslağın açıldığı anda alındı.</td></tr>
+<tr><td><span class="tag off">OFFICER</span></td><td>Değeri zabit elle girdi.</td></tr>
+<tr><td><span class="tag off">CHECKLIST</span></td><td>Değer kontrol listesindeki nottan geldi.</td></tr>
+</table>
+<div class="box info"><span class="t">Altın kural</span><p>Sensör ve sesli not yalnızca taslağı doldurur. Resmî kaydı oluşturan, zabitin okuyup PIN'i ile attığı imzadır. Eski bir sensör değeri asla güncel gibi gösterilmez.</p></div>
+
+<h2>PIN</h2>
+<ul>
+<li>Her zabitin 4–6 haneli kişisel bir PIN'i vardır. PIN sadece bu gemide saklanır, ofise gönderilmez.</li>
+<li>Ekrana <b>giriş</b> kendi PIN'inizle yapılır.</li>
+<li><b>Onaylama (Approve)</b> PIN istemez. <b>İmzalama (Sign)</b>, kontrasign, emir yayımlama/okundu imzası ve ayar değişiklikleri ayrıca PIN ister.</li>
+<li>Arka arkaya 5 yanlış PIN (girişte ya da imzada) hesabı kilitler: önce 5 dakika, sonra 15 dakika, sonra 1 saat. Doğru PIN ya da Kaptan'ın PIN sıfırlaması sayacı sıfırlar.</li>
+<li>Kimse PIN'ini başkasıyla paylaşmaz. İmza, PIN'in sahibine aittir.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Giriş ve çıkış</h1>
+<p class="lead">Köprüüstü ekranı açılınca önce giriş ekranı gelir. Gemideki her zabit ve mühendis kendi adını seçip <b>kendi PIN'iyle</b> giriş yapar. Ekrana giren kişi o istasyonun kullanıcısıdır.</p>
+<h2>Giriş yapın</h2>
+<ol class="steps">
+<li>Soldaki listeden adınızı seçin.</li>
+<li>PIN'inizi klavyeden ya da ekrandaki tuş takımından girin.</li>
+<li><span class="ui">Sign in</span>. Ana ekran açılır ve vardiya zabiti olarak siz seçili gelirsiniz.</li>
+</ol>
+<figure><img src="img/login_card.png"><figcaption>Giriş ekranı.</figcaption></figure>
+<div class="pair">
+<figure><img src="img/login_wrong_pin.png"><figcaption>Yanlış PIN: kalan deneme sayısı yazılır. 5 hatada hesap kilitlenir (5 dk, 15 dk, 1 saat). Kaptan <span class="ui">New PIN</span> ile sıfırlayabilir.</figcaption></figure>
+<figure><img src="img/login_choose_pin.png"><figcaption>Ofisin verdiği geçici PIN ile ilk girişte önce kendi PIN'inizi belirlersiniz. Geçici PIN ile hiçbir şey imzalanamaz.</figcaption></figure>
+</div>
+<h2>Çıkış ve vardiya devri</h2>
+<p>Vardiyayı devrederken sağ üstteki adınıza tıklayın ve <span class="ui">Sign out</span>'a basın. Vardiyayı alan zabit kendi adı ve PIN'iyle giriş yapar. Oturum ayrıca 12 saat kullanılmazsa, tarayıcı kapatılınca ya da sunucu yeniden başlayınca (ör. güncellemeden sonra) kendiliğinden kapanır. Ekran giriş sayfasına döner, kaydedilmiş hiçbir şey kaybolmaz.</p>
+<figure class="w50"><img src="img/account_modal_session.png"><figcaption>Hesap penceresi: “Signed in on this station as …” ve <span class="ui">Sign out</span>.</figcaption></figure>
+<div class="box warn"><p>Ekranı başka birinin oturumu açıkken kullanmayın. Onay ve reddetme işlemleri ekrandaki vardiya zabitinin adıyla kaydedilir. İmzalar ise her zaman imzalayanın kendi PIN'iyle atılır.</p></div>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Ekran düzeni</h1>
+<figure><img src="img/home_dashboard.png"><figcaption>Ana ekran (Home). Üstte gemi, saat, seyir verisi ve sistem durumu. Altta vardiya görevleri, onay bekleyen taslaklar ve hızlı işlemler.</figcaption></figure>
+<h2>Üst çubuk</h2>
+<ul>
+<li><b>Gemi adı, IMO, bayrak</b>, sağda sunucu bağlantısı (<span class="tag okk">ONLINE</span>).</li>
+<li><b>Day / Twilight / Night</b>: ekran modu (bkz. <i>Gece ve alacakaranlık modu</i>).</li>
+<li><b>Account</b>: o istasyonda çalışan zabit. Tıklanınca hesap penceresi açılır.</li>
+</ul>
+<h2>Menü</h2>
+<table>
+<tr><th style="width:18%">Sekme</th><th>İçerik</th></tr>
+<tr><td>Home</td><td>Seyir durumu, vardiya görevleri, onay bekleyenler, hızlı işlemler, günün jurnal sayfası, manuel giriş, son işlemler, Kaptan kontrasignı</td></tr>
+<tr><td>Voyage</td><td>Seyir verisi, gemi bilgisi, NMEA yokken elle konum, sefer planı</td></tr>
+<tr><td>Logbook</td><td>Defterler (Deck, Engine, ORB I/II, Garbage, BWRB, Annex VI, Cargo, Compass, Radar, GMDSS), sayfa durumu, doldurma talimatları</td></tr>
+<tr><td>Tasks</td><td>Kontrol listeleri (pre-arrival, pre-departure, aylık LSA/FFA)</td></tr>
+<tr><td>Orders</td><td>Kaptanın daimi emirleri (standing orders) ve gece emirleri (night orders)</td></tr>
+<tr><td>Tanks</td><td>Tank iskandil ve ROB takibi</td></tr>
+<tr><td>Reports</td><td>Defterlerin günlük durumu ve denetçi PDF'i</td></tr>
+<tr><td>Manual</td><td>Manuel kayıt formu</td></tr>
+<tr><td>Settings</td><td>Gemi bilgileri, NMEA, mürettebat, yazılım güncelleme (Kaptan)</td></tr>
+</table>
+<h2>Sistem durumu (System health)</h2>
+<p><b>Server</b>, <b>NMEA</b>, <b>GPS</b> ve <b>Sync</b> satırları ekranın gerçekten gördüğünü gösterir. Hepsi <span class="tag okk">ONLINE</span> ise “All feeds OK” yazar. Bir besleme kesilirse ilgili satır <span class="tag bad">OFFLINE</span> olur, konum/sürat/pruva boşaltılır ve nedeni yazılır (bkz. <i>Sorun durumları</i>).</p>
+
+<h2>Gece ve alacakaranlık modu</h2>
+<p>Gece köprüüstünde göz uyumunu bozmamak için üç mod vardır: <b>Day</b> (aydınlık köprüüstü), <b>Twilight</b> (alacakaranlık, mavi ışık yok) ve <b>Night</b> (koyu zemin, kehribar yazı, beyaz ve mavi yok). Seçim istasyonda hatırlanır. Sayfa yenilendiğinde ekran beyaz parlamaz.</p>
+<div class="pair">
+<figure><img src="img/theme_twilight.png"><figcaption>Twilight modu.</figcaption></figure>
+<figure><img src="img/theme_night.png"><figcaption>Night modu.</figcaption></figure>
+</div>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Vardiyaya başlarken</h1>
+<h2>Vardiya zabitini seçin</h2>
+<p>Giriş yapan kişi otomatik olarak vardiya zabiti seçilir. Gerekirse <span class="ui">Pending approvals › Officer on watch</span> listesinden değiştirilebilir. Onay ve reddetme işlemleri bu kişinin adıyla kaydedilir. Hızlı işlem düğmeleri, zabit seçilmeden çalışmaz.</p>
+<figure class="w70"><img src="img/home_officer_selected.png"><figcaption>Vardiya zabiti seçildi. Sağ üstteki hesap alanında da adı görünür.</figcaption></figure>
+
+<h2>Hesabım: ad ve PIN değiştirme</h2>
+<p>Sağ üstteki ada tıklayın. <span class="ui">Account</span> penceresinde rütbe, roller ve kullanıcı kimliği görünür. Burada imzalarda basılacak adı (<span class="ui">Name on signatures</span>) ve PIN'inizi (<span class="ui">Change PIN</span>) değiştirebilir, <span class="ui">Sign out</span> ile çıkış yapabilirsiniz.</p>
+
+<h2>Vardiya görevleri</h2>
+<p>Sol sütundaki <b>Watch tasks</b>, bu vardiya için atanmış kontrol listelerini önceliği ve ilerlemesiyle gösterir (bkz. <i>Kontrol listeleri</i>).</p>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Kayıt girme</h1>
+<p>Bir jurnal satırı iki yoldan açılır: tek dokunuşla <b>hızlı işlem</b> ya da ayrıntılı <b>manuel form</b>. İkisi de onay bekleyen bir taslak açar.</p>
+
+<h2>Hızlı işlemler (Quick actions)</h2>
+<p>Sağ sütundaki düğmeler sık kullanılan olayları basıldığı anın saati, konumu ve süratiyle kaydeder: <b>Standby engine (SBE)</b>, <b>Pilot on board (POB)</b>, <b>End of sea passage (EOSP)</b>. Bir basış bir taslak açar. Yanlışlıkla iki kez basılırsa ikinci taslak açılmaz. Sunucuya ulaşılamazsa hiçbir şey kuyruğa alınmaz ve panel bunu açıkça söyler.</p>
+<figure class="w70"><img src="img/home_quick_action_draft.png"><figcaption>“Standby engine” düğmesi bir taslak açtı. Konum, rota, sürat ve pruva <span class="tag nmea">NMEA 0183</span> etiketiyle doldu.</figcaption></figure>
+
+<h2>Manuel giriş: örnek “Hourly position and weather”</h2>
+<p>Ana ekrandaki <span class="ui">Manual entry</span> kartında (veya Logbook / Manual sekmesinde) defteri seçin ve <span class="ui">New entry</span>'ye basın.</p>
+<ol class="steps">
+<li><b>Entry</b>: kayıt türünü seçin, örneğin <i>Hourly position and weather (HOURLY_POS)</i>. Form o kodun alanlarını getirir.</li>
+<li><b>Entered by</b>: kaydı giren kişi. <b>Time (UTC)</b> boş bırakılırsa “şimdi” alınır. Geçmiş bir olay için saati yazın.</li>
+<li><b>NMEA</b> etiketli alanlar (enlem, boylam, rota, sürat, pruva, derinlik, rüzgâr yönü) boş bırakılırsa sensörden doldurulur. Elle yazılan değer sensörün önüne geçer.</li>
+<li><b>MANUAL</b> etiketli alanları doldurun: rüzgâr kuvveti (Beaufort), deniz, soğuntu, hava/bulut, görüş, barometre, hava ve deniz suyu sıcaklığı.</li>
+<li><b>*</b> işaretli alanlar zorunludur. <b>Remarks</b> alanına açıklama yazın.</li>
+<li><span class="ui">Open draft</span>: taslak açılır ve <i>Pending approvals</i>'a düşer.</li>
+</ol>
+<figure><img src="img/manual_entry_form.png"><figcaption>Saatlik konum ve hava kaydı. NMEA alanları boş bırakıldı (“NMEA if empty”), hava gözlemleri elle girildi.</figcaption></figure>
+<div class="box info"><p>Kodlar Pelorus'un kendi güverte/makine kodlarıdır, IMO kodu değildir. MARPOL defterleri (ORB, Garbage, BWRB, Cargo, Annex VI) ise kitaplardaki resmî kod ve madde numaralarını kullanır.</p></div>
+
+<h2>Diğer defterlere giriş</h2>
+<p>Manuel giriş kartındaki defter seçimi, Logbook sekmesinde seçili defterle aynıdır. Makine jurnaline geçince form makine kodlarını (<i>ER_WATCH_HANDOVER, ME_OPS, AE_OPS, FO_CHANGEOVER, MARPOL_REF, ER_TESTS_DRILLS</i>) getirir. Garbage Record Book'a geçince Annex V kodlarını (<i>DISCHARGE_SEA, DISCHARGE_RECEPTION, INCINERATION, ACCIDENTAL_LOSS</i>) ve kategori A–K'yı getirir.</p>
+<figure><img src="img/manual_engine_fo_form.png"><figcaption>Makine jurnali: yakıt değişimi (FO_CHANGEOVER) formu.</figcaption></figure>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Onaylama ve imzalama</h1>
+<p>Açılan her taslak <b>Pending approvals</b> kartında görünür. Satırı okuyun, değerleri ve kaynaklarını kontrol edin, sonra:</p>
+<table>
+<tr><th style="width:22%">Düğme</th><th>Ne yapar</th></tr>
+<tr><td><span class="ui">Approve</span></td><td>Tek dokunuş, PIN istemez. Satır jurnale girer ama kilitlenmez.</td></tr>
+<tr><td><span class="ui">Approve &amp; Sign</span></td><td>Onaylar ve hemen imza penceresini açar. Pencere kapatılırsa satır onaylı ama imzasız kalır.</td></tr>
+<tr><td><span class="ui">Sign</span></td><td>Onaylanmış satırı PIN ile imzalar ve kilitler.</td></tr>
+<tr><td><span class="ui">Dismiss</span></td><td>Taslağı gerekçe yazarak reddeder. Taslak silinmez.</td></tr>
+</table>
+
+<h2>PIN ile imza</h2>
+<ol class="steps">
+<li>İmzalayacak zabiti seçin. Listede yalnızca o defteri imzalama yetkisi olanlar görünür. Vardiya zabiti önceden seçilidir.</li>
+<li>PIN'inizi klavyeden ya da ekrandaki tuş takımından girin.</li>
+<li><span class="ui">Sign</span>. Satır <span class="tag okk">SIGNED</span> olur ve kilitlenir.</li>
+</ol>
+<div class="pair">
+<figure><img src="img/pin_sign_dialog.png"><figcaption>İmza penceresi: imzalayan zabit ve PIN.</figcaption></figure>
+<figure><img src="img/pin_wrong.png"><figcaption>Yanlış PIN: “PIN not accepted. 4 attempts left before signing is locked.” Hiçbir şey yazılmaz.</figcaption></figure>
+</div>
+<p>Sunucuya ulaşılamazsa imza kuyruğa alınmaz, satır imzasız kalır. Başka bir istasyon aynı satırı o arada değiştirdiyse pencere <i>stale revision</i> uyarısı ve yeniden yükleme düğmesi gösterir.</p>
+<figure><img src="img/logbook_table_signed.png"><figcaption>Günün güverte jurnali sayfası: iki satır imzalandı.</figcaption></figure>
+
+<h2>Taslağı reddetme (Dismiss)</h2>
+<p>Yanlış ya da gereksiz açılmış bir taslak <span class="ui">Dismiss</span> ile, gerekçesi yazılarak reddedilir. Taslak “dismissed” olarak kayıtta kalır ve jurnale girmez. İmzalı bir satır reddedilemez, ancak düzeltilebilir.</p>
+<figure class="w50"><img src="img/dismiss_dialog.png"><figcaption>Reddetme penceresi: gerekçe zorunludur.</figcaption></figure>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Hatalı kayıtlar ve kural motoru</h1>
+<p class="lead">Pelorus her satırı onay ve imza öncesinde kurallara göre kontrol eder. Hatalı bir satır taslak olarak kaydedilir ama <b>onaylanamaz ve imzalanamaz</b>. Ne eksik ya da yanlışsa kırmızı kutuda açıkça yazılır. Amaç, PSC denetiminde sorun çıkaracak bir kaydın imzalanmasını baştan önlemektir.</p>
+<table>
+<tr><th style="width:26%">Uyarı</th><th>Anlamı</th><th style="width:30%">Ne yapılır</th></tr>
+<tr><td><span class="tag bad">RULE VIOLATION · SIGNING BLOCKED</span></td><td>Zorunlu alan eksik ya da bir kural çiğneniyor.</td><td>Taslağı gerekçesiyle reddedip doğru bilgiyle yeniden girin.</td></tr>
+<tr><td><span class="tag bad">WRONG OR INCOMPLETE ENTRY · SAVED AS A DRAFT ONLY</span></td><td>Form gönderilirken aynı kontrol yapıldı. Taslak kaydedildi ama onaylanamaz.</td><td>Aynı.</td></tr>
+<tr><td><span class="tag pend">LATE ENTRY</span></td><td>Satırın saati, defterdeki son onaylı satırdan önce.</td><td>Geç giriş gerekçesini yazın. Gerekçe onayla birlikte kayda geçer.</td></tr>
+</table>
+
+<h2>Örnek 1: Demirleme, zincir boyu eksik</h2>
+<p>Güverte jurnalinde <i>Anchoring</i>, işlem <b>Let go</b> seçilip zincir boyu (<i>Cable, shackles</i>) boş bırakıldı.</p>
+<div class="pair">
+<figure><img src="img/manual_anchoring_form.png"><figcaption>Hatalı giriş: “Cable (shackles)” boş.</figcaption></figure>
+<figure><img src="img/validation_rule_violation.png"><figcaption>Sonuç: “shackles: required when operation is 'Let go'”. Approve ve Approve &amp; Sign kapalı.</figcaption></figure>
+</div>
+<p><b>Düzeltme:</b> Taslağı <span class="ui">Dismiss</span> ile gerekçe yazarak reddedin (ör. “Zincir boyu girilmeden açıldı, yeniden girildi.”). Ardından kaydı zincir boyuyla yeniden açın. Kontrol geçer ve düğmeler açılır:</p>
+<figure class="w70"><img src="img/validation_ok_anchoring.png"><figcaption>Doğru kayıt: 5 shackles, derinlik NMEA'dan. Onay ve imza açık.</figcaption></figure>
+
+<h2>Örnek 2: ECA'ya yüksek kükürtlü yakıtla giriş (makine)</h2>
+<p>Makine jurnalinde <i>Fuel oil changeover</i>: HFO'dan VLSFO'ya, kükürt %0,50, neden “ECA entry”, ECA “North Sea SECA”, scrubber (EGCS) kullanılmıyor.</p>
+<figure><img src="img/manual_engine_saved_warning.png"><figcaption>Form gönderilince: “Sulphur 0.5% m/m is above the ECA limit of 0.1% m/m (MARPOL Annex VI reg. 14.4)”. Taslak yalnızca taslak olarak kaydedildi.</figcaption></figure>
+<figure class="w70"><img src="img/validation_eca_sulphur.png"><figcaption>Onay kartında aynı ihlal. Satır imzalanamaz.</figcaption></figure>
+<p><b>Düzeltme:</b> Taslak reddedilir ve gerçek değişim (ör. ULSFO, %0,09) girilir. EGCS gerçekten çalışıyorsa <i>Exhaust gas cleaning system in use</i> işaretlenir. Kural motoru bu durumda yüksek kükürde izin verir.</p>
+
+<h2>Örnek 3: Özel alanda denize çöp atımı (Garbage Record Book)</h2>
+<p>Akdeniz (özel alan) içinde, karaya 14 deniz mili mesafede kategori <b>A (plastik)</b> denize atım girildi:</p>
+<div class="pair">
+<figure><img src="img/garbage_form.png"><figcaption>Garbage Record Book: DISCHARGE_SEA, kategori A.</figcaption></figure>
+<figure><img src="img/garbage_saved_warning.png"><figcaption>“A Plastics may not be discharged into the sea inside a special area (Annex V)”. Gerçekten olduysa <i>ACCIDENTAL_LOSS</i> olarak, koşullarıyla kaydedilmesi istenir.</figcaption></figure>
+</div>
+<p>Kategori harfi yanlış seçildiğinde de sistem yakalar. Gıda atığı yerine <b>D (yemeklik yağ)</b> seçilince:</p>
+<figure class="w70"><img src="img/validation_garbage_plastics.png"><figcaption>“D Cooking oil may not be discharged into the sea inside a special area”. Doğru kategori B (gıda atığı, öğütülmüş, karadan 12 mil üzeri) ile girilen kayıt kontrolü geçer.</figcaption></figure>
+<div class="box"><span class="t">Kural ihlali gerçekten yaşandıysa</span><p>Kurala aykırı bir atım yine de kaydedilebilir: defterin istisna koduyla (Garbage <i>ACCIDENTAL_LOSS</i>, ORB <i>G</i>, ORB Part II <i>N</i>, Cargo Record Book <i>I</i>, BWRB <i>E</i>) ve koşullarıyla. Sistem gerçeği gizletmez, yalnızca doğru kodla kayda geçirilmesini sağlar.</p></div>
+
+<h2>Örnek 4: Geç giriş (kronoloji)</h2>
+<p>“Standby engine” taslağı 14:39'da açıldı ama 14:40'taki saatlik konum satırı ondan önce onaylandı. Defterde sıra bozulduğu için sistem gerekçe ister:</p>
+<figure class="w70"><img src="img/validation_late_entry.png"><figcaption>LATE ENTRY: “… is before the last approved deck entry … A late entry needs a written reason.” Gerekçe yazılınca onay açılır ve gerekçe kayda geçer.</figcaption></figure>
+
+<h2>Örnek 5: Tank kapasitesini aşan okuma</h2>
+<figure class="w50"><img src="img/tank_over_capacity_error.png"><figcaption>500 m³'lük balast tankına 620 m³ girildi: “620 m3 is more than the 500 m3 capacity”. Okuma kaydedilmez.</figcaption></figure>
+
+<h2>Kural motorunun kontrol ettikleri (özet)</h2>
+<ul>
+<li>Zorunlu alanlar, değer aralıkları, negatif miktar, gelecekte bir saat.</li>
+<li>Güverte: <i>ANCHORING</i> Let go/Brought up için zincir boyu ve derinlik; terk-i sefine tatbikatında filika indirilip indirilmediği; başarısız <i>SAFETY_TEST</i>'te arızalar; <i>TIME_ZONE_CHANGE</i>'de saat dilimi; <i>INCIDENT</i>'te açıklama.</li>
+<li>Makine: ECA'da %0,10 kükürt sınırı (EGCS yoksa), farklı yakıtlar arası değişim, ana/yardımcı makine “Running” için değerler, tatbikat/eğitim/testte konu, katılımcı ya da sonuç.</li>
+<li>MARPOL: Annex V çöp atma matrisi (mesafe, seyirde olma, özel alan, öğütme), yakma kuralları (PVC, e-atık), ORB Part II ve Cargo Record Book deşarj koşulları, balast suyu değişimi (200 nm / 200 m).</li>
+</ul>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Kaptan kontrasignı</h1>
+<p>Bir <b>sayfa</b>, bir defterin gemi saatine göre bir günlük kayıtlarıdır. Sayfadaki her satır sorumlu zabit tarafından imzalandıktan sonra Kaptan sayfayı kontrasign eder. Makine jurnalinde bunu Başmühendis de yapabilir.</p>
+<ol class="steps">
+<li><span class="ui">Master's countersignature</span> kartında defteri ve günü seçin (‹ › ile önceki günler).</li>
+<li><b>1 · Officer in charge signs</b> kutusu tüm satırların imzalandığını göstermeli (ör. 3/3). İmzasız satır varsa liste çıkar ve kontrasign düğmesi kapalı kalır.</li>
+<li><span class="ui">Countersign day</span> › Kaptan PIN'i › <span class="ui">Countersign</span>.</li>
+</ol>
+<div class="pair">
+<figure><img src="img/countersign_ready.png"><figcaption>Tüm satırlar imzalı, kontrasign bekliyor.</figcaption></figure>
+<figure><img src="img/countersign_dialog.png"><figcaption>Kontrasign penceresi.</figcaption></figure>
+<figure><img src="img/countersign_done.png"><figcaption>COUNTERSIGNED: Kaptanın adı, saati ve SHA-256 özeti.</figcaption></figure>
+</div>
+<h2>Kontrasigndan sonra sayfa değişirse</h2>
+<p>Kontrasign edilmiş bir güne sonradan satır eklenir ya da düzeltme yapılırsa kontrasign artık sayfayı kapsamaz. Kontrasign “OUT OF DATE” görünür, PDF'te Kaptan satırına <b>NOT VALID</b> basılır. Kaptan sayfayı yeniden kontrasign eder. Yeni kontrasign öncekine zincirlenir.</p>
+<figure class="w60"><img src="img/logbook_deck_stale.png"><figcaption>Kontrasigndan sonra 3 satır daha eklendi: kontrasign “OUT OF DATE”, “Re-sign needed”.</figcaption></figure>
+<figure class="w60"><img src="img/countersign_engine_done.png"><figcaption>Makine jurnali sayfası Başmühendis tarafından kontrasign edildi.</figcaption></figure>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Logbook ekranı</h1>
+<p><span class="ui">Logbook</span> sekmesi tüm defterleri sekme olarak gösterir: <b>Deck log, Engine log, Oil Record Book I, Oil Record Book II, Garbage Record Book, Ballast Water RB, Annex VI, Cargo Record Book, Compass, Radar, GMDSS</b>. Her defter için günün sayfa durumu (satır sayısı, imzasız, bekleyen taslaklar, kontrasign), sayfa tablosu, kontrasign kartı ve o deftere manuel giriş aynı ekrandadır.</p>
+<figure><img src="img/logbook_deck.png"><figcaption>Güverte jurnali sayfası, kontrasign edilmiş.</figcaption></figure>
+<figure><img src="img/logbook_garbage.png"><figcaption>Garbage Record Book: imzalı satır, Kaptan kontrasignı bekleniyor.</figcaption></figure>
+<h2>Doldurma talimatları</h2>
+<p>Her defterin altında <span class="ui">Filling instructions</span> kartı vardır. <span class="ui">Show</span> ile o defterin nasıl doldurulacağı açılır.</p>
+<figure><img src="img/filling_instructions.png"><figcaption>Güverte jurnali doldurma talimatları.</figcaption></figure>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Kontrol listeleri (Tasks)</h1>
+<p>Hazır kontrol listeleri: <b>Pre-arrival navigation checklist</b>, <b>Pre-departure navigation checklist</b>, <b>Monthly FFA inspection</b>, <b>Monthly LSA inspection</b>. Maddeler Pelorus'un kendi taslaklarıdır. Şirket kendi prosedürüne göre değiştirebilir.</p>
+<ol class="steps">
+<li>Görev kartına dokunun › <span class="ui">Start checklist</span>.</li>
+<li>Her madde için <span class="ui">Done</span> ya da <span class="ui">N/A</span> (gerekçeyle). “Writes a log line when ticked” yazan maddeler (ör. dümen testi, düdük testi) işaretlenince sonuç notu istenir ve jurnale taslak açılır. Bu maddeler N/A yapılamaz.</li>
+<li>Tüm zorunlu maddeler bitince <span class="ui">Complete checklist</span>. Liste tamamlanınca da bir jurnal taslağı açılır.</li>
+<li>Yarıda bırakmak için <span class="ui">Close, continue later</span>. İptal için <span class="ui">Stop checklist</span> (gerekçeyle).</li>
+</ol>
+<div class="pair">
+<figure><img src="img/checklist_trigger_note.png"><figcaption>Jurnal satırı yazan madde: sonuç notu girilir.</figcaption></figure>
+<figure><img src="img/checklist_completed.png"><figcaption>Tamamlandı: “A draft was opened in Pending approvals.”</figcaption></figure>
+</div>
+<figure class="w60 tall"><img src="img/pending_checklist_drafts.png"><figcaption>Kontrol listesinden düşen taslaklar (dümen testi, düdük testi, liste tamamlandı) normal onay/imza akışına girer.</figcaption></figure>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Kaptan emirleri (Orders)</h1>
+<p>Kaptanın <b>daimi emirleri</b> (master's standing orders) ve <b>gece emirleri</b> (night orders) burada yayımlanır. Her vardiya zabiti emri okuduğunu PIN'i ile imzalar. Emir metni değişmez: yeni metin, eskisinin yerine geçen yeni bir emirdir ve yeniden okunması gerekir.</p>
+<h2>Emir yayımlama (Kaptan)</h2>
+<p><span class="ui">New order (Master)</span>: tür (Night order / Standing order), gece emri için başladığı tarih, başlık, metin, Kaptan PIN'i › <span class="ui">Sign and publish</span>.</p>
+<figure><img src="img/orders_new_form.png"><figcaption>Gece emri yazılıyor.</figcaption></figure>
+<h2>Okudum imzası (vardiya zabiti)</h2>
+<div class="pair">
+<figure><img src="img/orders_tonight.png"><figcaption>Bu gecenin emri: “Read 0 of 3”, kimin okumadığı listelenir.</figcaption></figure>
+<figure><img src="img/orders_read_dialog.png"><figcaption><span class="ui">Read / Okudum</span>: zabit kendini seçer ve PIN'i ile imzalar.</figcaption></figure>
+</div>
+<p>Ofis, yayımlandıktan 2 saat sonra hâlâ kimsenin okumadığı emirleri uyarı olarak görür.</p>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Tanklar (ROB)</h1>
+<p><span class="ui">Tanks</span> sekmesi HFO, MDO, tatlı su ve balast tanklarının son okumasını, ürün toplamlarını ve uyarıları gösterir. Seviyeler sensörden okunmaz, iskandille girilir.</p>
+<ol class="steps">
+<li>Tankın yanındaki <span class="ui">Sound</span> düğmesine basın.</li>
+<li>İskandil tablosu olan tankta iskandil (cm) girilir, hacim tablodan hesaplanır. Diğerlerinde hacim (m³) girilir.</li>
+<li>Neden (Daily sounding vb.), kaydeden kişi, isteğe bağlı not › <span class="ui">Record</span>.</li>
+</ol>
+<div class="pair">
+<figure><img src="img/tank_sound_dialog.png"><figcaption>İskandil girişi.</figcaption></figure>
+<figure><img src="img/tanks_view.png"><figcaption>Tank görünümü: tatlı su tankı düşük seviyede (LOW).</figcaption></figure>
+</div>
+<p>Uyarılar: <b>low / critical low</b> (eşik altı), <b>unexplained gain</b> (günlük okumada açıklanamayan artış), <b>stale reading</b> (uzun süredir iskandil alınmamış). Yanlış bir okuma silinmez, yeni bir okuma onun yerine geçer.</p>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Sefer (Voyage)</h1>
+<h2>Sefer planı</h2>
+<p><span class="ui">Set voyage plan</span>: sefer no., kalkış, ETA, mesafe ve sırasıyla limanlar (her limanda yükleme, tahliye, ikmal, diğer). ETA elle girilir, sistem hesaplamaz. Ana ekrandaki ETA bu plandan gelir.</p>
+<div class="pair">
+<figure><img src="img/voyage_plan_form.png"><figcaption>Sefer planı formu.</figcaption></figure>
+<figure><img src="img/voyage_plan_card.png"><figcaption>Kaydedilmiş plan.</figcaption></figure>
+</div>
+<h2>NMEA yokken elle konum</h2>
+<p>Besleme yoksa <span class="ui">Position without NMEA</span> ile konum, rota ve sürat elle girilir. Bu değerler 3 saat boyunca durum çubuğunda görünür ve yeni taslaklara <code>manual</code> kaynağıyla yazılır. Çalışan bir NMEA beslemesi her zaman önceliklidir.</p>
+<figure><img src="img/voyage_manual_pos.png"><figcaption>Elle konum girişi (besleme çalışırken alanlar pasiftir).</figcaption></figure>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Raporlar ve denetçi PDF'i</h1>
+<p><span class="ui">Reports</span> sekmesi günün tüm defterlerini (satır, imzasız, sayfa durumu) listeler. <b>Inspector export (PDF)</b> ile bir defterin seçilen günleri, kâğıt defter düzeninde, mühürlü PDF olarak indirilir. Yalnızca <b>imzalı</b> satırlar resmî rapora girer.</p>
+<ol class="steps">
+<li>Defter, başlangıç ve bitiş tarihi (gemi tarihi).</li>
+<li><b>Requested by</b>: adınızı seçin, PIN'inizi girin. Mürettebattan herkes indirebilir.</li>
+<li><span class="ui">Generate PDF</span>.</li>
+</ol>
+<figure><img src="img/reports_download_form.png"><figcaption>Denetçi PDF'i indirme.</figcaption></figure>
+<figure><img src="img/pdf_deck.png"><figcaption>Deck Log Book PDF'i: vardiya imza tablosu, Kaptanın elektronik kontrasignı (SHA-256), sayfa mührü ve doğrulama QR kodu. (Test kurulumunda “DEV – LICENCE BYPASSED” filigranı görülür.)</figcaption></figure>
+<h2>PDF'te neler var</h2>
+<ul>
+<li><b>Kaynak etiketleri</b>: <code>[N]</code> NMEA, <code>[SK]</code> Signal K, <code>[V]</code> sesli not, <code>[CL]</code> kontrol listesi, <code>[C]</code> sabit değer.</li>
+<li><b>Düzeltmeler</b>: değiştirilen değer üstü çizili ama okunur basılır. Yeni değer, kimin, ne zaman ve neden değiştirdiği dipnotta yer alır.</li>
+<li><b>Kontrasign</b>: geçerliyse Kaptanın adı, saati ve özeti. Sayfa sonradan değiştiyse <b>NOT VALID</b>.</li>
+<li><b>Sayfa mührü ve QR</b>: her sayfa SHA-256 ile mühürlenir ve bir öncekine zincirlenir. QR, ofisin doğrulama sayfasını açar ve “match / no match / unverifiable” yanıtını verir.</li>
+</ul>
+<figure class="w80"><img src="img/pdf_deck_not_valid.png"><figcaption>Kontrasigndan sonra sayfa değişince PDF'teki uyarı: “NOT VALID: master's countersignature … no longer matches the page”.</figcaption></figure>
+<div class="pair">
+<figure><img src="img/pdf_engine.png"><figcaption>Engine Log Book PDF'i.</figcaption></figure>
+<figure><img src="img/pdf_garbage.png"><figcaption>Garbage Record Book PDF'i (Annex V düzeni).</figcaption></figure>
+</div>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Ayarlar (Kaptan)</h1>
+<p><span class="ui">Settings</span> sekmesindeki değişiklikler Kaptan PIN'i ister.</p>
+<figure class="w70 tall"><img src="img/settings_overview.png"><figcaption>Ayarlar ekranı.</figcaption></figure>
+<h2>Gemi bilgileri</h2>
+<p><span class="ui">Edit vessel details</span>: ad, bayrak, tip, çağrı işareti, bağlama limanı, MMSI, gemi saati (UTC farkı). Gemi saati jurnal sayfasının gününü belirler. IMO değiştirilemez.</p>
+<figure class="w60"><img src="img/set_vessel_edit.png"><figcaption>Gemi bilgileri düzenleme.</figcaption></figure>
+<h2>NMEA beslemesi</h2>
+<p><span class="ui">Edit NMEA feed</span>: kaynak (UDP, TCP, Signal K WebSocket/TCP, seri port), port/adres, açık/kapalı. <span class="ui">Test Connection</span> ile önce denenir, <span class="ui">Save and restart feed</span> ile kaydedilir.</p>
+<div class="box warn"><span class="t">Sensör yanlış veri veriyorsa</span><p>Herhangi bir zabit <span class="ui">Disable Sensor Data / Force Manual Entry</span> ile beslemeyi tek dokunuşla kesebilir. Bundan sonra taslaklar NMEA değeri almaz, her şey elle girilir. Besleme tekrar açılana kadar bu durum sürer.</p></div>
+<div class="pair">
+<figure><img src="img/set_nmea_edit.png"><figcaption>NMEA ayarı.</figcaption></figure>
+<figure><img src="img/set_nmea.png"><figcaption>Besleme durumu ve beslemeyi kesme düğmesi.</figcaption></figure>
+</div>
+<h2>Mürettebat</h2>
+<ul>
+<li><span class="ui">Add crew member</span>: ad, rütbe, ilk PIN. Kaptan kendi PIN'i ile onaylar.</li>
+<li><span class="ui">New PIN</span>: PIN'ini unutan ya da kilitlenen kişiye yeni PIN verir.</li>
+<li><span class="ui">Sign off</span>: gemiden ayrılan kişiyi pasif yapar (oturumu kapanır, geçmiş imzaları korunur). <span class="ui">Sign on</span> ile geri alınır.</li>
+</ul>
+<div class="pair">
+<figure><img src="img/settings_crew_add.png"><figcaption>Yeni mürettebat ekleme.</figcaption></figure>
+<figure><img src="img/settings_crew_synced.png"><figcaption>Mürettebat listesi (Deniz Aksoy ofisten atandı).</figcaption></figure>
+</div>
+<h2>Yazılım güncelleme</h2>
+<p><span class="ui">Check for updates</span> › yeni sürüm varsa notlarıyla gösterilir › <span class="ui">Install</span> + Kaptan PIN'i. Kurulumdan önce veritabanı otomatik yedeklenir. Yeni sürüm açılmazsa eski sürüme dönülür. Güncellemeden sonra herkes yeniden giriş yapar.</p>
+<figure class="w60"><img src="img/set_update.png"><figcaption>Yazılım güncelleme kartı.</figcaption></figure>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Ofis paneli (şirket)</h1>
+<p>Ofis, gemi kayıtlarının birebir aynısını salt-okunur olarak görür. Ofis gemi kaydını değiştiremez. Bir düzeltme gerekirse ayrı bir “office revision” olarak gemiye gönderilir.</p>
+<table>
+<tr><th style="width:22%">Sekme</th><th>İçerik</th></tr>
+<tr><td>Fleet overview</td><td>Gemi başına son senkron, eksik vardiya kaydı, gecikmiş kontrasign, okunmamış emir. Acil olanlar önce.</td></tr>
+<tr><td>Fleet log</td><td>Seçilen defter ve tarihler. Kim girdi, kim imzaladı. <span class="ui">Save as PDF</span> / <span class="ui">Print</span>.</td></tr>
+<tr><td>Alerts</td><td>Eksik vardiya uyarıları: her gemi günü için 6 adet 4 saatlik vardiyada kaydı olmayanlar.</td></tr>
+<tr><td>Inspection mode</td><td>Denetçi için salt-okunur görünüm: hash zinciri doğrulaması, imzalı satırlar, kontrasign durumu, sayfa mühürleri, <b>Inspection package</b> PDF'i.</td></tr>
+<tr><td>Crew</td><td>Gemiye mürettebat hesabı açma (geçici PIN ile).</td></tr>
+</table>
+<figure><img src="img/office_fleet_log.png"><figcaption>Fleet log: gemi kayıtları, imzalayan ve SHA-256 özetleri.</figcaption></figure>
+<figure><img src="img/office_inspection_mode.png"><figcaption>Inspection mode: “Hash chain verified”, kontrasign edilmiş gün, imzalı satırlar.</figcaption></figure>
+<h2>Ofisten mürettebat hesabı açma</h2>
+<ol class="steps">
+<li><span class="ui">Crew</span> sekmesinde kullanıcı kimliği, ad, rütbe ve imza yetkisi girilir › <span class="ui">Assign to …</span>.</li>
+<li>Ekranda <b>bir kez</b> altı haneli geçici PIN görünür. Ofis bu PIN'i saklamaz. PIN kişiye telefonla ya da yüz yüze verilir, asla e-postayla gönderilmez.</li>
+<li>Gemi bir sonraki senkronda (çevrimiçiyken yaklaşık bir dakika) hesabı ekler. Durum “Applied” olur.</li>
+<li>Kişi gemide geçici PIN ile giriş yapar ve giriş ekranı önce kendi PIN'ini belirlemesini ister. Geçici PIN ile imza atılamaz.</li>
+</ol>
+<figure><img src="img/office_crew_pin.png"><figcaption>Geçici PIN bir kez gösterilir. Satır “Waiting for the ship's next sync”.</figcaption></figure>
+<p class="small">Kaptan hesabı ofisten açılamaz ve değiştirilemez. Kaptan gemide tanımlanır.</p>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Sorun durumları</h1>
+<table>
+<tr><th style="width:30%">Ekranda görülen</th><th>Anlamı ve yapılacak</th></tr>
+<tr><td>Konum yerine <b>NO FEED</b>, NMEA/GPS <span class="tag bad">OFFLINE</span></td><td>Sensör beslemesi yok. Taslaklara sensör değeri yazılmaz. Konumu elle girin (Voyage › Position without NMEA) ve IT/ETO'ya haber verin.</td></tr>
+<tr><td><b>NO FIX</b></td><td>GPS konum vermiyor (fix yok ya da dead reckoning). Elle konum girin.</td></tr>
+<tr><td>Sync <b>Offline</b></td><td>Ofise bağlantı yok. Gemide her şey çalışır, kayıtlar bağlantı gelince gider.</td></tr>
+<tr><td>Sync <b>Halted</b></td><td>Gemi ve ofis kayıtları uyuşmuyor. Kaptana ve şirkete bildirin, hiçbir şeyi sıfırlamayın.</td></tr>
+<tr><td>“PIN not accepted. N attempts left”</td><td>PIN yanlış. 5 hatadan sonra hesap kilitlenir (5 dk, 15 dk, 1 saat). Kaptan <span class="ui">New PIN</span> ile sıfırlayabilir.</td></tr>
+<tr><td>Ekranın üstünde lisans bandı, kayıt alınmıyor</td><td>Lisans süresi dolmuş ya da geçersiz. Sistem salt-okunurdur, geçmiş ve PDF açık kalır. Kaptan şirkete bildirir.</td></tr>
+<tr><td>Ekran giriş sayfasına döndü</td><td>Oturum kapandı (12 saat kullanılmadı ya da sunucu yeniden başladı). Yeniden giriş yapın.</td></tr>
+<tr><td>“Demo data” bandı</td><td>Ekran gemi sunucusuna bağlı değil. Bu durumda hiçbir şey imzalanamaz.</td></tr>
+</table>
+<div class="pair">
+<figure><img src="img/home_no_feed.png"><figcaption>Besleme kesildi: konum, SOG, HDG boş. “silent for 23 s”.</figcaption></figure>
+<figure><img src="img/settings_nmea_nofeed.png"><figcaption>NMEA kartı: DISCONNECTED.</figcaption></figure>
+</div>
+
+<!-- ============================================================ -->
+<h1 class="chapter">Hızlı başvuru</h1>
+<table>
+<tr><th style="width:40%">Ne yapmak istiyorum</th><th>Nereden</th></tr>
+<tr><td>Ekrana girmek</td><td>Giriş ekranı › adınız › PIN › Sign in</td></tr>
+<tr><td>Vardiyayı devretmek</td><td>Account (sağ üst) › Sign out, sonra vardiyayı alan giriş yapar</td></tr>
+<tr><td>SBE / POB / EOSP kaydı</td><td>Home › Quick actions</td></tr>
+<tr><td>Saatlik konum, demirleme, tatbikat vb.</td><td>Home › Manual entry › New entry</td></tr>
+<tr><td>Makine jurnali / ORB / Garbage kaydı</td><td>Manual entry'de defteri seçin › New entry</td></tr>
+<tr><td>Taslağı onaylamak ve imzalamak</td><td>Pending approvals › Approve &amp; Sign › PIN</td></tr>
+<tr><td>Yanlış taslağı reddetmek</td><td>Pending approvals › Dismiss › gerekçe</td></tr>
+<tr><td>Sayfayı kontrasign etmek (Kaptan / Başmüh.)</td><td>Master's countersignature › Countersign day › PIN</td></tr>
+<tr><td>Kontrol listesi</td><td>Tasks › liste › Start checklist</td></tr>
+<tr><td>Gece emrini okudum imzası</td><td>Orders › Read / Okudum › PIN</td></tr>
+<tr><td>Tank iskandili</td><td>Tanks › Sound</td></tr>
+<tr><td>Denetçi PDF'i</td><td>Reports › Inspector export › PIN › Generate PDF</td></tr>
+<tr><td>PIN değiştirmek</td><td>Account (sağ üst) › Change PIN</td></tr>
+<tr><td>Gece modu</td><td>Üst çubuk › Night</td></tr>
+<tr><td>Sensörü devre dışı bırakmak</td><td>Settings › NMEA feed › Disable Sensor Data</td></tr>
+</table>
+<p class="small">© 2026 Pelorus. Tüm hakları saklıdır. Bu kılavuzdaki gemi, kişi ve değerler örnektir.</p>
+</body></html>
