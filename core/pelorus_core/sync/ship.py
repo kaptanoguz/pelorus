@@ -24,6 +24,7 @@ from typing import Any
 
 import httpx
 
+from ..auth.crew import CrewMember
 from ..events import EventEnvelope, LogCorrectionRequested, NewEvent
 from ..hashing import ChainError
 from ..models import Origin
@@ -52,6 +53,8 @@ class SyncReport:
     rejected: list[Rejection] = field(default_factory=list)
     ship_head: ChainHead | None = None
     office_head: ChainHead | None = None
+    crew_applied: int = 0
+    crew_errors: list[str] = field(default_factory=list)
 
 
 class ShipSync:
@@ -63,11 +66,15 @@ class ShipSync:
         token: str,
         cursor_path: str = ":memory:",
         batch_size: int = 200,
+        crew_applier: Callable[[Any, str, str], None] | None = None,
     ) -> None:
         self.store = store
         self.http = http
         self.vessel_imo = vessel_imo
         self.batch_size = min(batch_size, MAX_BATCH)
+        self.crew_applier = (
+            crew_applier  # (CrewMember, temporary PIN hash, assignment id); None: the ship does not take accounts
+        )
         self._auth = {"Authorization": f"Bearer {token}"}
         self._prefix = f"/v1/vessels/{vessel_imo}"
         self._db = sqlite3.connect(cursor_path, isolation_level=None, check_same_thread=False)
@@ -85,6 +92,35 @@ class ShipSync:
         report = SyncReport()
         self.pull(report)
         self.push(report)
+        self.pull_crew(report)
+        return report
+
+    # --- crew accounts made by the office ------------------------------------
+
+    def pull_crew(self, report: SyncReport | None = None) -> SyncReport:
+        """Add the accounts the office assigned, then tell it which were applied. One that the ship refuses is
+        left unacknowledged and shows up in the report; it never stops the log sync."""
+        report = report or SyncReport()
+        if self.crew_applier is None:
+            return report
+        try:
+            waiting = self._request("GET", "/crew-assignments") or []
+        except SyncError as e:
+            if isinstance(e, LinkDown):
+                raise
+            report.crew_errors.append(str(e))  # an office without this feature, or a refused request
+            return report
+        applied: list[str] = []
+        for item in waiting:
+            try:
+                self.crew_applier(CrewMember.model_validate(item["member"]), item["pin_hash"], item["assignment_id"])
+            except Exception as e:  # noqa: BLE001 - one bad account must not stop the others
+                report.crew_errors.append(f"{item.get('assignment_id')}: {e}")
+            else:
+                applied.append(item["assignment_id"])
+        if applied:
+            self._request("POST", "/crew-assignments/ack", json={"assignment_ids": applied})
+            report.crew_applied += len(applied)
         return report
 
     # --- office -> ship ------------------------------------------------------

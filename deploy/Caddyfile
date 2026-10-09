@@ -17,6 +17,11 @@
 
 	encode zstd gzip
 
+	# Nothing legitimate posts more than a sync batch; refuse bigger bodies before they reach a server.
+	request_body {
+		max_size 8MB
+	}
+
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff
@@ -45,6 +50,11 @@
 	tls internal
 
 	encode zstd gzip
+
+	# Nothing legitimate posts more than a sync batch; refuse bigger bodies before they reach a server.
+	request_body {
+		max_size 8MB
+	}
 
 	header {
 		Strict-Transport-Security "max-age=31536000"

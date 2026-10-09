@@ -162,3 +162,27 @@ def test_routes_are_office_only_and_read_only(office):
 def test_empty_period_inspection_is_empty_not_an_error(office):
     body = inspection(office).json()
     assert body["chain"]["ok"] and body["chain"]["events"] == 0 and body["pages"] == [] and body["seals"] is None
+
+
+def test_api_pages_are_off_and_cover_escapes_markup(office, client, monkeypatch):
+    for app in (office, client):
+        for path in ("/docs", "/redoc", "/openapi.json"):
+            assert app.get(path).status_code == 404
+    from datetime import UTC, date, datetime
+
+    from pelorus_core.fleet_inspection import _cover_pdf
+    from pelorus_core.reports.model import VesselParticulars
+
+    chain = inspection(office).json()["chain"]
+    from pelorus_core.fleet_inspection import ChainCheck
+
+    pdf = _cover_pdf(
+        VesselParticulars(name='<img src="/etc/hostname"/><b>X', imo=IMO, flag="<a href='x'>F"),
+        date(2026, 10, 1),
+        date(2026, 10, 2),
+        "UTC",
+        ChainCheck(**chain),
+        datetime.now(UTC),
+        [],
+    )
+    assert '<img src="/etc/hostname"/>' in pdf_text(pdf)

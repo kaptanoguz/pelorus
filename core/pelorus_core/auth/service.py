@@ -24,6 +24,13 @@ class AccountLocked(Exception):
         self.until = until
 
 
+class PinChangeRequired(Exception):
+    """The PIN is right, but it is the temporary one the office gave: choose a new PIN first."""
+
+    def __init__(self) -> None:
+        super().__init__("This PIN was set by the office. Change it first (Account > Change PIN).")
+
+
 class NotPermitted(Exception):
     """Authenticated, but the action needs another role."""
 
@@ -46,10 +53,13 @@ class AuthService:
         self.clock = clock
         self.max_attempts = max_attempts
         self.lockout = lockout
+        # Each lockout since the last right PIN is longer, up to the last step: guessing a PIN gets slower and slower,
+        # while a crew member who mistyped and then got it right starts again at the first step.
+        self.lockout_steps = (lockout, lockout * 3, lockout * 12)  # 5 min, 15 min, 1 h
 
     # --- verification ----------------------------------------------------------
 
-    def verify(self, user_id: str, pin: str) -> CrewMember:
+    def verify(self, user_id: str, pin: str, *, allow_temporary: bool = False) -> CrewMember:
         """Return the member if the PIN is right. Each wrong PIN counts; after
         ``max_attempts`` in a row the account is locked for ``lockout``."""
         cred = self.directory.get(user_id)
@@ -63,17 +73,23 @@ class AuthService:
         if not self.hasher.verify(cred.pin_hash, pin):
             failed = cred.failed_attempts + 1
             if failed >= self.max_attempts:
-                until = now + self.lockout
-                self.directory.put(cred.model_copy(update={"failed_attempts": 0, "locked_until": until}))
+                until = now + self.lockout_steps[min(cred.lock_level, len(self.lockout_steps) - 1)]
+                self.directory.put(
+                    cred.model_copy(
+                        update={"failed_attempts": 0, "locked_until": until, "lock_level": cred.lock_level + 1}
+                    )
+                )
                 raise AccountLocked(until)
             self.directory.put(cred.model_copy(update={"failed_attempts": failed, "locked_until": None}))
             raise InvalidPin(self.max_attempts - failed)
 
-        update: dict[str, object] = {"failed_attempts": 0, "locked_until": None}
+        update: dict[str, object] = {"failed_attempts": 0, "locked_until": None, "lock_level": 0}
         if self.hasher.needs_rehash(cred.pin_hash):
             update["pin_hash"] = self.hasher.hash(pin)
-        if cred.failed_attempts or cred.locked_until or "pin_hash" in update:
+        if cred.failed_attempts or cred.locked_until or cred.lock_level or "pin_hash" in update:
             self.directory.put(cred.model_copy(update=update))
+        if cred.pin_temporary and not allow_temporary:
+            raise PinChangeRequired()
         return cred.member
 
     def verify_master(self, user_id: str, pin: str) -> CrewMember:
@@ -141,14 +157,52 @@ class AuthService:
         resets it (which also clears a lockout)."""
         check_pin_format(new_pin)
         if current_pin is not None:
-            self.verify(user_id, current_pin)
+            self.verify(user_id, current_pin, allow_temporary=True)
         elif authorized_by is not None:
             self.verify_master(*authorized_by)
         else:
             raise NotPermitted("current PIN or the master's authorization is needed")
         cred = self._existing(user_id)
         self.directory.put(
-            cred.model_copy(update={"pin_hash": self.hasher.hash(new_pin), "failed_attempts": 0, "locked_until": None})
+            cred.model_copy(
+                update={
+                    "pin_hash": self.hasher.hash(new_pin),
+                    "failed_attempts": 0,
+                    "locked_until": None,
+                    "lock_level": 0,
+                    "pin_temporary": False,
+                }
+            )
+        )
+
+    def apply_assignment(self, member: CrewMember, pin_hash: str, assignment_id: str) -> None:
+        """An account the office made or re-issued: the member and a temporary PIN's hash (the clear PIN never
+        reaches the ship). A member who exists keeps nothing of the old PIN or lockout. The office may not
+        assign the master role: the master is enrolled on board. An assignment applied once is never applied
+        again, so a lost ack cannot undo the PIN the person chose since."""
+        if Role.MASTER in member.roles:
+            raise NotPermitted("the office cannot assign the master role")
+        if self.directory.is_empty():
+            raise NotPermitted("enrol the master on board before the office assigns accounts")
+        cred = self.directory.get(member.user_id)
+        if cred is None:
+            self.directory.insert(member, pin_hash)
+            cred = self._existing(member.user_id)
+        elif Role.MASTER in cred.member.roles:
+            raise NotPermitted("the office cannot change the master's account")
+        if not self.directory.mark_assignment_applied(assignment_id):
+            return
+        self.directory.put(
+            cred.model_copy(
+                update={
+                    "member": member,
+                    "pin_hash": pin_hash,
+                    "failed_attempts": 0,
+                    "locked_until": None,
+                    "lock_level": 0,
+                    "pin_temporary": True,
+                }
+            )
         )
 
     def _existing(self, user_id: str) -> CrewCredential:

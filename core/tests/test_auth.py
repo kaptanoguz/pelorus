@@ -1,3 +1,4 @@
+import math
 from datetime import timedelta
 from uuid import uuid4
 
@@ -110,6 +111,42 @@ def test_lockout_after_five_wrong_pins(auth, clock):
         auth.verify(OOW.user_id, PINS[OOW.user_id])
     clock.now += timedelta(minutes=5)
     assert auth.verify(OOW.user_id, PINS[OOW.user_id]) == OOW
+
+
+def _lock(auth, clock) -> timedelta:
+    """Wrong PINs until the account locks; the time left on the lock."""
+    for _ in range(5):
+        with pytest.raises((InvalidPin, AccountLocked)):
+            auth.verify(OOW.user_id, "9999")
+    with pytest.raises(AccountLocked) as locked:
+        auth.verify(OOW.user_id, "9999")
+    # the test clock ticks 30 s per call; round up to whole minutes
+    return timedelta(minutes=math.ceil((locked.value.until - clock.now).total_seconds() / 60))
+
+
+def test_each_lockout_is_longer_up_to_one_hour(auth, clock):
+    waits = []
+    for _ in range(4):
+        wait = _lock(auth, clock)
+        waits.append(wait)
+        clock.now += wait
+    assert waits == [timedelta(minutes=5), timedelta(minutes=15), timedelta(hours=1), timedelta(hours=1)]
+
+
+def test_right_pin_after_a_lockout_starts_again_at_five_minutes(auth, clock):
+    wait = _lock(auth, clock)
+    clock.now += wait
+    wait = _lock(auth, clock)
+    clock.now += wait
+    auth.verify(OOW.user_id, PINS[OOW.user_id])
+    assert _lock(auth, clock) == timedelta(minutes=5)
+
+
+def test_master_reset_also_starts_the_ladder_again(auth, clock):
+    wait = _lock(auth, clock)
+    clock.now += wait
+    auth.change_pin(OOW.user_id, "830261", authorized_by=(MASTER.user_id, PINS[MASTER.user_id]))
+    assert _lock(auth, clock) == timedelta(minutes=5)
 
 
 def test_right_pin_resets_the_count(auth):

@@ -11,7 +11,7 @@ Needs the ``auth`` extra (``argon2-cffi``); the routes also need FastAPI.
 from .crew import CrewDirectory, CrewMember
 from .pin import PinHasher, WeakPin, check_pin_format
 from .roles import ROLE_RANKS, ROLE_SIGNING_POLICY, Role
-from .service import AccountLocked, AuthService, InvalidPin, NotPermitted
+from .service import AccountLocked, AuthService, InvalidPin, NotPermitted, PinChangeRequired
 from .signing import SigningService, StaleRevision
 
 __all__ = [
@@ -23,6 +23,7 @@ __all__ = [
     "CrewMember",
     "InvalidPin",
     "NotPermitted",
+    "PinChangeRequired",
     "PinHasher",
     "Role",
     "SigningService",

@@ -8,6 +8,7 @@ Errors carry ``{"error": <kind>, "message": ...}``:
 
 - 401 ``invalid_pin`` with ``attempts_left`` (null for an unknown user)
 - 423 ``locked`` with ``locked_until``
+- 403 ``pin_change_required`` (the PIN is the temporary one from the office)
 - 403 ``not_authorized`` (role may not sign this book, or master needed)
 - 404 ``unknown_entry`` / ``unknown_user``
 - 409 ``stale_revision`` / ``invalid_transition`` / ``already_enrolled``
@@ -30,7 +31,7 @@ from ..projection import EntryState, InvalidTransition
 from ..validation import ValidationFailed, ValidationService, validation_error
 from .crew import CrewMember
 from .roles import ROLE_RANKS, Role
-from .service import AccountLocked, AuthService, InvalidPin, NotPermitted
+from .service import AccountLocked, AuthService, InvalidPin, NotPermitted, PinChangeRequired
 from .signing import SigningService, StaleRevision
 
 
@@ -101,6 +102,8 @@ def _guard(fn: Callable[[], Any]) -> Any:
         raise _err(401, "invalid_pin", str(e), attempts_left=e.attempts_left) from e
     except AccountLocked as e:
         raise _err(423, "locked", str(e), locked_until=e.until.isoformat()) from e
+    except PinChangeRequired as e:
+        raise _err(403, "pin_change_required", str(e)) from e
     except (NotAuthorized, NotPermitted) as e:
         raise _err(403, "not_authorized", str(e)) from e
     except StaleRevision as e:

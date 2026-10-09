@@ -161,9 +161,11 @@ const inspectionData = (over: Partial<Inspection> = {}): Inspection => ({
   ...over,
 });
 
-function setup(api: Partial<FleetApi> = {}, view: "overview" | "logbook" | "alerts" | "inspection" = "logbook") {
+function setup(api: Partial<FleetApi> = {}, view: "overview" | "logbook" | "alerts" | "inspection" | "crew" = "logbook") {
   const full: FleetApi = {
     getVessels: vi.fn(async () => vessels),
+    getCrew: vi.fn(async () => []),
+    assignCrew: vi.fn(),
     getInspection: vi.fn(async () => inspectionData()),
     getPdf: vi.fn(async () => ({ blob: new Blob(["%PDF"]), filename: "x.pdf" })),
     getLogbook: vi.fn(async () => log()),
@@ -345,5 +347,35 @@ describe("FleetDashboard", () => {
     expect(screen.getByText(/hash mismatch at sequence 5/)).toBeTruthy();
     expect(screen.queryByText("Hourly position")).toBeNull();
     expect(((fireEvent.change(screen.getByLabelText("PDF of"), { target: { value: "package" } }), screen.getByRole("button", { name: "Save inspection package as PDF" })) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("crew tab assigns a person and shows the temporary PIN once, with the mail state", async () => {
+    const assignment = {
+      assignment_id: "a1", user_id: "3O-DEMIR", name: "A. Demir", rank: "third_officer", roles: ["oow"],
+      created_at: "2026-10-09T10:00:00Z", status: "waiting_for_ship" as const, applied_at: null,
+      mail: "sent" as const, mail_error: null,
+    };
+    const api = setup({ assignCrew: vi.fn(async () => ({ assignment, temporary_pin: "483920" })) }, "crew");
+    fireEvent.change(await screen.findByLabelText("User ID"), { target: { value: "3O-DEMIR" } });
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "A. Demir" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Assign to/ }));
+    expect(await screen.findByLabelText("Temporary PIN")).toHaveProperty("textContent", "483920");
+    expect(api.assignCrew).toHaveBeenCalledWith("9876543", {
+      user_id: "3O-DEMIR", name: "A. Demir", rank: "third_officer", roles: ["oow"],
+    });
+    expect(screen.getByText(/not in the mail to the ship/)).toBeTruthy();
+    fireEvent.click(screen.getByText("I have noted it, hide"));
+    expect(screen.queryByLabelText("Temporary PIN")).toBeNull();
+  });
+
+  it("crew tab lists assignments and whether the ship has applied them", async () => {
+    setup({ getCrew: vi.fn(async () => [{
+      assignment_id: "a1", user_id: "3O-DEMIR", name: "A. Demir", rank: "third_officer", roles: ["oow"],
+      created_at: "2026-10-09T10:00:00Z", status: "applied" as const, applied_at: "2026-10-09T10:05:00Z",
+      mail: "failed" as const, mail_error: "smtp down",
+    }]) }, "crew");
+    expect(await screen.findByText("A. Demir")).toBeTruthy();
+    expect(screen.getByText(/^Applied 09-OCT-2026 10:05/)).toBeTruthy();
+    expect(screen.getByText("Mail failed")).toBeTruthy();
   });
 });
