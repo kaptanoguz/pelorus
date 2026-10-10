@@ -11,7 +11,7 @@ import { useViewStore } from "../state/viewStore";
 import { EntryForm } from "./DynamicLogEntryForm";
 import { EngineIcon } from "./icons";
 import { LiveCarbonWallet } from "./LiveCarbonWallet";
-import { GlassHalo, NeonBar, type NeonTone } from "./NeonBar";
+import { FlatBar, type BarTone } from "./FlatBar";
 import { ModalFrame, PageTitle, StateBlock, Tag, buttonSecondary, type Tone } from "./ui";
 
 const PRODUCT_LABEL: Record<TankProduct, string> = {
@@ -22,7 +22,7 @@ const PRODUCT_LABEL: Record<TankProduct, string> = {
   ballast: "Ballast",
 };
 const PRODUCT_ORDER: TankProduct[] = ["hfo", "mdo", "diesel_oil", "fresh_water", "ballast"];
-const LEVEL_TONE: Record<RobLevel, NeonTone> = { ok: "accent", low: "caution", critical: "alarm", unknown: "accent" };
+const LEVEL_TONE: Record<RobLevel, BarTone> = { ok: "accent", low: "caution", critical: "alarm", unknown: "accent" };
 const ENTRY_STATE: Record<EngineHours["entry_state"], { tone: Tone; label: string }> = {
   signed: { tone: "ok", label: "Signed" },
   approved: { tone: "info", label: "Approved" },
@@ -32,10 +32,10 @@ const ENTRY_STATE: Record<EngineHours["entry_state"], { tone: Tone; label: strin
 
 const n1 = (v: number) => v.toLocaleString("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-/** The one look every block shares: hairline border, soft glass over the page glow. */
+/** The one look every block shares: solid panel, hard border, no transparency. */
 function Block({ title, children, note }: { title: string; children: ReactNode; note?: ReactNode }) {
   return (
-    <section aria-label={title} className="flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-surface/55 p-5 backdrop-blur-xl sm:p-6">
+    <section aria-label={title} className="flex min-w-0 flex-col gap-4 border-2 border-line bg-surface p-5 sm:p-6">
       <h2 className="text-sm font-semibold uppercase tracking-[0.06em] text-ink">{title}</h2>
       {children}
       {note && <p className="text-xs text-muted">{note}</p>}
@@ -43,7 +43,7 @@ function Block({ title, children, note }: { title: string; children: ReactNode; 
   );
 }
 
-/** A figure in large light type, its label small above and its context small below. */
+/** A figure in large bold type, its label small above and its context small below. */
 function Figure({ label, value, unit, sub, tag, dataKey }: { label: string; value: ReactNode; unit?: string; sub?: ReactNode; tag?: ReactNode; dataKey?: string }) {
   return (
     <li className="flex min-w-0 flex-col gap-1" data-figure={dataKey}>
@@ -51,9 +51,9 @@ function Figure({ label, value, unit, sub, tag, dataKey }: { label: string; valu
         <span className="truncate text-xs font-medium uppercase tracking-[0.08em] text-muted">{label}</span>
         {tag}
       </div>
-      <span className="font-sans text-5xl font-light leading-none tracking-tight text-ink tabular-nums">
+      <span className="font-sans text-6xl font-bold leading-none tracking-tight text-ink tabular-nums">
         {value}
-        {unit && <span className="ml-1.5 text-base font-normal text-muted">{unit}</span>}
+        {unit && <span className="ml-1.5 text-base font-normal tracking-normal text-muted">{unit}</span>}
       </span>
       {sub && <span className="text-xs text-muted">{sub}</span>}
     </li>
@@ -69,9 +69,8 @@ export function EngineTelemetry() {
   const [logging, setLogging] = useState(false);
   const d = query.data;
   return (
-    <div className="relative isolate flex flex-col gap-5">
-      <GlassHalo />
-      <PageTitle icon={<EngineIcon />} sub="Hours, fuel, sensors and tanks. Figures come from the engine log, the tank soundings and the sensors; nothing is estimated.">
+    <div className="flex flex-col gap-5">
+            <PageTitle icon={<EngineIcon />} sub="Hours, fuel, sensors and tanks. Figures come from the engine log, the tank soundings and the sensors; nothing is estimated.">
         Engine telemetry
       </PageTitle>
       {logging && <HoursModal onClose={() => setLogging(false)} />}
@@ -80,7 +79,7 @@ export function EngineTelemetry() {
       {d && d.alerts.length > 0 && (
         <ul className="flex flex-col gap-1.5" aria-label="Tank alerts">
           {d.alerts.map((a) => (
-            <li key={a} className="rounded-xl border border-caution/40 bg-caution/10 px-4 py-2 text-sm text-caution">
+            <li key={a} className="border-2 border-caution border-l-8 bg-surface px-4 py-2 text-sm font-semibold text-ink">
               {a}
             </li>
           ))}
@@ -216,11 +215,11 @@ function TankFigure({ t }: { t: TankLevel }) {
         <span className="text-sm text-muted">No data: not sounded yet</span>
       ) : (
         <>
-          <span className="font-sans text-5xl font-light leading-none tracking-tight text-ink tabular-nums">
+          <span className="font-sans text-6xl font-bold leading-none tracking-tight text-ink tabular-nums">
             {n1(pct)}
-            <span className="ml-1 text-base font-normal text-muted">%</span>
+            <span className="ml-1 text-base font-normal tracking-normal text-muted">%</span>
           </span>
-          <NeonBar percent={pct} label={`${t.name} fill`} tone={LEVEL_TONE[t.level]} />
+          <FlatBar percent={pct} label={`${t.name} fill`} tone={LEVEL_TONE[t.level]} />
           <span className="font-mono text-xs text-muted">
             {n1(t.rob_m3)} of {n1(t.capacity_m3)} m³{t.age_hours !== null ? ` · sounded ${t.age_hours < 1 ? "just now" : `${Math.round(t.age_hours)} h ago`}` : ""}
           </span>

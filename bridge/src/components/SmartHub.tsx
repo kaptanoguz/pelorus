@@ -8,7 +8,6 @@ import { formatClock } from "../lib/format";
 import { useDraftStore } from "../state/draftStore";
 import { useViewStore, VIEWS, type View } from "../state/viewStore";
 import { ChevronIcon } from "./icons";
-import { GlassHalo } from "./NeonBar";
 import { BOOK_LABEL } from "./PinSignatureModal";
 import { StateBlock } from "./ui";
 
@@ -26,9 +25,8 @@ export function SmartHub() {
   const hub = q.data;
   const [primary, ...rest] = hub?.suggestions ?? [];
   return (
-    <section aria-label="Suggested workflows" className="relative isolate shrink-0 overflow-hidden rounded-2xl border border-line bg-canvas/40 p-4">
-      <GlassHalo />
-      <header className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+    <section aria-label="Suggested workflows" className="shrink-0 border-2 border-line bg-surface p-4">
+            <header className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="text-sm font-semibold uppercase tracking-[0.06em] text-ink">Suggested workflows</h2>
         {hub && (
           <p className="font-mono text-xs text-muted">
@@ -68,18 +66,18 @@ function HubCard({ s, big = false, onRun }: { s: HubSuggestion; big?: boolean; o
       type="button"
       data-suggestion={s.suggestion_id}
       onClick={() => onRun(s)}
-      className={`group relative flex w-full items-center gap-4 overflow-hidden rounded-2xl border bg-surface/55 text-left backdrop-blur-xl transition duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+      className={`flex w-full items-center gap-4 border-2 text-left ${
         big
-          ? "min-h-[6rem] border-accent/50 px-5 py-4 shadow-[0_0_24px_-6px_rgb(var(--c-accent)/0.55)]"
-          : "min-h-touch-lg border-line/80 px-4 py-3 hover:border-accent/50 hover:shadow-[0_0_18px_-6px_rgb(var(--c-accent)/0.5)]"
+          ? "min-h-[6rem] border-accent bg-accent px-5 py-4 text-on-accent active:bg-ink"
+          : "min-h-touch-lg border-line bg-raised px-4 py-3 text-ink hover:border-accent active:bg-accent active:text-on-accent"
       }`}
     >
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[0.7rem] font-medium uppercase tracking-[0.1em] text-muted">{book}</span>
-        <span className={`font-semibold leading-tight text-ink ${big ? "text-xl" : "text-base"}`}>{s.title}</span>
-        <span className="text-sm text-muted">{s.reason}</span>
+        <span className={`text-xs font-bold uppercase tracking-[0.1em] ${big ? "text-on-accent" : "text-muted"}`}>{book}</span>
+        <span className={`font-bold leading-tight ${big ? "text-3xl" : "text-lg"}`}>{s.title}</span>
+        <span className={`text-sm ${big ? "text-on-accent" : "text-muted"}`}>{s.reason}</span>
       </span>
-      <ChevronIcon className="shrink-0 text-accent transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+      <ChevronIcon className={`shrink-0 ${big ? "text-on-accent" : "text-accent"}`} />
     </button>
   );
 }

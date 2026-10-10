@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ChecklistRun, ChecklistRunItem } from "../api/types";
-import { NeonBar } from "./NeonBar";
+import { FlatBar } from "./FlatBar";
 import { Tag, buttonPrimary, buttonSecondary, type Tone } from "./ui";
 
 const STATUS_TONE: Record<ChecklistRunItem["status"], Tone> = { open: "info", done: "ok", not_applicable: "caution" };
@@ -16,27 +16,13 @@ interface Props {
   onNotApplicable: (item: ChecklistRunItem) => void;
 }
 
-function Node({ status, active }: { status: ChecklistRunItem["status"]; active: boolean }) {
-  if (status === "done")
-    return (
-      <span aria-hidden="true" className="animate-node-pop flex h-6 w-6 items-center justify-center rounded-full bg-ok text-on-accent shadow-[0_0_10px_rgb(var(--c-ok)/0.55)]">
-        <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M3 8.5l3.2 3L13 4.5" />
-        </svg>
-      </span>
-    );
-  if (status === "not_applicable")
-    return (
-      <span aria-hidden="true" className="animate-node-pop flex h-6 w-6 items-center justify-center rounded-full border border-caution text-caution">
-        <span className="h-0.5 w-2.5 rounded bg-caution" />
-      </span>
-    );
+function Node({ status, active, n }: { status: ChecklistRunItem["status"]; active: boolean; n: number }) {
+  const base = "flex h-9 w-9 shrink-0 items-center justify-center border-2 font-mono text-base font-bold";
+  if (status === "done") return <span aria-hidden="true" className={`${base} border-ok bg-ok text-on-accent`}>✓</span>;
+  if (status === "not_applicable") return <span aria-hidden="true" className={`${base} border-caution bg-caution text-on-accent`}>–</span>;
   return (
-    <span
-      aria-hidden="true"
-      className={`flex h-6 w-6 items-center justify-center rounded-full border ${active ? "animate-glow-breathe border-accent" : "border-line"}`}
-    >
-      <span className={`h-2 w-2 rounded-full ${active ? "bg-accent" : "bg-line"}`} />
+    <span aria-hidden="true" className={`${base} ${active ? "border-accent bg-accent text-on-accent" : "border-line bg-raised text-muted"}`}>
+      {n}
     </span>
   );
 }
@@ -59,60 +45,63 @@ export function SmartChecklist({ items, open, canAct, onDone, onNotApplicable }:
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between">
-          <span className="font-sans text-3xl font-light tabular-nums text-ink">
+          <span className="font-sans text-5xl font-bold tabular-nums text-ink">
             {open && focus ? `Step ${stepNo}` : `${finished}`}
-            <span className="text-lg text-muted"> / {total}</span>
+            <span className="text-2xl text-muted"> / {total}</span>
           </span>
-          <span className="text-xs uppercase tracking-[0.06em] text-muted">{finished} of {total} finished</span>
+          <span className="text-sm font-bold uppercase tracking-[0.06em] text-muted">{finished} of {total} finished</span>
         </div>
-        <NeonBar percent={total ? (finished / total) * 100 : 0} label="Checklist progress" tone={finished === total && total > 0 ? "ok" : "accent"} />
+        <FlatBar percent={total ? (finished / total) * 100 : 0} label="Checklist progress" tone={finished === total && total > 0 ? "ok" : "accent"} />
       </div>
-      <ol className="flex flex-col">
+      <ol className="flex flex-col gap-2">
         {items.map((i, idx) => {
           const active = i.item_id === focus;
-          const last = idx === items.length - 1;
           const canTick = open && i.status === "open";
+          const block =
+            i.status === "done"
+              ? "border-ok bg-surface"
+              : i.status === "not_applicable"
+                ? "border-caution bg-surface"
+                : active
+                  ? "border-accent bg-raised"
+                  : "border-line bg-surface";
           return (
-            <li key={i.item_id} className="relative flex gap-4">
-              <div className="flex flex-col items-center">
-                <Node status={i.status} active={active} />
-                {!last && <span aria-hidden="true" className={`my-1 w-px flex-1 transition-colors duration-500 ${i.status === "open" ? "bg-line" : "bg-ok/50"}`} />}
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col pb-4">
+            <li key={i.item_id} className={`flex gap-3 border-2 border-l-8 p-3 ${block}`}>
+              <Node status={i.status} active={active} n={idx + 1} />
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex items-start justify-between gap-3">
                   {canTick ? (
                     <button
                       type="button"
                       aria-expanded={active}
                       onClick={() => setPicked(i.item_id)}
-                      className={`min-h-[1.5rem] text-left transition-colors duration-300 ${active ? "text-lg font-medium text-ink" : "text-ink/70"}`}
+                      className={`min-h-[2.25rem] text-left ${active ? "text-xl font-bold text-ink" : "font-medium text-muted"}`}
                     >
                       {i.text}
                     </button>
                   ) : (
-                    <span className="text-ink/80">{i.text}</span>
+                    <span className="min-h-[2.25rem] pt-1 font-medium text-ink">{i.text}</span>
                   )}
                   {i.status !== "open" && <Tag tone={STATUS_TONE[i.status]}>{STATUS_LABEL[i.status]}</Tag>}
                 </div>
-                {i.note && <span className="mt-1 text-xs text-muted">{i.note}</span>}
-                <div className={`grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none ${active ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-                  <div className={`overflow-hidden ${active ? "" : "invisible"}`}>
-                    {canTick && (
-                      <div className={`flex flex-col gap-3 pt-3 ${active ? "animate-step-in" : ""}`}>
-                        {i.is_log_trigger && <span className="text-xs text-muted">Writes a log line when ticked.</span>}
-                        <div className="flex gap-2">
-                          <button type="button" disabled={!canAct} className={buttonPrimary} onClick={() => onDone(i)}>
-                            Done
+                {i.note && <span className="text-sm text-muted">{i.note}</span>}
+                {/* Only the step in focus shows its buttons; the others are hidden, not animated away. */}
+                <div className={active ? "" : "hidden"}>
+                  {canTick && (
+                    <div className="flex flex-col gap-3 pt-2">
+                      {i.is_log_trigger && <span className="text-sm text-muted">Writes a log line when ticked.</span>}
+                      <div className="flex gap-2">
+                        <button type="button" disabled={!canAct} className={buttonPrimary} onClick={() => onDone(i)}>
+                          Done
+                        </button>
+                        {!i.is_log_trigger && (
+                          <button type="button" disabled={!canAct} className={buttonSecondary} onClick={() => onNotApplicable(i)}>
+                            N/A
                           </button>
-                          {!i.is_log_trigger && (
-                            <button type="button" disabled={!canAct} className={buttonSecondary} onClick={() => onNotApplicable(i)}>
-                              N/A
-                            </button>
-                          )}
-                        </div>
+                        )}
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </li>
