@@ -3,12 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pelorus</title>
-<meta name="description" content="Offline deck log for merchant ships. Drafted on the bridge, signed by the officer, synced to the office when the link returns.">
+<title>Pelorus | Maritime Digital Logbook &amp; Fleet Management</title>
+
+<!-- Basic SEO -->
+<meta name="description" content="Pelorus: an offline-first digital logbook for merchant ships. NMEA and Signal K sensors draft the entry, the officer signs it, and records sync to the office when the link returns. Built by a deep-sea master.">
+<meta name="keywords" content="maritime digital logbook, TMSA inspection readiness, vetting inspection records, electronic record book, MARPOL record books, deck log, engine log, oil record book, NMEA integration, Signal K, ship fleet management, Pelorus maritime">
+<meta name="author" content="Recep Oğuz Yağbasan">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://esoramaritime.com/">
 <meta name="theme-color" content="#f6f8fb">
-<meta property="og:title" content="Pelorus">
-<meta property="og:description" content="Offline deck log for merchant ships. Drafted on the bridge, signed by the officer.">
-<meta property="og:image" content="assets/home-day.webp">
+
+<!-- Open Graph (LinkedIn, WhatsApp, Facebook) -->
+<meta property="og:site_name" content="Pelorus">
+<meta property="og:title" content="Pelorus | Maritime Digital Logbook &amp; Fleet Management">
+<meta property="og:description" content="Offline-first digital logbook for merchant ships: drafted on the bridge, signed by the officer, synced to the office when the link returns.">
+<meta property="og:url" content="https://esoramaritime.com/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://esoramaritime.com/assets/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pelorus bridge screen: position, watch tasks, pending approvals and quick actions">
+
+<!-- Twitter / X -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pelorus | Maritime Digital Logbook &amp; Fleet Management">
+<meta name="twitter:description" content="Offline-first digital logbook for merchant ships. Drafted on the bridge, signed by the officer.">
+<meta name="twitter:image" content="https://esoramaritime.com/assets/preview.jpg">
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -129,7 +151,7 @@
 <!-- Hero -->
 <section class="relative px-5 pt-36 pb-10 md:pt-44">
   <div class="mx-auto max-w-6xl text-center">
-    <div class="eyebrow mb-7 inline-flex items-center gap-3" data-a="blur"><span class="dot"></span>Deck log for merchant ships</div>
+    <div class="eyebrow mb-7 inline-flex items-center gap-3" data-a="blur"><span class="dot"></span>Maritime digital logbook for merchant ships</div>
     <h1 class="font-display mx-auto max-w-5xl text-[clamp(44px,8.4vw,112px)] font-bold leading-[.96] tracking-[-.035em] text-slate-900" data-a="blur">
       The deck log,<br>written the way <span class="grad">the watch</span> is kept.
     </h1>
@@ -288,14 +310,14 @@
 <!-- Audit -->
 <section id="audit" class="px-5 py-20">
   <div class="mx-auto max-w-6xl">
-    <div class="eyebrow mb-5" data-a="up">Audit mode</div>
+    <div class="eyebrow mb-5" data-a="up">Audit mode · Inspection-ready</div>
     <h2 class="font-display max-w-4xl text-4xl font-semibold leading-[1.05] tracking-tight text-slate-900 md:text-6xl" data-a="up">Pick the days the inspector asked for. Hand over a closed package.</h2>
-    <p class="mt-6 max-w-3xl text-lg text-muted" data-a="up">Audit mode builds a fixed record for a chosen date range: an unchangeable PDF in the page layout a surveyor expects, the hash chain that proves nothing was edited afterwards, every signature, and who entered each line.</p>
+    <p class="mt-6 max-w-3xl text-lg text-muted" data-a="up">Audit mode makes the ship inspection-ready: PSC, flag, class, ISM and tanker vetting. It builds a fixed record for a chosen date range: an unchangeable PDF in the page layout a surveyor expects, the hash chain that proves nothing was edited afterwards, every signature, and who entered each line.</p>
 
     <div class="mt-12 grid gap-4 lg:grid-cols-2">
       <div class="glass tile p-8" data-a="up">
         <div class="seg flex flex-wrap" role="tablist" aria-label="Inspection type" id="seg-audit">
-          <button role="tab" aria-selected="true" data-k="psc">PSC</button><button role="tab" aria-selected="false" data-k="flag">Flag</button><button role="tab" aria-selected="false" data-k="class">Class</button><button role="tab" aria-selected="false" data-k="ism">ISM internal</button>
+          <button role="tab" aria-selected="true" data-k="psc">PSC</button><button role="tab" aria-selected="false" data-k="flag">Flag</button><button role="tab" aria-selected="false" data-k="class">Class</button><button role="tab" aria-selected="false" data-k="ism">ISM internal</button><button role="tab" aria-selected="false" data-k="tmsa">TMSA / vetting</button>
         </div>
         <p class="mt-6 min-h-[96px] text-[15px] text-muted" id="audit-note" aria-live="polite">Port State Control usually asks for a specific window: the last 14 days of steering gear tests, the arrival draft, the passage plan check. Choose the range, print or send the PDF, and keep looking at the officer, not the pages.</p>
         <ul class="mt-4 divide-y divide-slate-200 text-sm text-muted">
@@ -587,9 +609,10 @@ document.addEventListener("DOMContentLoaded", function () {
       psc: "Port State Control usually asks for a specific window: the last 14 days of steering gear tests, the arrival draft, the passage plan check. Choose the range, print or send the PDF, and keep looking at the officer, not the pages.",
       flag: "Flag inspections look at the record as the flag defines it. The package keeps the book's own page order and shows each signature where the paper page would carry it.",
       "class": "Class surveyors check entries against their survey items. Pick the period since the last survey and the package lists every entry, every revision, and the chain that ties them.",
+      tmsa: "Tanker operators prepare for vetting inspections and TMSA-related audits. The package puts the signed record, every revision and the hash chain in one place, so the evidence is ready when asked. Pelorus supplies the record. It does not map to TMSA elements, score a ship, or claim TMSA compliance.",
       ism: "For the ISM internal audit, the package shows missed or late watch entries and every office revision with its reason, so findings come from the record, not from memory."
     };
-    var labels = { psc: "PSC", flag: "FLAG", "class": "CLASS", ism: "ISM INTERNAL" };
+    var labels = { psc: "PSC", flag: "FLAG", "class": "CLASS", ism: "ISM INTERNAL", tmsa: "TMSA / VETTING" };
     var tabs = $$("#seg-audit button");
     tabs.forEach(function (b) {
       b.addEventListener("click", function () {
