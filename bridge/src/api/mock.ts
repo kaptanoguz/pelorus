@@ -31,6 +31,8 @@ import type {
   Officer,
   OperationalNote,
   OrderStatus,
+  TmsaElement,
+  TmsaTag,
   QueuedEntry,
   SigningPolicy,
   SuggestedEvent,
@@ -510,6 +512,23 @@ function update(entryId: string, revision: number, change: (e: QueuedEntry) => Q
   return next;
 }
 
+/** Titles of the 13 TMSA 3 elements, for the demo only; the ship server serves the real list. */
+const DEMO_TMSA_ELEMENTS: TmsaElement[] = [
+  "Management, Leadership and Accountability",
+  "Recruitment and Management of Shore-Based Personnel",
+  "Recruitment and Management of Vessel Personnel",
+  "Vessel Reliability and Maintenance, including Critical Equipment",
+  "Navigational Safety",
+  "Cargo, Ballast, Tank Cleaning, Bunkering, Mooring and Anchoring Operations",
+  "Management of Change",
+  "Incident Reporting, Investigation and Analysis",
+  "Safety Management",
+  "Environmental and Energy Management",
+  "Emergency Preparedness and Contingency Planning",
+  "Measurement, Analysis and Improvement",
+  "Maritime Security",
+].map((title, i) => ({ number: i + 1, title, summary: "" }));
+
 export const mockBridgeApi: BridgeApi = {
   isDemo: true,
 
@@ -586,6 +605,15 @@ export const mockBridgeApi: BridgeApi = {
   acknowledgeOrder: () =>
     respond(() => {
       throw new SignRefused(DEMO_ORDER_REFUSED);
+    }),
+
+  getTmsaElements: () => respond((): TmsaElement[] => DEMO_TMSA_ELEMENTS),
+
+  getTmsaTags: () => respond((): TmsaTag[] => []),
+
+  tagTmsa: () =>
+    respond(() => {
+      throw new SignRefused("Demo data cannot be tagged. Connect the ship server.");
     }),
 
   issueOrder: () =>

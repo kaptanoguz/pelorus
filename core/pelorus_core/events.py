@@ -318,6 +318,42 @@ class VoyagePlanned(Model):
         return data
 
 
+# --- TMSA evidence tag stream (stream_id = tag_id) -----------------------------
+
+
+class TmsaTagTarget(StrEnum):
+    ENTRY = "entry"  # a log entry (target_id = entry_id)
+    ORDER = "order"  # a master's order (target_id = order_id)
+
+
+class TmsaTagged(Model):
+    """An officer tagged a record on board as evidence for one TMSA element. The tag is its own event: the
+    tagged entry or order is never touched, so its signature and hash stay as they were. A tag is the officer's
+    own classification, not an assessment."""
+
+    event_type: Literal["TmsaTagged"] = "TmsaTagged"
+    tag_id: UUID
+    target_kind: TmsaTagTarget
+    target_id: UUID
+    element: int = Field(ge=1, le=13)
+    note: str = Field(default="", max_length=300)
+    tagged_by: str = Field(min_length=1)
+    tagged_by_name: str = Field(min_length=1)
+    tagged_by_rank: Rank
+    tagged_at: AwareDatetime
+
+
+class TmsaTagRemoved(Model):
+    """The tag no longer applies. It stays in the chain with who removed it and why."""
+
+    event_type: Literal["TmsaTagRemoved"] = "TmsaTagRemoved"
+    tag_id: UUID
+    removed_by: str = Field(min_length=1)
+    removed_by_name: str = Field(min_length=1)
+    removed_at: AwareDatetime
+    reason: str = Field(min_length=3, max_length=300)
+
+
 LogEvent = LogCreated | LogApproved | LogDismissed | LogCorrectionRequested | LogSigned
 ChecklistEvent = (
     ChecklistStarted | ChecklistItemCompleted | ChecklistItemNotApplicable | ChecklistCompleted | ChecklistAbandoned
@@ -326,8 +362,10 @@ PageEvent = PageCountersigned
 OrderEvent = OrderIssued | OrderAcknowledged
 TankEvent = TankSounded
 VoyageEvent = VoyagePlanned
+TmsaEvent = TmsaTagged | TmsaTagRemoved
 Payload = Annotated[
-    LogEvent | ChecklistEvent | PageEvent | OrderEvent | TankEvent | VoyageEvent, Field(discriminator="event_type")
+    LogEvent | ChecklistEvent | PageEvent | OrderEvent | TankEvent | VoyageEvent | TmsaEvent,
+    Field(discriminator="event_type"),
 ]
 
 

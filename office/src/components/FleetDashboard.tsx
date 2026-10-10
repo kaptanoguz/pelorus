@@ -27,6 +27,7 @@ import { OverdueCountersigns, UnreadOrders } from "./AlertSections";
 import { MissingWatchAlerts } from "./MissingWatchAlerts";
 import { CrewView } from "./CrewView";
 import { InspectionView } from "./InspectionView";
+import { TmsaDashboard } from "./TmsaDashboard";
 import { OfficeDashboardView, useFleetOverview } from "./OfficeDashboardView";
 import { PdfButtons } from "./PdfButtons";
 import { Empty, Stat } from "./ui";
@@ -38,7 +39,7 @@ import { Empty, Stat } from "./ui";
 const ZONES = Array.from({ length: 27 }, (_, i) => (i - 12) * 60);
 const MAX_DAYS = 31;
 
-type View = "overview" | "logbook" | "alerts" | "inspection" | "crew";
+type View = "overview" | "logbook" | "alerts" | "inspection" | "tmsa" | "crew";
 
 interface Props {
   api: FleetApi;
@@ -99,6 +100,7 @@ export function FleetDashboard({ api, now = new Date(), onSignOut, initialView =
                     ["logbook", "Fleet log"],
                     ["alerts", "Alerts"],
                     ["inspection", "Inspection mode"],
+                    ["tmsa", "TMSA evidence"],
                     ["crew", "Crew"],
                   ] as const
                 ).map(([id, label]) => (
@@ -196,7 +198,9 @@ export function FleetDashboard({ api, now = new Date(), onSignOut, initialView =
             <Empty>{vessels.isPending ? "Loading the fleet…" : "No vessels are configured on the office server."}</Empty>
           ) : view === "crew" ? (
             <CrewView api={api} vesselId={vesselId} vesselName={vessel?.name ?? vesselId} />
-          ) : rangeError ? null : view === "inspection" ? (
+          ) : rangeError ? null : view === "tmsa" ? (
+            <TmsaDashboard api={api} vesselId={vesselId} from={from} to={to} utcOffsetMin={utcOffsetMin} />
+          ) : view === "inspection" ? (
             <InspectionView api={api} vesselId={vesselId} book={book} from={from} to={to} utcOffsetMin={utcOffsetMin} now={now} />
           ) : view === "alerts" ? (
             <div className="min-h-0 flex-1 overflow-auto">

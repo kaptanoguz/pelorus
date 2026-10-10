@@ -24,6 +24,9 @@ import type {
   ManualEntryRequest,
   OperationalNote,
   OrderStatus,
+  TmsaElement,
+  TmsaTag,
+  TmsaTagRequest,
   QueuedEntry,
   QuickEntryRequest,
   SignRequest,
@@ -143,6 +146,12 @@ export interface BridgeApi {
    * 409 `superseded` / `already_acknowledged` arrive as SignRefused.
    */
   acknowledgeOrder(req: AcknowledgeOrderRequest): Promise<OrderStatus>;
+  /** The 13 TMSA elements an officer can tag a record to. */
+  getTmsaElements(): Promise<TmsaElement[]>;
+  /** Tags on one log entry or order (active ones, newest first). */
+  getTmsaTags(targetId: string): Promise<TmsaTag[]>;
+  /** An officer tags an entry or order as evidence for a TMSA element, with their PIN. Never queued offline. */
+  tagTmsa(req: TmsaTagRequest): Promise<TmsaTag>;
   /** The master issues a standing or night order with their PIN (core OrderIssued). A new text replaces the old one. */
   issueOrder(req: IssueOrderRequest): Promise<OrderStatus>;
   /** Manual fallback for a draft field the NMEA feed left empty. A new revision of the draft, source "officer". */

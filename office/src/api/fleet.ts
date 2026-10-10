@@ -331,7 +331,66 @@ export interface CrewAssignResult {
   temporary_pin: string;
 }
 
+// --- TMSA evidence coverage (core/pelorus_core/tmsa_models.py, tmsa_router.py) ---
+
+export interface TmsaEvidence {
+  kind: "entry" | "order";
+  ref_id: string;
+  title: string;
+  occurred_at: string;
+  book: Book | null;
+  entry_code: string | null;
+  signed_by: string | null;
+  /** `mapping`: a Pelorus rule matched the record. `manual`: an officer tagged it on board. */
+  via: "mapping" | "manual";
+  rule_id: string | null;
+  rule_label: string | null;
+  tag_id: string | null;
+  tag_note: string | null;
+  tagged_by_name: string | null;
+}
+
+export interface TmsaRuleStatus {
+  rule_id: string;
+  label: string;
+  scored: boolean;
+  count: number;
+  met: boolean;
+}
+
+export interface TmsaElementReadiness {
+  number: number;
+  title: string;
+  summary: string;
+  rules: TmsaRuleStatus[];
+  /** Scored rules with a signed record, percent; null when the element has no scored rule. */
+  coverage_pct: number | null;
+  mapped_count: number;
+  manual_count: number;
+  latest: TmsaEvidence[];
+}
+
+export interface TmsaReadiness {
+  vessel_id: string;
+  start: string;
+  end: string;
+  utc_offset_min: number;
+  disclaimer: string;
+  overall_pct: number | null;
+  elements: TmsaElementReadiness[];
+  last_received_at: string | null;
+}
+
+export interface TmsaQuery {
+  vesselId: string;
+  from: string;
+  to: string;
+  utcOffsetMin: number;
+}
+
 export interface FleetApi {
+  getTmsaReadiness(q: TmsaQuery): Promise<TmsaReadiness>;
+  getTmsaEvidence(q: TmsaQuery & { element: number }): Promise<TmsaEvidence[]>;
   getCrew(vesselId: string): Promise<CrewAssignment[]>;
   assignCrew(vesselId: string, body: CrewAssignmentInput): Promise<CrewAssignResult>;
   getInspection(q: LogbookQuery): Promise<Inspection>;
@@ -403,7 +462,15 @@ export function httpFleetApi(baseUrl: string, token: string, fetcher: typeof fet
     return { blob: await res.blob(), filename: named ?? fallbackName };
   }
 
+  const period = (q: TmsaQuery) => new URLSearchParams({ from: q.from, to: q.to, tz: String(q.utcOffsetMin) });
+
   return {
+    getTmsaReadiness: (q) =>
+      get<TmsaReadiness>(`/v1/fleet/vessels/${encodeURIComponent(q.vesselId)}/tmsa-readiness?${period(q)}`),
+    getTmsaEvidence: (q) =>
+      get<TmsaEvidence[]>(
+        `/v1/fleet/vessels/${encodeURIComponent(q.vesselId)}/tmsa/elements/${q.element}/evidence?${period(q)}`,
+      ),
     getCrew: (vesselId) => get<CrewAssignment[]>(`/v1/fleet/vessels/${encodeURIComponent(vesselId)}/crew`),
     assignCrew: (vesselId, body) =>
       get<CrewAssignResult>(`/v1/fleet/vessels/${encodeURIComponent(vesselId)}/crew`, body),

@@ -22,6 +22,7 @@ import type { AssignedChecklist, FieldValue, Officer, QueuedEntry, SourceKind } 
 import { formatClock, parseCoordinate } from "../lib/format";
 import { ChecklistDialog } from "./ChecklistDialog";
 import { DismissDialog } from "./DismissDialog";
+import { TmsaTagDialog } from "./TmsaTagDialog";
 import { CheckIcon, ClockIcon, DocIcon, InboxIcon, ListIcon, XIcon } from "./icons";
 import { Panel } from "./Panel";
 import { PinSignatureModal, RANK_LABEL } from "./PinSignatureModal";
@@ -538,9 +539,27 @@ export function EntryActionModal({ entryId, onClose }: { entryId: string; onClos
 
 const DOT_TONE = { ok: "bg-ok", caution: "bg-caution", alarm: "bg-alarm" } as const;
 
+/** Opens the TMSA tag dialog for one feed line or note. */
+function TmsaTagButton({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`Tag as TMSA evidence: ${label}`}
+      className="min-h-touch shrink-0 rounded-lg border border-line px-3 text-xs font-medium text-muted hover:text-ink"
+    >
+      TMSA
+    </button>
+  );
+}
+
+type TagTarget = { kind: "entry" | "order"; id: string; label: string };
+
 export function RecentActivityPanel() {
   const query = useRecentActivity();
+  const [tagging, setTagging] = useState<TagTarget | null>(null);
   return (
+    <>
     <Panel title="Recent activity" icon={<ListIcon />} query={query} empty="No recent activity.">
       {(items) => (
         <ul className="flex flex-col">
@@ -550,17 +569,24 @@ export function RecentActivityPanel() {
               <span className="w-12 shrink-0 font-mono text-sm text-muted">{hhmm(a.at)}</span>
               <span className="min-w-0 flex-1 text-sm text-ink">{a.text}</span>
               <Tag>{a.tag}</Tag>
+              {a.target_kind && a.target_id && (
+                <TmsaTagButton label={a.text} onClick={() => setTagging({ kind: a.target_kind!, id: a.target_id!, label: a.text })} />
+              )}
             </li>
           ))}
         </ul>
       )}
     </Panel>
+      {tagging && <TmsaTagDialog kind={tagging.kind} targetId={tagging.id} label={tagging.label} onClose={() => setTagging(null)} />}
+    </>
   );
 }
 
 export function OperationalNotesPanel() {
   const query = useOperationalNotes();
+  const [tagging, setTagging] = useState<TagTarget | null>(null);
   return (
+    <>
     <Panel title="Operational notes" icon={<DocIcon />} query={query} empty="No operational notes.">
       {(notes) => (
         <ul className="flex flex-col gap-3">
@@ -576,10 +602,15 @@ export function OperationalNotesPanel() {
                 </span>
                 <span className="text-sm text-muted">{n.text}</span>
               </span>
+              <span className="ml-auto self-start">
+                <TmsaTagButton label={n.title} onClick={() => setTagging({ kind: "order", id: n.id, label: n.title })} />
+              </span>
             </li>
           ))}
         </ul>
       )}
     </Panel>
+      {tagging && <TmsaTagDialog kind={tagging.kind} targetId={tagging.id} label={tagging.label} onClose={() => setTagging(null)} />}
+    </>
   );
 }

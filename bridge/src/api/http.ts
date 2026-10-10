@@ -42,6 +42,9 @@ import type {
   ManualEntryRequest,
   QuickEntryRequest,
   OrderStatus,
+  TmsaElement,
+  TmsaTag,
+  TmsaTagRequest,
   QueuedEntry,
   SignRequest,
   SigningPolicy,
@@ -106,6 +109,9 @@ export type ShipEntriesApi = Pick<
   | "getOrders"
   | "acknowledgeOrder"
   | "issueOrder"
+  | "getTmsaElements"
+  | "getTmsaTags"
+  | "tagTmsa"
   | "setSensorField"
   | "renameMember"
   | "changePin"
@@ -248,6 +254,9 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
     acknowledgeOrder: ({ order_id, ...body }: AcknowledgeOrderRequest) =>
       call<OrderStatus>("POST", `/v1/orders/${encodeURIComponent(order_id)}/acknowledge`, body),
     issueOrder: (req: IssueOrderRequest) => call<OrderStatus>("POST", "/v1/orders", req),
+    getTmsaElements: () => call<TmsaElement[]>("GET", "/v1/tmsa/elements"),
+    getTmsaTags: (targetId: string) => call<TmsaTag[]>("GET", `/v1/tmsa/tags?target_id=${encodeURIComponent(targetId)}`),
+    tagTmsa: (req: TmsaTagRequest) => call<TmsaTag>("POST", "/v1/tmsa/tags", req),
     setSensorField: ({ entry_id, field, revision, officer_id, value }: SensorFieldRequest) =>
       call<QueuedEntry>("PATCH", `/v1/entries/${encodeURIComponent(entry_id)}/fields/${encodeURIComponent(field)}`, {
         revision,

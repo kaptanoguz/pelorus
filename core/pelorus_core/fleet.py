@@ -28,7 +28,15 @@ from uuid import UUID
 from pydantic import AwareDatetime, Field
 
 from .countersign import _tz, current_sign_hash, fold_page, page_entries, page_status, page_stream_id
-from .events import EventEnvelope, LogEvent, OrderAcknowledged, OrderIssued, PageCountersigned
+from .events import (
+    EventEnvelope,
+    LogEvent,
+    OrderAcknowledged,
+    OrderIssued,
+    PageCountersigned,
+    TmsaTagged,
+    TmsaTagRemoved,
+)
 from .models import Book, FieldValue, Model, Rank
 from .projection import EntryState, EntryStatus, InvalidTransition, fold
 from .sync.protocol import ChainHead
@@ -185,6 +193,17 @@ class FleetReader:
             elif isinstance(payload, OrderAcknowledged):
                 acks[payload.order_id].append(payload)
         return [(o, [a for a in acks[oid] if a.order_sign_hash == o.sign_hash]) for oid, o in issued.items()]
+
+    def tmsa_events(self) -> list[TmsaTagged | TmsaTagRemoved]:
+        """The TMSA evidence tags and removals in the mirror, oldest first."""
+        with self._open() as (mirror, _):
+            if mirror is None:
+                return []
+            rows = mirror.execute(
+                "SELECT body FROM ship_events WHERE json_extract(body, '$.payload.event_type')"
+                " IN ('TmsaTagged', 'TmsaTagRemoved') ORDER BY sequence"
+            ).fetchall()
+        return [EventEnvelope.model_validate_json(r[0]).payload for r in rows]  # type: ignore[misc]
 
     def logbook(self, book: Book, start: date, end: date, utc_offset_min: int, signed_only: bool) -> FleetLogbook:
         if end < start:
@@ -454,4 +473,8 @@ def create_router(
     from .fleet_inspection import add_routes as add_inspection_routes
 
     add_inspection_routes(router, reader, vessel_names, particulars or {}, public_url, clock)
+
+    from .tmsa_router import add_office_routes
+
+    add_office_routes(router, reader)
     return router

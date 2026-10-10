@@ -500,6 +500,42 @@ export interface ActivityItem {
   /** Tag shown on the right, e.g. DECK, NAVIGATION, SYSTEM. */
   tag: string;
   tone: "ok" | "caution" | "alarm";
+  /** The log entry or order the line is about, when an officer can tag it as TMSA evidence. */
+  target_kind?: TmsaTarget | null;
+  target_id?: string | null;
+}
+
+/** core: events.TmsaTagTarget. */
+export type TmsaTarget = "entry" | "order";
+
+/** core: tmsa_models.TmsaElement (OCIMF TMSA 3 element titles, Pelorus's own summaries). */
+export interface TmsaElement {
+  number: number;
+  title: string;
+  summary: string;
+}
+
+/** core: tmsa_router.Tag. A tag is its own event; the tagged record is not touched. */
+export interface TmsaTag {
+  tag_id: string;
+  target_kind: TmsaTarget;
+  target_id: string;
+  element: number;
+  element_title: string;
+  note: string;
+  tagged_by_name: string;
+  tagged_at: string;
+}
+
+export interface TmsaTagRequest {
+  target_kind: TmsaTarget;
+  target_id: string;
+  element: number;
+  note: string;
+  /** Idempotency key: a retry of the same press cannot tag twice. */
+  tag_id: string;
+  officer_id: string;
+  pin: string;
 }
 
 /** A free-text operational note (master's or OOW's), not a log entry. */
