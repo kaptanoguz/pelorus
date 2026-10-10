@@ -1,7 +1,7 @@
 import { NAV_STALE_MS, bridgeApi, useBridgeStatus } from "./api/queries";
 import { AppShell } from "./components/AppShell";
 import { BridgeDashboard } from "./components/BridgeDashboard";
-import { EngineStatusboard } from "./components/EngineStatusboard";
+import { EngineTelemetry } from "./components/EngineTelemetry";
 import { LicenseBanner } from "./components/LicenseBanner";
 import { LoginScreen } from "./components/LoginScreen";
 import { ManualView, ReportsView, SettingsView, TasksView, VoyageView } from "./components/ScreenViews";
@@ -55,7 +55,7 @@ export function App() {
       ) : view === "tanks" ? (
         <TankRobView />
       ) : view === "engine" ? (
-        <EngineStatusboard />
+        <EngineTelemetry />
       ) : view === "voyage" ? (
         <VoyageView />
       ) : view === "logbook" ? (

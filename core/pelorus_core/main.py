@@ -5,6 +5,8 @@ It mounts the ship-side routers and nothing else:
 - ``auth.api``: crew accounts and ``POST /v1/entries/{id}/sign`` (PIN, role)
 - ``tank_soundings``: tank ROB readings and alerts under ``/v1/tank-soundings``
 - ``tasks_router``: the bridge To-do reminders (``/v1/todos``) and the engine statusboard (``/v1/statusboard``)
+- ``hub``: suggested log actions for the ship's state (``/v1/hub``); ``emissions``: the live carbon wallet
+  (``/v1/emissions``)
 - ``entries_api``: the approval queue, approve and dismiss
 - ``validation``: ``POST /v1/entries/{id}/validate`` and
   ``GET /v1/validation/missing-watches``; approve and sign answer 422 on
@@ -94,8 +96,12 @@ from .checklist_api import create_router as checklist_router
 from .checklist_api import load_templates, template_problems
 from .countersign import CountersignService
 from .countersign import create_router as countersign_router
+from .emissions import WalletService
+from .emissions import create_router as emissions_router
 from .entries_api import create_router as entries_router
 from .form_options import FormOptionsService
+from .hub import HubService
+from .hub import create_router as hub_router
 from .license_api import ReadOnlyMiddleware
 from .license_api import create_router as license_router
 from .license_validator import LicenseGuard, bypass_enabled, embedded_public_key, hardware_id
@@ -273,13 +279,12 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
     voyage_service = VoyageService(services.logbook)
     app.include_router(voyage_router(voyage_service, services.directory))
     rob_service = TankSoundingService(services.logbook, services.rob_config)
+    statusboard = StatusboardService(services.logbook, rob_service, services.logbook.clock)
     app.include_router(
-        tasks_router(
-            TodoService(services.logbook, profile, voyage_service, rob_service),
-            StatusboardService(services.logbook, rob_service, services.logbook.clock),
-            services.auth,
-        )
+        tasks_router(TodoService(services.logbook, profile, voyage_service, rob_service), statusboard, services.auth)
     )
+    app.include_router(hub_router(HubService(services.logbook)))
+    app.include_router(emissions_router(WalletService(statusboard, profile), services.auth))
     form_options_service = FormOptionsService(
         services.logbook,
         services.directory,

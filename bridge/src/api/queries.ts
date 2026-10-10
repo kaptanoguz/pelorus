@@ -220,6 +220,8 @@ function showDraft(client: ReturnType<typeof useQueryClient>, entry: QueuedEntry
   // A new draft can close a to-do and moves the engine statusboard's hours.
   void client.invalidateQueries({ queryKey: todosKey });
   void client.invalidateQueries({ queryKey: statusboardKey });
+  // A vessel status or bunkering line changes what the hub suggests.
+  void client.invalidateQueries({ queryKey: hubKey });
   return client.invalidateQueries({ queryKey: pendingKey });
 }
 
@@ -272,6 +274,25 @@ export function useSaveTodoSchedule() {
       client.setQueryData(todoScheduleKey, v);
       void client.invalidateQueries({ queryKey: todosKey });
     },
+  });
+}
+
+export const hubKey = ["hub"] as const;
+
+export const useHub = () => useQuery({ queryKey: hubKey, queryFn: () => bridgeApi.getHub(), refetchInterval: 20_000 });
+
+export const walletKey = ["carbon-wallet"] as const;
+
+export const useCarbonWallet = () =>
+  useQuery({ queryKey: walletKey, queryFn: () => bridgeApi.getCarbonWallet(), refetchInterval: 60_000 });
+
+export function useSaveCarbonQuota() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (req: import("./types").CarbonQuotaRequest) => bridgeApi.saveCarbonQuota(req),
+    retry: false,
+    networkMode: "always",
+    onSuccess: (v) => client.setQueryData(walletKey, v),
   });
 }
 

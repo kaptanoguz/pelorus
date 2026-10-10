@@ -19,6 +19,8 @@ import { newRequestId } from "../lib/requestId";
 import { ShipServerUnreachable, SignRefused, type BridgeApi } from "./client";
 import { DEMO_LOG_CODES } from "./demoLogCodes";
 import type {
+  CarbonWallet,
+  HubView,
   RobOverview,
   Statusboard,
   TodoList,
@@ -735,6 +737,45 @@ export const mockBridgeApi: BridgeApi = {
   saveTodoSchedule: () =>
     respond(() => {
       throw new SignRefused("Demo data: reminder times are kept on the ship server.");
+    }),
+  getHub: () =>
+    respond(
+      (): HubView => ({
+        status: null,
+        status_at: null,
+        place: null,
+        bunkering_open: false,
+        suggestions: [
+          {
+            suggestion_id: "set_status",
+            title: "Set the vessel status",
+            reason: "At sea, at anchor, alongside: the hub follows it",
+            emphasis: "primary",
+            action: { kind: "form", quick_event: null, book: "deck", entry_code: "VESSEL_STATUS", defaults: {}, view: null },
+          },
+        ],
+      }),
+    ),
+  getCarbonWallet: () =>
+    respond(
+      (): CarbonWallet => ({
+        label: "Internal estimate",
+        basis: "Fuel from the last two daily tank soundings, scaled to 24 h, times the IMO default carbon factor. Not a DCS, MRV or ETS report.",
+        generated_at: new Date().toISOString(),
+        quota_t_co2_per_day: null,
+        used_t_co2_24h: null,
+        percent: null,
+        remaining_t_co2: null,
+        level: "no_data",
+        products: [],
+        notes: [],
+        quota_set_by: null,
+        quota_set_at: null,
+      }),
+    ),
+  saveCarbonQuota: () =>
+    respond(() => {
+      throw new SignRefused("Demo data: the carbon budget is kept on the ship server.");
     }),
   getStatusboard: () =>
     respond(

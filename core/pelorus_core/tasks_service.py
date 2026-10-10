@@ -390,6 +390,10 @@ class StatusboardService:
             )
         return out
 
+    def fuel_use(self) -> tuple[list[FuelProduct], str | None]:
+        """Fuel consumption per 24 h by product, and why a tank is left out; shared with the carbon wallet."""
+        return self._fuel(self.tanks.overview())
+
     def _fuel(self, overview: RobOverview) -> tuple[list[FuelProduct], str | None]:
         """Consumption between the last two readings of each fuel tank. Only when the last one is a daily reading:
         after bunkering or a transfer the difference is not consumption."""
