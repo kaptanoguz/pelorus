@@ -1,24 +1,20 @@
 import { NAV_STALE_MS, bridgeApi, useBridgeStatus } from "./api/queries";
 import { AppShell } from "./components/AppShell";
-import { CountersignPanel } from "./components/CountersignPanel";
-import { DashboardLayout } from "./components/DashboardLayout";
+import { BridgeDashboard } from "./components/BridgeDashboard";
+import { EngineStatusboard } from "./components/EngineStatusboard";
 import { LicenseBanner } from "./components/LicenseBanner";
 import { LoginScreen } from "./components/LoginScreen";
-import { DynamicLogEntryForm } from "./components/DynamicLogEntryForm";
-import { OperationalNotesPanel, PendingQueuePanel, RecentActivityPanel, TasksPanel } from "./components/panels";
-import { LogbookPageTable } from "./components/LogbookPageTable";
 import { ManualView, ReportsView, SettingsView, TasksView, VoyageView } from "./components/ScreenViews";
 import { LogbookScreen } from "./components/LogbookScreen";
 import { OrdersView } from "./components/OrdersView";
 import { TankRobView } from "./components/TankRobView";
-import { QuickEventsPanel } from "./components/QuickEventsPanel";
 import { TopStatusBar } from "./components/TopStatusBar";
 import { useNow } from "./lib/useNow";
 import { useWatchOfficer } from "./state/useWatchOfficer";
 import { useSessionStore } from "./state/sessionStore";
 import { useViewStore } from "./state/viewStore";
 
-function StatusRow() {
+function StatusRow({ compact = false }: { compact?: boolean }) {
   const now = useNow();
   const q = useBridgeStatus();
   return (
@@ -29,6 +25,7 @@ function StatusRow() {
       statusAt={q.dataUpdatedAt}
       serverReachable={q.isSuccess && !q.isError}
       navStaleMs={NAV_STALE_MS}
+      compact={compact}
     />
   );
 }
@@ -57,6 +54,8 @@ export function App() {
         <OrdersView />
       ) : view === "tanks" ? (
         <TankRobView />
+      ) : view === "engine" ? (
+        <EngineStatusboard />
       ) : view === "voyage" ? (
         <VoyageView />
       ) : view === "logbook" ? (
@@ -70,17 +69,7 @@ export function App() {
       ) : view === "settings" ? (
         <SettingsView />
       ) : (
-        <DashboardLayout
-          statusBar={<StatusRow />}
-          tasks={<TasksPanel />}
-          queue={<PendingQueuePanel />}
-          quickEvents={<QuickEventsPanel />}
-          entryForm={<DynamicLogEntryForm />}
-          activity={<RecentActivityPanel />}
-          notes={<OperationalNotesPanel />}
-          countersign={<CountersignPanel />}
-          logbook={<LogbookPageTable />}
-        />
+        <BridgeDashboard statusBar={<StatusRow compact />} />
       )}
     </AppShell>
   );

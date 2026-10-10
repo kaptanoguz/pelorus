@@ -17,6 +17,8 @@ export interface TopStatusBarProps extends HealthInput {
   voyage?: Voyage | null;
   /** Retry the ship server (shown while it is offline). */
   onRetry?: () => void;
+  /** The all-in-one bridge screen: no vessel card (the header has the name) and a short health block. */
+  compact?: boolean;
 }
 
 /** PC clock vs GNSS UTC beyond this is flagged. */
@@ -165,6 +167,14 @@ function NavCard(props: TopStatusBarProps & { navOff: { label: string; detail: s
 /** Top row: vessel, navigation from the NMEA snapshot, and feed health. */
 export function TopStatusBar(props: TopStatusBarProps) {
   const navOff = navUnavailable(props);
+  if (props.compact) {
+    return (
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.34fr)]">
+        <NavCard {...props} navOff={navOff} />
+        <SystemHealth {...props} onRetry={props.onRetry} compact />
+      </div>
+    );
+  }
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(16rem,1fr)_minmax(0,2.6fr)_minmax(15rem,1fr)]">
       <VesselCard status={props.status} navOff={navOff} />

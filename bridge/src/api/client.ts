@@ -17,6 +17,10 @@ import type {
   SensorFieldRequest,
   LicenseStatus,
   RobOverview,
+  Statusboard,
+  TodoList,
+  TodoSchedule,
+  TodoScheduleRequest,
   TankSoundingRequest,
   TankStatus,
   LogCode,
@@ -128,6 +132,12 @@ export interface BridgeApi {
   getSigningPolicy(): Promise<SigningPolicy>;
   /** Tank ROB per tank, product totals and alerts (core tank_soundings.py). */
   getTankRob(): Promise<RobOverview>;
+  /** Reminders due now and next, derived on the ship server from the schedule and the log. */
+  getTodos(): Promise<TodoList>;
+  getTodoSchedule(): Promise<TodoSchedule>;
+  saveTodoSchedule(req: TodoScheduleRequest): Promise<TodoSchedule>;
+  /** Engine running hours, fuel consumption and tank levels; only what the log and soundings hold. */
+  getStatusboard(): Promise<Statusboard>;
   /** Record a sounding. Never queued offline: the ship server checks it against the tank. */
   recordTankSounding(req: TankSoundingRequest): Promise<TankStatus>;
   /** Licence state of the ship server. Read-only mode closes new records and signatures, never reading or PDF export. */

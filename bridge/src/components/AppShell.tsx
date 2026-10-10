@@ -4,7 +4,7 @@ import type { Officer, SyncStatus } from "../api/types";
 import { formatAge } from "../lib/format";
 import { useNow } from "../lib/useNow";
 import { THEMES, THEME_LABEL, useThemeStore } from "../state/themeStore";
-import { BookIcon, ChartIcon, CompassIcon, DocIcon, EditIcon, GearIcon, HomeIcon, MoreIcon, PelorusMark, TankIcon, TaskIcon } from "./icons";
+import { BookIcon, ChartIcon, CompassIcon, DocIcon, EditIcon, EngineIcon, GearIcon, HomeIcon, MoreIcon, PelorusMark, TankIcon, TaskIcon } from "./icons";
 import { useViewStore, type View } from "../state/viewStore";
 import { AccountModal } from "./AccountModal";
 import { ThemeToggle } from "./ThemeToggle";
@@ -23,15 +23,16 @@ const NAV: Record<View, NavItem> = {
   tasks: { label: "Tasks", icon: <TaskIcon />, view: "tasks" },
   orders: { label: "Orders", icon: <DocIcon />, view: "orders" },
   tanks: { label: "Tanks", icon: <TankIcon />, view: "tanks" },
+  engine: { label: "Engine", icon: <EngineIcon />, view: "engine" },
   reports: { label: "Reports", icon: <ChartIcon />, view: "reports" },
   manual: { label: "Manual", icon: <EditIcon />, view: "manual" },
   settings: { label: "Settings", icon: <GearIcon />, view: "settings" },
 };
 
 /** Desktop top bar: everything. Mobile bottom bar: the first four, the rest under More. */
-const TOPNAV: View[] = ["home", "voyage", "logbook", "tasks", "orders", "tanks", "reports", "manual"];
+const TOPNAV: View[] = ["home", "voyage", "logbook", "tasks", "orders", "tanks", "engine", "reports", "manual"];
 const BOTTOM: View[] = ["home", "voyage", "logbook", "tasks"];
-const MORE: View[] = ["orders", "tanks", "reports", "manual", "settings"];
+const MORE: View[] = ["orders", "tanks", "engine", "reports", "manual", "settings"];
 
 const RANK_SHORT: Record<string, string> = {
   master: "Master",
