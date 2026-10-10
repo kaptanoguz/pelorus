@@ -327,6 +327,34 @@
 </div>
 
 <!-- ============================================================ -->
+<h1 class="chapter">TMSA kanıtı</h1>
+<p>TMSA (Tanker Management and Self-Assessment, OCIMF) tanker işletmecilerinin kendi kendini değerlendirme programıdır. Pelorus bir gemiyi TMSA'ya göre <b>değerlendirmez</b>. Tek bir şey yapar: gemideki hangi <b>imzalı</b> kayıtların 13 TMSA 3 elementinin her biri için kanıt olabileceğini gösterir. Böylece şirket kendi değerlendirmesini ya da bir vetting denetimini hazırlarken kayıtları çabuk bulur.</p>
+<div class="box info"><b>Ne değildir.</b> Yüzde değerinin adı <i>evidence coverage (internal)</i>, yani kanıt kapsamıdır. TMSA aşaması, puan, SIRE veya vetting sonucu değildir ve uyumluluk beyanı sayılmaz. TMSA'nın dört aşaması ve KPI'ları şirketin kendi değerlendirmesidir, Pelorus bunları hesaplamaz.</div>
+<h2>Bir kayıt nasıl kanıt olur</h2>
+<table>
+<tr><th style="width:26%">Yol</th><th>Ne olur</th></tr>
+<tr><td>Eşleme ile</td><td>Pelorus kendi kayıt kodlarını elementlere eşler: örneğin vardiya devri element 3'e, saatlik mevki ve sefer planı element 5'e, bunker operasyonu element 6'ya, tatbikat ve emniyet testleri element 9'a, MARPOL kayıt defteri girişleri element 10'a. Yalnız <b>imzalı</b> kayıtlar sayılır. Taslaklar ve reddedilen taslaklar hiçbir zaman sayılmaz.</td></tr>
+<tr><td>Zabit etiketi ile</td><td>Bir zabit imzalı bir kaydı ya da bir emri elle bir elemente bağlayabilir, örneğin Kaptan emri ya da bir tatbikat kaydı. Etiket, zabitin adıyla ayrı bir kayıt olarak saklanır. Kaydın veya emrin kendisi ve hash zinciri değişmez.</td></tr>
+</table>
+<p>Element 2 (kara personeli) ve element 7 (değişiklik yönetimi) için gemide bir kayıt türü yoktur. Bu elementlere yalnız zabit etiketiyle kanıt eklenir.</p>
+<h2>Kayıt etiketleme (zabit)</h2>
+<ol class="steps">
+<li><span class="ui">Home</span> ekranında <span class="ui">Recent activity</span> veya <span class="ui">Operational notes</span> içinde, etiketlenecek satırdaki <span class="ui">TMSA</span> düğmesine basın.</li>
+<li><span class="ui">TMSA element</span> seçin, isterseniz kısa bir not yazın.</li>
+<li>İmzalayan zabiti seçin, PIN girin › <span class="ui">Sign</span>. Pencere, satırın zaten hangi elementlere etiketlendiğini listeler.</li>
+</ol>
+<p class="small">Yanlış PIN ile imzalanan etiket yazılmaz. Etiket, gemi sunucusu üzerinden gerekçe yazılarak kaldırılabilir. Kaldırma da bir kayıttır ve eski etiket okunabilir kalır.</p>
+<h2>TMSA evidence sekmesi (ofis)</h2>
+<p>Ofis panelinde <span class="ui">TMSA evidence</span> sekmesi, bir gemi ve seçilen dönem için (en çok 31 gün, gemi saati) şunları gösterir:</p>
+<ul>
+<li>13 element, kapsam çubuğu, imzalı kayıt sayısı ve zabitlerin etiketlediği kayıt sayısı;</li>
+<li>her elementin arkasındaki kurallar (kayıt var mı yok mu renkle gösterilir) ve en son imzalı kayıtlar, imzalayanla birlikte;</li>
+<li><b>Tekrarlayan</b> kurallar (vardiya devri, saatlik mevki, aylık LSA/FFA muayenesi, tatbikat) yüzdeyi belirler. <b>Olaya bağlı</b> kurallar (kaza, bunkerleme, denetim) listelenir, ancak gösterilecek kayıt olmaması hiçbir zaman eksiklik sayılmaz.</li>
+</ul>
+<p>Ofis yalnız imzalı kayıtların salt-okunur kopyasını görür. Ofis kopyasının hash zinciri bozuksa hiçbir şey gösterilmez.</p>
+<p class="small">Pelorus'un TMSA eşlemesi kendi kayıt kodlarını ve her element için kendi tek satırlık anlatımını kullanır. OCIMF'in metnini ya da KPI'larını çoğaltmaz. Bir gemi ya da şirket bu görünüme dayanarak kendini TMSA uyumlu olarak tanıtmamalıdır.</p>
+
+<!-- ============================================================ -->
 <h1 class="chapter">Ayarlar (Kaptan)</h1>
 <p><span class="ui">Settings</span> sekmesindeki değişiklikler Kaptan PIN'i ister.</p>
 <figure class="w70 tall"><img src="img/settings_overview.png"><figcaption>Ayarlar ekranı.</figcaption></figure>
@@ -364,6 +392,7 @@
 <tr><td>Alerts</td><td>Eksik vardiya uyarıları: her gemi günü için 6 adet 4 saatlik vardiyada kaydı olmayanlar.</td></tr>
 <tr><td>Inspection mode</td><td>Denetçi için salt-okunur görünüm: hash zinciri doğrulaması, imzalı satırlar, kontrasign durumu, sayfa mühürleri, <b>Inspection package</b> PDF'i.</td></tr>
 <tr><td>Crew</td><td>Gemiye mürettebat hesabı açma (geçici PIN ile).</td></tr>
+<tr><td>TMSA evidence</td><td>İmzalı kayıtlardan 13 TMSA elementi için kanıt kapsamı (internal). TMSA değerlendirmesi değildir.</td></tr>
 </table>
 <figure><img src="img/office_fleet_log.png"><figcaption>Fleet log: gemi kayıtları, imzalayan ve SHA-256 özetleri.</figcaption></figure>
 <figure><img src="img/office_inspection_mode.png"><figcaption>Inspection mode: “Hash chain verified”, kontrasign edilmiş gün, imzalı satırlar.</figcaption></figure>
@@ -411,6 +440,7 @@
 <tr><td>Gece emrini okudum imzası</td><td>Orders › Read / Okudum › PIN</td></tr>
 <tr><td>Tank iskandili</td><td>Tanks › Sound</td></tr>
 <tr><td>Denetçi PDF'i</td><td>Reports › Inspector export › PIN › Generate PDF</td></tr>
+<tr><td>Kaydı TMSA kanıtı olarak etiketle</td><td>Home › Recent activity / Operational notes › TMSA › element › PIN</td></tr>
 <tr><td>PIN değiştirmek</td><td>Account (sağ üst) › Change PIN</td></tr>
 <tr><td>Gece modu</td><td>Üst çubuk › Night</td></tr>
 <tr><td>Sensörü devre dışı bırakmak</td><td>Settings › NMEA feed › Disable Sensor Data</td></tr>

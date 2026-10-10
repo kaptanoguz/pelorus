@@ -122,6 +122,121 @@
   .marq span::after { content: "◆"; color: #0e63c4; margin-left: 56px; font-size: 8px; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .js [data-a] { opacity: 1; } html { scroll-behavior: auto; } }
 </style>
+
+<!-- Structured data -->
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "SoftwareApplication",
+ "name": "Pelorus",
+ "alternateName": "Pelorus Digital Logbook",
+ "applicationCategory": "BusinessApplication",
+ "applicationSubCategory": "Maritime electronic logbook",
+ "operatingSystem": "Web, Linux (Docker)",
+ "url": "https://esoramaritime.com/",
+ "image": "https://esoramaritime.com/assets/preview.jpg",
+ "description": "Offline-first digital logbook for merchant ships. Sensors draft the entry, the officer signs it, and signed records sync to the office when the link returns.",
+ "featureList": [
+  "Deck log and engine log",
+  "MARPOL record books",
+  "NMEA and Signal K data capture",
+  "Offline-first ship server with office sync",
+  "Tamper-evident SHA-256 hash chain",
+  "Inspector PDF with seal and QR verification",
+  "TMSA evidence mapping from signed records (not an assessment)"
+ ],
+ "author": {
+  "@type": "Person",
+  "name": "Recep Oğuz Yağbasan"
+ },
+ "publisher": {
+  "@type": "Organization",
+  "name": "Pelorus"
+ }
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "Organization",
+ "name": "Pelorus",
+ "url": "https://esoramaritime.com/",
+ "logo": "https://esoramaritime.com/assets/preview.jpg",
+ "email": "info@esoramaritime.com",
+ "founder": {
+  "@type": "Person",
+  "name": "Recep Oğuz Yağbasan"
+ }
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "Person",
+ "name": "Recep Oğuz Yağbasan",
+ "jobTitle": "Master Mariner, founder of Pelorus",
+ "url": "https://esoramaritime.com/#founder",
+ "sameAs": [
+  "https://www.linkedin.com/in/recep-o%C4%9Fuz-ya%C4%9Fbasan-5a2a9a215"
+ ]
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "What is Pelorus?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Pelorus is an offline-first digital logbook for merchant ships. NMEA and Signal K sensors draft the entry, the responsible officer reviews and signs it with a PIN, and the signed records sync to the office when the link returns."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Does Pelorus work without an internet connection?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes. The ship server runs on board on ordinary PCs or tablets, on the ship's own network. Records are stored locally and synced to the office when a connection is available."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Which logs and record books does it cover?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Deck log, engine log, oil record books (Part I and II), garbage record book, ballast water record book, cargo record book, Annex VI records, compass observation book, radar log and GMDSS radio log, with inspector PDFs for each."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Can Pelorus help with TMSA and vetting inspections?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "It helps with the records. The office TMSA evidence tab shows which signed records can stand as evidence for each of the 13 TMSA 3 elements, and officers can tag records to an element. It is not a TMSA assessment: Pelorus does not score a ship, compute TMSA stages or KPIs, or claim TMSA compliance."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Is Pelorus approved by a flag state or class society?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Not yet. The design follows MEPC.312(74). Type approval and flag acceptance will be applied for only after the ship system is stable."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Who builds Pelorus?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Pelorus is built by Recep Oğuz Yağbasan, a master mariner. Operators who want to run it alongside the paper book can write to info@esoramaritime.com."
+   }
+  }
+ ]
+}
+</script>
 </head>
 <body>
 <div class="mesh" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -434,6 +549,22 @@
   </div>
 </section>
 
+<!-- FAQ -->
+<section id="faq" class="px-5 py-20">
+  <div class="mx-auto max-w-3xl">
+    <div class="eyebrow mb-5" data-a="up">FAQ</div>
+    <h2 class="font-display text-3xl font-semibold leading-[1.1] tracking-tight text-slate-900 md:text-5xl" data-a="up">Common questions.</h2>
+    <div class="mt-10 grid gap-3">
+      <details class="glass p-5" data-a="up"><summary class="cursor-pointer font-display text-lg font-medium text-slate-900">What is Pelorus?</summary><p class="mt-3 text-muted">Pelorus is an offline-first digital logbook for merchant ships. NMEA and Signal K sensors draft the entry, the responsible officer reviews and signs it with a PIN, and the signed records sync to the office when the link returns.</p></details>
+      <details class="glass p-5" data-a="up"><summary class="cursor-pointer font-display text-lg font-medium text-slate-900">Does Pelorus work without an internet connection?</summary><p class="mt-3 text-muted">Yes. The ship server runs on board on ordinary PCs or tablets, on the ship&#x27;s own network. Records are stored locally and synced to the office when a connection is available.</p></details>
+      <details class="glass p-5" data-a="up"><summary class="cursor-pointer font-display text-lg font-medium text-slate-900">Which logs and record books does it cover?</summary><p class="mt-3 text-muted">Deck log, engine log, oil record books (Part I and II), garbage record book, ballast water record book, cargo record book, Annex VI records, compass observation book, radar log and GMDSS radio log, with inspector PDFs for each.</p></details>
+      <details class="glass p-5" data-a="up"><summary class="cursor-pointer font-display text-lg font-medium text-slate-900">Can Pelorus help with TMSA and vetting inspections?</summary><p class="mt-3 text-muted">It helps with the records. The office TMSA evidence tab shows which signed records can stand as evidence for each of the 13 TMSA 3 elements, and officers can tag records to an element. It is not a TMSA assessment: Pelorus does not score a ship, compute TMSA stages or KPIs, or claim TMSA compliance.</p></details>
+      <details class="glass p-5" data-a="up"><summary class="cursor-pointer font-display text-lg font-medium text-slate-900">Is Pelorus approved by a flag state or class society?</summary><p class="mt-3 text-muted">Not yet. The design follows MEPC.312(74). Type approval and flag acceptance will be applied for only after the ship system is stable.</p></details>
+      <details class="glass p-5" data-a="up"><summary class="cursor-pointer font-display text-lg font-medium text-slate-900">Who builds Pelorus?</summary><p class="mt-3 text-muted">Pelorus is built by Recep Oğuz Yağbasan, a master mariner. Operators who want to run it alongside the paper book can write to info@esoramaritime.com.</p></details>
+    </div>
+  </div>
+</section>
+
 <!-- Operators -->
 <section id="contact" class="px-5 py-24">
   <div class="mx-auto max-w-4xl text-center">
@@ -609,7 +740,7 @@ document.addEventListener("DOMContentLoaded", function () {
       psc: "Port State Control usually asks for a specific window: the last 14 days of steering gear tests, the arrival draft, the passage plan check. Choose the range, print or send the PDF, and keep looking at the officer, not the pages.",
       flag: "Flag inspections look at the record as the flag defines it. The package keeps the book's own page order and shows each signature where the paper page would carry it.",
       "class": "Class surveyors check entries against their survey items. Pick the period since the last survey and the package lists every entry, every revision, and the chain that ties them.",
-      tmsa: "Tanker operators prepare for vetting inspections and TMSA-related audits. The package puts the signed record, every revision and the hash chain in one place, so the evidence is ready when asked. Pelorus supplies the record. It does not map to TMSA elements, score a ship, or claim TMSA compliance.",
+      tmsa: "Tanker operators prepare for vetting inspections and TMSA-related audits. In the office dashboard, the TMSA evidence tab lists which signed records can stand as evidence for each of the 13 TMSA 3 elements, and officers can tag a record to an element with their PIN. The coverage figure is internal evidence coverage only. Pelorus does not assess a ship, calculate TMSA stages or KPIs, or claim TMSA compliance.",
       ism: "For the ISM internal audit, the package shows missed or late watch entries and every office revision with its reason, so findings come from the record, not from memory."
     };
     var labels = { psc: "PSC", flag: "FLAG", "class": "CLASS", ism: "ISM INTERNAL", tmsa: "TMSA / VETTING" };
