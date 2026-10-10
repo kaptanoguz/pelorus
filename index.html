@@ -5,617 +5,583 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pelorus</title>
 <meta name="description" content="Offline deck log for merchant ships. Drafted on the bridge, signed by the officer, synced to the office when the link returns.">
-<meta name="theme-color" content="#0a111c">
+<meta name="theme-color" content="#f6f8fb">
+<meta property="og:title" content="Pelorus">
+<meta property="og:description" content="Offline deck log for merchant ships. Drafted on the bridge, signed by the officer.">
+<meta property="og:image" content="assets/home-day.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>document.documentElement.className = "js";</script>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.4"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<style type="text/tailwindcss">
+  @theme {
+    --color-ink: #0f172a;
+    --color-ink-2: #1e293b;
+    --color-amber: #0e63c4;
+    --color-amber-hi: #0a4fa0;
+    --color-teal: #0891b2;
+    --color-muted: #536175;
+    --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+    --font-sans: "Inter", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+</style>
 <style>
-  :root {
-    --night: #0a111c;
-    --night-2: #0f1827;
-    --night-3: #142034;
-    --deck: #262c34;
-    --deck-2: #323a44;
-    --line: #1f2b3d;
-    --line-2: #2c3a50;
-    --text: #d5dbe3;
-    --muted: #8b96a6;
-    --faint: #5f6b7c;
-    --amber: #e3a23b;
-    --amber-dim: rgba(227, 162, 59, .14);
-    --serif: "Newsreader", Georgia, serif;
-    --sans: "IBM Plex Sans", Arial, sans-serif;
-    --mono: "IBM Plex Mono", "Courier New", monospace;
-    --wrap: 1120px;
-  }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; scroll-padding-top: 64px; }
-  body {
-    margin: 0;
-    background: var(--night);
-    color: var(--text);
-    font: 400 16px/1.6 var(--sans);
-    -webkit-font-smoothing: antialiased;
-  }
-  a { color: inherit; }
-  ::selection { background: var(--amber); color: var(--night); }
-  .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 24px; }
-  .mono { font-family: var(--mono); }
-  h1, h2, h3 { font-family: var(--serif); font-weight: 400; letter-spacing: -.005em; margin: 0; }
-  h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.2; max-width: 22ch; }
-  h2 { font-size: clamp(24px, 3vw, 30px); line-height: 1.25; max-width: 30ch; }
-  h3 { font-family: var(--sans); font-size: 16px; font-weight: 600; letter-spacing: 0; }
-  p { margin: 0; }
-  .lead { color: var(--muted); max-width: 62ch; margin-top: 14px; }
+  html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+  body { background: #f6f8fb; color: #334155; font-family: "Inter", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  ::selection { background: #0e63c4; color: #fff; }
+  .js [data-a] { opacity: 0; }
 
-  /* Nav */
-  .nav {
-    position: sticky; top: 0; z-index: 10;
-    background: rgba(10, 17, 28, .92);
-    backdrop-filter: blur(6px);
-    border-bottom: 1px solid var(--line);
-  }
-  .nav .wrap { display: flex; align-items: center; gap: 24px; height: 56px; }
-  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600; font-size: 15px; white-space: nowrap; }
-  .brand svg { flex: none; }
-  .nav ul { display: flex; gap: 20px; list-style: none; margin: 0 0 0 auto; padding: 0; font-size: 14px; }
-  .nav ul a { text-decoration: none; color: var(--muted); }
-  .nav ul a:hover { color: var(--text); }
-  .nav .clock { font: 500 12px var(--mono); color: var(--muted); white-space: nowrap; border-left: 1px solid var(--line-2); padding-left: 18px; }
-  .nav .clock b { color: var(--amber); font-weight: 500; }
-  .nav .cta {
-    font-size: 14px; text-decoration: none; padding: 6px 12px;
-    border: 1px solid var(--amber); color: var(--amber); border-radius: 2px; white-space: nowrap;
-  }
-  .nav .cta:hover { background: var(--amber); color: var(--night); }
-  @media (max-width: 980px) { .nav ul { display: none; } .nav .clock { margin-left: auto; } }
-  @media (max-width: 520px) { .nav .clock { display: none; } .nav .cta { margin-left: auto; } }
+  .navl { transition: color .2s; } .navl.on { color: #0e63c4; font-weight: 500; }
+  header nav { transition: background .3s, box-shadow .3s; } header.scrolled nav { background: rgba(255,255,255,.82); }
+  header:not(.scrolled) nav { background: rgba(255,255,255,.35); box-shadow: none; }
 
-  /* Sections */
-  section { border-bottom: 1px solid var(--line); padding: 88px 0; }
-  .eyebrow {
-    font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: .08em;
-    color: var(--amber); margin-bottom: 14px; display: flex; gap: 10px; align-items: center;
-  }
-  .eyebrow::before { content: ""; width: 18px; height: 1px; background: var(--amber); }
-  @media (max-width: 640px) { section { padding: 60px 0; } }
+  /* mesh background */
+  .mesh { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: linear-gradient(180deg, #f8fafc, #eef3f9); }
+  .mesh i { position: absolute; border-radius: 50%; filter: blur(110px); opacity: .5; will-change: transform; }
+  .mesh i:nth-child(1) { width: 640px; height: 640px; background: #ffb26b; left: -160px; top: -120px; opacity: .35; animation: drift1 24s ease-in-out infinite alternate; }
+  .mesh i:nth-child(2) { width: 700px; height: 700px; background: #7cc4ff; right: -220px; top: 18vh; opacity: .4; animation: drift2 30s ease-in-out infinite alternate; }
+  .mesh i:nth-child(3) { width: 560px; height: 560px; background: #9fb4ff; left: 28vw; bottom: -260px; opacity: .3; animation: drift1 36s ease-in-out infinite alternate-reverse; }
+  .mesh::after { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(15,23,42,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,.045) 1px, transparent 1px); background-size: 64px 64px; mask-image: radial-gradient(ellipse at 50% 20%, #000, transparent 75%); -webkit-mask-image: radial-gradient(ellipse at 50% 20%, #000, transparent 75%); }
+  @keyframes drift1 { to { transform: translate(140px, 120px) scale(1.15); } }
+  @keyframes drift2 { to { transform: translate(-160px, 90px) scale(.9); } }
 
-  /* Hero */
-  .hero { padding: 72px 0 80px; }
-  .hero .grid { display: grid; grid-template-columns: 1fr 1.05fr; gap: 56px; align-items: center; }
-  .hero .promise { color: var(--muted); font-size: 18px; margin-top: 18px; max-width: 46ch; }
-  .hero .captain {
-    margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line-2);
-    font: 400 13px var(--mono); color: var(--muted); max-width: 46ch;
-  }
-  .hero .captain span { color: var(--text); }
-  .hero .actions { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
-  .btn {
-    display: inline-block; text-decoration: none; font-size: 15px; font-weight: 500;
-    padding: 10px 18px; border-radius: 2px; border: 1px solid var(--line-2); color: var(--text);
-    background: none; cursor: pointer; font-family: var(--sans);
-  }
-  .btn:hover { border-color: var(--muted); }
-  .btn.primary { background: var(--amber); border-color: var(--amber); color: var(--night); }
-  .btn.primary:hover { filter: brightness(1.08); }
-  @media (max-width: 900px) { .hero .grid { grid-template-columns: 1fr; gap: 40px; } }
-
-  /* Log panel (illustrative UI) */
-  .panel { background: var(--night-2); border: 1px solid var(--line-2); border-radius: 3px; overflow: hidden; }
-  .panel-head {
-    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    padding: 10px 14px; border-bottom: 1px solid var(--line-2); background: var(--deck);
-    font: 500 12px var(--mono); color: var(--muted);
-  }
-  .panel-head b { color: var(--text); font-weight: 500; }
-  .status { display: inline-flex; align-items: center; gap: 6px; }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); display: inline-block; }
-  .dot.on { background: var(--amber); }
-  .log { width: 100%; border-collapse: collapse; font: 400 12.5px/1.45 var(--mono); }
-  .log th, .log td { text-align: left; padding: 8px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  .log th { color: var(--faint); font-weight: 400; text-transform: uppercase; font-size: 11px; letter-spacing: .06em; }
-  .log td { color: var(--text); }
-  .log .src { color: var(--faint); font-size: 11px; display: block; }
-  .log .src.sensor { color: var(--amber); }
-  .log tr.draft td { background: var(--amber-dim); }
-  .panel-foot {
-    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    padding: 10px 14px; font: 400 11.5px var(--mono); color: var(--muted);
-  }
-  .tag {
-    display: inline-block; font: 500 10.5px var(--mono); letter-spacing: .06em; text-transform: uppercase;
-    padding: 2px 6px; border: 1px solid var(--line-2); border-radius: 2px; color: var(--muted);
-  }
-  .tag.amber { border-color: var(--amber); color: var(--amber); }
-  .illus { font: 400 11px var(--mono); color: var(--faint); margin-top: 8px; }
-  .scroll-x { overflow-x: auto; }
-
-  /* Audit */
-  .audit .grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 56px; margin-top: 40px; }
-  .tabs { display: flex; gap: 0; border: 1px solid var(--line-2); border-radius: 2px; width: max-content; max-width: 100%; overflow-x: auto; }
-  .tabs button {
-    font: 500 13px var(--mono); color: var(--muted); background: none; border: 0;
-    padding: 9px 14px; cursor: pointer; border-right: 1px solid var(--line-2); white-space: nowrap;
-  }
-  .tabs button:last-child { border-right: 0; }
-  .tabs button[aria-selected="true"] { background: var(--deck); color: var(--amber); }
-  .audit-note { margin-top: 20px; color: var(--muted); min-height: 5.2em; }
-  .checks { list-style: none; padding: 0; margin: 24px 0 0; border-top: 1px solid var(--line); }
-  .checks li { display: grid; grid-template-columns: 140px 1fr; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
-  .checks li span:first-child { font: 400 12px/1.9 var(--mono); color: var(--faint); text-transform: uppercase; letter-spacing: .05em; }
-  .chain { font: 400 12px/1.5 var(--mono); }
-  .chain .row { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 9px 14px; border-bottom: 1px solid var(--line); }
-  .chain .row:last-child { border-bottom: 0; }
-  .chain .k { color: var(--faint); }
-  .chain .h { color: var(--text); word-break: break-all; }
-  .chain .h i { font-style: normal; color: var(--amber); }
-  .chain .sig { color: var(--muted); }
-  @media (max-width: 900px) { .audit .grid { grid-template-columns: 1fr; gap: 36px; } }
-  @media (max-width: 520px) { .checks li { grid-template-columns: 1fr; gap: 2px; } .chain .row { grid-template-columns: 1fr; gap: 2px; } }
-
-  /* Problem */
-  .cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 40px; border-top: 1px solid var(--line-2); }
-  .cols3 > div { padding: 24px 28px 4px 0; }
-  .cols3 > div + div { padding-left: 28px; border-left: 1px solid var(--line); }
-  .cols3 .num { font: 500 12px var(--mono); color: var(--amber); display: block; margin-bottom: 10px; }
-  .cols3 p { color: var(--muted); margin-top: 8px; }
-  @media (max-width: 820px) {
-    .cols3 { grid-template-columns: 1fr; }
-    .cols3 > div, .cols3 > div + div { padding: 22px 0; border-left: 0; border-bottom: 1px solid var(--line); }
-  }
-
-  /* Product */
-  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 40px; }
-  .card { border: 1px solid var(--line-2); background: var(--night-2); border-radius: 3px; padding: 28px; }
-  .card .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 6px; }
-  .card h3 { font-family: var(--serif); font-weight: 400; font-size: 22px; }
-  .list { list-style: none; padding: 0; margin: 0; }
-  .list li { padding: 11px 0; border-bottom: 1px solid var(--line); color: var(--muted); }
-  .list li:last-child { border-bottom: 0; }
-  .list li b { color: var(--text); font-weight: 500; }
-  .card .not { margin-top: 14px; font: 400 12px var(--mono); color: var(--faint); }
-  @media (max-width: 820px) { .split { grid-template-columns: 1fr; } }
-
-  /* Differences */
-  .diff { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-top: 40px; border-top: 1px solid var(--line-2); border-left: 1px solid var(--line); }
-  .diff > div { min-width: 0; padding: 28px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-  .diff .num { font: 500 12px var(--mono); color: var(--amber); }
-  .diff h3 { margin: 10px 0 8px; }
-  .diff p { color: var(--muted); }
-  .diff .eg { margin-top: 16px; font: 400 12px/1.6 var(--mono); color: var(--muted); background: var(--night-2); border: 1px solid var(--line); padding: 10px 12px; border-radius: 2px; overflow-x: auto; white-space: pre; }
-  .diff .eg em { font-style: normal; color: var(--amber); }
-  @media (max-width: 820px) { .diff { grid-template-columns: 1fr; } .diff > div { padding: 24px 20px; } }
-
-  /* Books */
-  .books { width: 100%; border-collapse: collapse; margin-top: 40px; }
-  .books th, .books td { text-align: left; padding: 14px 16px 14px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-  .books th { font: 400 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--faint); border-bottom-color: var(--line-2); }
-  .books td:first-child { font-weight: 500; white-space: nowrap; }
-  .books td.desc { color: var(--muted); }
-  .books td:last-child { text-align: right; padding-right: 0; white-space: nowrap; }
-  .books tr.first td:first-child { color: var(--amber); }
-  @media (max-width: 680px) {
-    .books thead { display: none; }
-    .books tr { display: grid; grid-template-columns: 1fr auto; padding: 14px 0; border-bottom: 1px solid var(--line); }
-    .books td { border: 0; padding: 0; }
-    .books td.desc { grid-column: 1 / -1; order: 3; margin-top: 4px; }
-    .books td:first-child { white-space: normal; }
-  }
-
-  /* Sync */
-  .grid > * { min-width: 0; }
-  .sync .grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 56px; margin-top: 40px; align-items: start; }
-  .timeline { font: 400 12.5px/1.5 var(--mono); }
-  .timeline .row { display: grid; grid-template-columns: 64px 1fr; gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
-  .timeline .row:last-child { border-bottom: 0; }
-  .timeline .t { color: var(--faint); }
-  .timeline .e { color: var(--text); }
-  .timeline .e small { display: block; color: var(--muted); font-size: 11.5px; }
-  .timeline .win { color: var(--amber); }
-  .rules { list-style: none; padding: 0; margin: 0; counter-reset: r; }
-  .rules li { counter-increment: r; display: grid; grid-template-columns: 36px 1fr; padding: 14px 0; border-bottom: 1px solid var(--line); }
-  .rules li:first-child { border-top: 1px solid var(--line); }
-  .rules li::before { content: counter(r, decimal-leading-zero); font: 500 12px/1.9 var(--mono); color: var(--amber); }
-  .rules li p { color: var(--muted); margin-top: 2px; }
-  @media (max-width: 900px) { .sync .grid { grid-template-columns: 1fr; gap: 36px; } }
-
-  /* Roadmap */
-  .principle {
-    margin-top: 32px; padding: 18px 20px; border: 1px solid var(--line-2); border-left: 2px solid var(--amber);
-    background: var(--night-2); max-width: 760px;
-  }
-  .principle p + p { margin-top: 8px; color: var(--muted); }
-  .steps { list-style: none; padding: 0; margin: 40px 0 0; display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line-2); }
-  .steps li { padding: 20px 20px 8px 0; position: relative; }
-  .steps li + li { padding-left: 20px; border-left: 1px solid var(--line); }
-  .steps .when { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
-  .steps li.now .when { color: var(--amber); }
-  .steps h3 { margin: 8px 0 6px; font-size: 15px; }
-  .steps p { color: var(--muted); font-size: 14px; }
-  .peers { margin-top: 36px; color: var(--muted); max-width: 72ch; font-size: 15px; }
-  .peers b { color: var(--text); font-weight: 500; }
-  @media (max-width: 980px) {
-    .steps { grid-template-columns: 1fr; }
-    .steps li, .steps li + li { padding: 16px 0; border-left: 0; border-bottom: 1px solid var(--line); }
-  }
-
-  /* Founder */
-  .founder .grid { display: grid; grid-template-columns: 220px 1fr; gap: 56px; }
-  .record { font: 400 12.5px/1.5 var(--mono); border-top: 1px solid var(--line-2); }
-  .record div { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--line); }
-  .record span:first-child { color: var(--faint); }
-  .founder blockquote { margin: 0; font-family: var(--serif); font-size: clamp(20px, 2.4vw, 24px); line-height: 1.4; max-width: 34ch; }
-  .founder .body { color: var(--muted); margin-top: 20px; max-width: 62ch; }
-  .founder .body + .body { margin-top: 12px; }
-  @media (max-width: 820px) { .founder .grid { grid-template-columns: 1fr; gap: 28px; } .founder .grid > :first-child { order: 2; } }
-
-  .btn:focus-visible, .tabs button:focus-visible, a:focus-visible { outline: 1px solid var(--amber); outline-offset: 2px; }
-
-  /* Footer */
-  footer { padding: 36px 0 48px; font-size: 13px; color: var(--muted); }
-  footer .wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
-  footer .legal { font-family: var(--mono); font-size: 12px; max-width: 70ch; }
-  footer .legal b { color: var(--text); font-weight: 500; }
+  .glass { background: linear-gradient(160deg, rgba(255,255,255,.92), rgba(255,255,255,.7)); border: 1px solid rgba(15,23,42,.07); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: inset 0 1px 0 #fff, 0 22px 44px -26px rgba(51,78,120,.28), 0 2px 6px rgba(51,78,120,.05); }
+  .tile { position: relative; overflow: hidden; border-radius: 1.75rem; transition: transform .4s cubic-bezier(.2,.7,.2,1), border-color .3s; }
+  .tile::before { content: ""; position: absolute; inset: 0; background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(14,99,196,.16), transparent 60%); opacity: 0; transition: opacity .35s; pointer-events: none; }
+  .tile:hover { transform: translateY(-4px); border-color: rgba(14,99,196,.4); }
+  .tile:hover::before { opacity: 1; }
+  .glow { transition: box-shadow .3s, transform .3s, background .3s; box-shadow: 0 0 0 0 rgba(14,99,196,0); }
+  .glow:hover { box-shadow: 0 0 0 1px rgba(14,99,196,.6), 0 0 34px 2px rgba(14,99,196,.45); transform: translateY(-2px); }
+  .grad { background: linear-gradient(95deg, #0a4fa0, #0e63c4 45%, #0891b2); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .eyebrow { font: 500 12px/1 "IBM Plex Mono", monospace; letter-spacing: .18em; text-transform: uppercase; color: #0e63c4; }
+  .mono { font-family: "IBM Plex Mono", monospace; }
+  .float1 { animation: fl 7s ease-in-out infinite; }
+  .float2 { animation: fl 9s ease-in-out -3s infinite; }
+  .float3 { animation: fl 8s ease-in-out -5s infinite; }
+  @keyframes fl { 50% { transform: translateY(-16px); } }
+  .shot { border-radius: 14px; overflow: hidden; border: 1px solid rgba(15,23,42,.1); background: #fff; box-shadow: 0 40px 80px -30px rgba(40,70,120,.4); }
+  .shot .bar { display: flex; gap: 6px; align-items: center; padding: 9px 12px; background: #f1f5f9; border-bottom: 1px solid rgba(15,23,42,.08); font: 10.5px/1 "IBM Plex Mono", monospace; color: #64748b; }
+  .shot .bar i { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; }
+  .shot img { width: 100%; height: auto; display: block; }
+  .chip { display: inline-block; font: 500 11px/1 "IBM Plex Mono", monospace; letter-spacing: .06em; text-transform: uppercase; padding: 6px 9px; border-radius: 999px; border: 1px solid rgba(15,23,42,.14); color: #536175; white-space: nowrap; }
+  .chip.a { color: #0a4fa0; border-color: rgba(14,99,196,.35); background: rgba(14,99,196,.08); }
+  .chip.ok { color: #059669; border-color: rgba(5,150,105,.4); background: rgba(5,150,105,.08); }
+  .chip.bad { color: #dc2626; border-color: rgba(220,38,38,.5); background: rgba(220,38,38,.08); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #0e63c4; animation: pulse 1.8s infinite; display: inline-block; }
+  .dot.on { background: #059669; animation: none; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  .seg button { font: 500 11px/1 "IBM Plex Mono", monospace; letter-spacing: .1em; text-transform: uppercase; padding: 10px 14px; color: #536175; border: 1px solid rgba(15,23,42,.12); background: #fff; cursor: pointer; transition: .2s; }
+  .seg button:first-child { border-radius: 999px 0 0 999px; } .seg button:last-child { border-radius: 0 999px 999px 0; } .seg button + button { border-left: 0; }
+  .seg button[aria-pressed="true"], .seg button[aria-selected="true"] { color: #fff; background: #0e63c4; border-color: #0e63c4; }
+  .seg button:hover:not([aria-pressed="true"]):not([aria-selected="true"]) { color: #0f172a; }
+  .btn2 { font: 500 12px/1 "IBM Plex Mono", monospace; letter-spacing: .08em; text-transform: uppercase; color: #0a4fa0; border: 1px solid rgba(14,99,196,.6); border-radius: 999px; padding: 11px 16px; background: transparent; cursor: pointer; transition: .25s; }
+  .btn2:hover:not(:disabled) { background: #0e63c4; color: #fff; box-shadow: 0 8px 26px rgba(14,99,196,.4); }
+  .btn2:disabled { opacity: .35; cursor: default; }
+  .row { display: grid; grid-template-columns: 52px 1fr; gap: 12px; padding: 10px 14px; border-bottom: 1px solid rgba(15,23,42,.07); font: 12.5px/1.5 "IBM Plex Mono", monospace; animation: up .5s both; }
+  @keyframes up { from { opacity: 0; transform: translateY(10px); } }
+  .row small { display: block; color: #64748b; font-size: 11px; }
+  .blk { display: grid; grid-template-columns: 52px 1fr; gap: 6px 12px; align-items: center; padding: 12px 14px; border: 1px solid rgba(15,23,42,.1); border-radius: 14px; background: #fff; transition: .3s; }
+  .blk + .blk { margin-top: 12px; }
+  .blk input { width: 100%; background: #f8fafc; color: #0f172a; border: 1px solid rgba(15,23,42,.15); border-radius: 8px; padding: 8px 10px; font: 12.5px/1.3 "IBM Plex Mono", monospace; }
+  .blk input:focus { outline: 0; border-color: #0e63c4; }
+  .blk .h { grid-column: 2; font: 11.5px/1.5 "IBM Plex Mono", monospace; color: #64748b; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .blk.bad { border-color: rgba(220,38,38,.55); background: rgba(220,38,38,.07); }
+  .term { background: #0b1220 !important; border-color: #1e293b !important; }
+  .term pre { margin: 0; padding: 18px; font: 12.5px/1.8 "IBM Plex Mono", monospace; color: #94a3b8; white-space: pre-wrap; min-height: 300px; }
+  .term .p { color: #5aa9ff; } .term .g { color: #4ade80; } .term .c { color: #64748b; }
+  .caret::after { content: "▍"; color: #5aa9ff; animation: pulse 1s infinite; }
+  .marq { display: flex; width: max-content; animation: slide 50s linear infinite; }
+  @keyframes slide { to { transform: translateX(-50%); } }
+  .marq span { font: 12px/1 "IBM Plex Mono", monospace; letter-spacing: .16em; text-transform: uppercase; color: #64748b; padding: 0 28px; white-space: nowrap; }
+  .marq span::after { content: "◆"; color: #0e63c4; margin-left: 56px; font-size: 8px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .js [data-a] { opacity: 1; } html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
+<div class="mesh" aria-hidden="true"><i></i><i></i><i></i></div>
 
-<nav class="nav" aria-label="Primary">
-  <div class="wrap">
-    <a class="brand" href="#top">
-      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true">
-        <rect x="1.5" y="3.5" width="19" height="15" stroke="#8b96a6"/>
-        <path d="M11 3.5v15" stroke="#8b96a6"/>
-        <path d="M4 8h4.5M4 11h4.5M4 14h4.5M13.5 8H18M13.5 11H18" stroke="#8b96a6"/>
-        <path d="M13.5 14H18" stroke="#e3a23b"/>
-      </svg>
-      Pelorus
+<!-- Nav -->
+<header class="fixed top-3 inset-x-0 z-50 px-3">
+  <nav class="glass mx-auto flex max-w-5xl items-center gap-4 rounded-full py-2 pl-5 pr-2" aria-label="Primary">
+    <a href="#top" class="flex items-center gap-2.5 text-[13px] font-semibold uppercase tracking-[.28em] text-slate-900 no-underline">
+      <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10.5" stroke="#0e63c4"/><path d="M12 3 L15 12 L12 21 L9 12 Z" fill="#0e63c4"/></svg>Pelorus
     </a>
-    <ul>
-      <li><a href="#problem">Problem</a></li>
-      <li><a href="#product">Product</a></li>
-      <li><a href="#books">Books</a></li>
-      <li><a href="#audit">Audit</a></li>
-      <li><a href="#sync">Sync</a></li>
-      <li><a href="#roadmap">Approval</a></li>
-      <li><a href="#founder">Founder</a></li>
+    <ul class="ml-auto hidden items-center gap-6 text-[13px] text-muted md:flex">
+      <li><a class="navl hover:text-slate-900" href="#problem">Problem</a></li>
+      <li><a class="navl hover:text-slate-900" href="#product">Features</a></li>
+      <li><a class="navl hover:text-slate-900" href="#audit">Audit</a></li>
+      <li><a class="navl hover:text-slate-900" href="#sync">Sync</a></li>
+      <li><a class="navl hover:text-slate-900" href="#docs">Manuals</a></li>
+      <li><a class="navl hover:text-slate-900" href="#roadmap">Approval</a></li>
+      <li><a class="navl hover:text-slate-900" href="#founder">Founder</a></li>
     </ul>
-    <span class="clock" aria-label="Current UTC time"><b id="utc">--:--:--</b> UTC</span>
-    <a class="cta" href="#contact">Operators</a>
-  </div>
-</nav>
+    <span class="mono ml-auto hidden text-xs text-muted lg:block md:ml-0"><b id="utc" class="font-medium text-slate-900">--:--:--</b> UTC</span>
+    <a href="#contact" class="glow ml-auto rounded-full border border-amber/70 px-4 py-2 text-[13px] font-medium text-amber-hi no-underline md:ml-0">Operators</a>
+  </nav>
+</header>
 
 <main id="top">
 
 <!-- Hero -->
-<section class="hero">
-  <div class="wrap grid">
-    <div>
-      <div class="eyebrow">Deck log for merchant ships</div>
-      <h1>The deck log, written the way the watch is kept.</h1>
-      <p class="promise">Offline on the ship. Signed before it is official. Ready when the surveyor asks.</p>
-      <div class="actions">
-        <a class="btn" href="#audit">See audit mode</a>
-      </div>
-      <p class="captain"><span>Written from the bridge.</span> At sea since 2002, deep-sea master since 2018.</p>
+<section class="relative px-5 pt-36 pb-10 md:pt-44">
+  <div class="mx-auto max-w-6xl text-center">
+    <div class="eyebrow mb-7 inline-flex items-center gap-3" data-a="blur"><span class="dot"></span>Deck log for merchant ships</div>
+    <h1 class="font-display mx-auto max-w-5xl text-[clamp(44px,8.4vw,112px)] font-bold leading-[.96] tracking-[-.035em] text-slate-900" data-a="blur">
+      The deck log,<br>written the way <span class="grad">the watch</span> is kept.
+    </h1>
+    <p class="mx-auto mt-8 max-w-2xl text-lg text-muted md:text-xl" data-a="up">Offline on the ship. Signed before it is official. Ready when the surveyor asks.</p>
+    <div class="mt-10 flex justify-center" data-a="up">
+      <a href="#audit" class="glow inline-flex items-center gap-3 rounded-full bg-amber px-8 py-4 text-[15px] font-semibold text-white no-underline">See audit mode
+        <svg viewBox="0 0 16 16" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 8h12M9 3l5 5-5 5"/></svg></a>
     </div>
+    <p class="mx-auto mt-8 max-w-md border-l-2 border-amber pl-4 text-left text-sm text-muted" data-a="up"><span class="text-slate-900">Written from the bridge.</span> At sea since 2002, deep-sea master since 2018.</p>
+  </div>
 
-    <div>
-      <div class="panel" role="img" aria-label="Illustrative deck log screen showing hourly entries with their data sources">
-        <div class="panel-head">
-          <span><b>DECK LOG</b> · 04–08 WATCH · 2/O</span>
-          <span class="status"><span class="dot"></span>OFFICE LINK: NONE · RECORDING LOCALLY</span>
-        </div>
-        <div class="scroll-x">
-          <table class="log">
-            <thead>
-              <tr><th>Time</th><th>Position</th><th>Co / Spd</th><th>Wind · Sea</th></tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>0500</td>
-                <td>36°12.4′N<br>014°48.9′E<span class="src">signed · 2/O</span></td>
-                <td>097° / 12.6</td>
-                <td>NW 4 · 3</td>
-              </tr>
-              <tr>
-                <td>0600</td>
-                <td>36°10.1′N<br>015°04.3′E<span class="src">signed · 2/O</span></td>
-                <td>097° / 12.4</td>
-                <td>NW 4 · 3</td>
-              </tr>
-              <tr class="draft">
-                <td>0700<span class="src">DRAFT</span></td>
-                <td>36°07.9′N<br>015°19.6′E<span class="src sensor">src: NMEA 0183 GGA · GPS1</span></td>
-                <td>097° / 12.5<span class="src sensor">src: NMEA VTG</span></td>
-                <td>NW 5 · 3<span class="src">src: manual</span></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="panel-foot">
-          <span>0700 is a draft until the OOW reads and signs it.</span>
-          <span class="tag amber">Unsigned</span>
-        </div>
-      </div>
-      <p class="illus">Illustrative screen. Sample values, not a real voyage.</p>
+  <!-- mockups -->
+  <div class="relative mx-auto mt-20 max-w-6xl" id="mock" data-a="zoom">
+    <div class="absolute left-1/2 top-1/3 -z-10 h-[70%] w-[80%] -translate-x-1/2 rounded-full bg-amber/20 blur-[120px]"></div>
+    <div class="shot mx-auto w-full md:w-[82%]">
+      <div class="bar"><i></i><i></i><i></i><span class="ml-2">pelorus.local · bridge · sample vessel</span></div>
+      <img src="assets/home-day.webp" width="1600" height="1000" alt="Pelorus bridge screen" fetchpriority="high">
     </div>
+    <div class="float1 absolute -right-2 top-[18%] hidden w-[46%] md:block" id="m-office"><div class="shot"><div class="bar"><i></i><i></i><i></i><span class="ml-2">office · fleet log</span></div><img src="assets/office-log.webp" width="1600" height="1000" alt="Pelorus office dashboard" loading="lazy"></div></div>
+    <div class="float2 absolute -left-2 bottom-[-6%] hidden w-[17%] md:block" id="m-sign"><div class="shot"><img src="assets/sign.webp" width="672" height="1452" alt="PIN signing dialog" loading="lazy"></div></div>
+    <!-- live signing card -->
+    <div class="glass float3 absolute bottom-[-9%] right-[6%] hidden w-[330px] rounded-2xl p-4 text-left lg:block" aria-label="Illustrative: a sensor draft is read and signed, then sealed with a hash">
+      <div class="mono flex items-center justify-between text-[10.5px] tracking-wider text-muted"><span>DECK LOG · 0700 · 2/O</span><span class="chip a" id="lc-tag">Draft</span></div>
+      <div class="mono mt-3 text-[13px] text-slate-900">36°07.9′N 015°19.6′E<br><span class="text-muted">097° / 12.5 · NW 5</span></div>
+      <div class="mono mt-2 text-[10.5px] uppercase tracking-wider text-amber" id="lc-src">src: NMEA 0183 GGA · GPS1</div>
+      <div class="mono mt-3 min-h-[34px] text-[11px] text-muted" id="lc-note">0700 is a draft until the OOW reads and signs it.</div>
+    </div>
+  </div>
+  <p class="mono mx-auto mt-24 max-w-6xl text-center text-xs text-slate-500 md:mt-28">Real screens from a sample vessel. Sample values, not a real voyage.</p>
+</section>
+
+<!-- Marquee -->
+<div class="overflow-hidden border-y border-slate-200 bg-slate-900/[.025] py-5" aria-hidden="true"><div class="marq" id="marq"></div></div>
+
+<!-- Stats -->
+<section class="px-5 py-20">
+  <div class="mx-auto grid max-w-6xl grid-cols-2 gap-4 md:grid-cols-4">
+    <div class="glass rounded-3xl p-6" data-a="up"><b class="font-display block text-5xl font-bold text-amber-hi" data-n="11">0</b><span class="mt-2 block text-sm text-muted">record books and logs, each with its own PDF layout</span></div>
+    <div class="glass rounded-3xl p-6" data-a="up"><b class="font-display block text-[26px] font-bold text-amber-hi sm:text-4xl md:text-5xl">SHA-256</b><span class="mt-2 block text-sm text-muted">every entry chained to the one before it</span></div>
+    <div class="glass rounded-3xl p-6" data-a="up"><b class="font-display block text-5xl font-bold text-amber-hi" data-n="0">0</b><span class="mt-2 block text-sm text-muted">internet connections needed on board</span></div>
+    <div class="glass rounded-3xl p-6" data-a="up"><b class="font-display block text-5xl font-bold text-amber-hi" data-n="3">0</b><span class="mt-2 block text-sm text-muted">display modes: Day, Twilight and Night</span></div>
   </div>
 </section>
 
 <!-- Problem -->
-<section id="problem">
-  <div class="wrap">
-    <div class="eyebrow">The problem</div>
-    <h2>The paper log is honest. It is also slow, and it is hard to search.</h2>
-    <div class="cols3">
-      <div>
-        <span class="num">01 · Ink</span>
-        <h3>Corrections, strike-throughs, handwriting at 0400</h3>
-        <p>A wrong figure gets a single line and initials. After a heavy-weather watch the page is correct and almost unreadable, and the next officer has to work out what the handover actually said.</p>
-      </div>
-      <div>
-        <span class="num">02 · Noon, again</span>
-        <h3>The same noon position typed four times</h3>
-        <p>Deck log, noon report, the office email, the charterer's form. Each copy is one more place for a transposed digit, and nobody can say which one was first.</p>
-      </div>
-      <div>
-        <span class="num">03 · Searching</span>
-        <h3>Flipping pages while the inspector waits</h3>
-        <p>"Show me the steering gear tests for the last two weeks." The entries exist. Finding them across three books and two months, with the PSC officer standing at the chart table, is the hard part.</p>
-      </div>
+<section id="problem" class="px-5 py-20">
+  <div class="mx-auto max-w-6xl">
+    <div class="eyebrow mb-5" data-a="up">The problem</div>
+    <h2 class="font-display max-w-3xl text-4xl font-semibold leading-[1.05] tracking-tight text-slate-900 md:text-6xl" data-a="up">The paper log is honest. It is also slow, and it is hard to search.</h2>
+    <div class="mt-14 grid gap-4 md:grid-cols-3">
+      <div class="glass tile p-8" data-a="up"><span class="mono text-xs text-amber">01 · Ink</span><h3 class="font-display mt-5 mb-3 text-2xl font-medium text-slate-900">Corrections, strike-throughs, handwriting at 0400</h3><p class="text-[15px] text-muted">A wrong figure gets a single line and initials. After a heavy-weather watch the page is correct and almost unreadable, and the next officer has to work out what the handover actually said.</p></div>
+      <div class="glass tile p-8" data-a="up"><span class="mono text-xs text-amber">02 · Noon, again</span><h3 class="font-display mt-5 mb-3 text-2xl font-medium text-slate-900">The same noon position typed four times</h3><p class="text-[15px] text-muted">Deck log, noon report, the office email, the charterer's form. Each copy is one more place for a transposed digit, and nobody can say which one was first.</p></div>
+      <div class="glass tile p-8" data-a="up"><span class="mono text-xs text-amber">03 · Searching</span><h3 class="font-display mt-5 mb-3 text-2xl font-medium text-slate-900">Flipping pages while the inspector waits</h3><p class="text-[15px] text-muted">"Show me the steering gear tests for the last two weeks." The entries exist. Finding them across three books and two months, with the PSC officer standing at the chart table, is the hard part.</p></div>
     </div>
   </div>
 </section>
 
-<!-- Product -->
-<section id="product">
-  <div class="wrap">
-    <div class="eyebrow">The product</div>
-    <h2>One record. The ship writes it, the office reads it.</h2>
-    <p class="lead">The ship keeps working with no internet. The office gets a copy, not the right to overwrite a signed entry. Built strictly to MEPC.312(74) standards.</p>
-    <div class="split">
-      <div class="card">
-        <div class="card-head"><h3>On the ship</h3><span class="tag amber">Primary record</span></div>
-        <ul class="list">
-          <li><b>Offline & Secure Core.</b> Runs on the bridge with no internet. LAN connections are secured automatically via TLS/HTTPS and Argon2id PIN engine.</li>
-          <li><b>Watch flow in paper-log order.</b> Hourly position, handover, soundings, weather, steering, engine movements.</li>
-          <li><b>Sensors draft, Officers sign.</b> NMEA 0183/2000, Signal K and voice notes prefill a draft. The officer confirms.</li>
-          <li><b>Electronic Countersignature.</b> Officer of the watch signs; master countersigns pages cryptographically.</li>
-          <li><b>Instant PSC Export.</b> Generates MEPC.312(74) compliant, page-by-page PDFs with QR codes and SHA-256 seal chains without calling the office.</li>
-        </ul>
-      </div>
-      <div class="card">
-        <div class="card-head"><h3>In the office</h3><span class="tag">Synced copy</span></div>
-        <ul class="list">
-          <li><b>Fleet Dashboard.</b> One read-only view of the last signed entries across the fleet.</li>
-          <li><b>Missing Watch Alerts.</b> Unsigned or absent watch entries, flagged per vessel and per day based on ship's local time.</li>
-          <li><b>ORB Discrepancy Board.</b> Automated cross-checks between Engine and Deck operations to highlight capacity or time conflicts.</li>
-          <li><b>Revisions, not overwrites.</b> An office correction becomes a separate, named revision with a reason.</li>
-          <li><b>Export.</b> PDF and structured data for the DPA, the superintendent, or an investigation.</li>
-        </ul>
-        <p class="not">Not a fleet-performance or voyage-optimisation suite.</p>
-      </div>
-    </div>
-  </div>
-</section>
+<!-- Bento -->
+<section id="product" class="px-5 py-20">
+  <div class="mx-auto max-w-6xl">
+    <div class="eyebrow mb-5" data-a="up">The product</div>
+    <h2 class="font-display max-w-3xl text-4xl font-semibold leading-[1.05] tracking-tight text-slate-900 md:text-6xl" data-a="up">One record. The ship writes it, the office reads it.</h2>
+    <p class="mt-6 max-w-2xl text-lg text-muted" data-a="up">The ship keeps working with no internet. The office gets a copy, not the right to overwrite a signed entry. Designed to the electronic record principles of MEPC.312(74).</p>
 
-<!-- Differences -->
-<section id="differences">
-  <div class="wrap">
-    <div class="eyebrow">Four differences</div>
-    <h2>Built from the watch, not from a form.</h2>
-    <div class="diff">
-      <div>
-        <span class="num">01</span>
-        <h3>The watch flow was written by a master</h3>
-        <p>Entries come in the order a paper deck log is kept: hourly position, watch handover, soundings, weather, steering, engine movements. An officer who knows the paper book knows where to type.</p>
-        <div class="eg">0800  handover 2/O → C/O
-      pos · co/spd · wind/sea · baro
-      steering: auto · gyro error 1°E
-      <em>signed 2/O 0802</em></div>
-      </div>
-      <div>
-        <span class="num">02</span>
-        <h3>Offline on board. The ship's entry wins.</h3>
-        <p>The core runs on the ship. When the link drops, recording carries on. When it returns, the office syncs. If both sides changed the same entry, the ship's signed entry stands and the office change is kept as its own revision.</p>
-        <div class="eg">link  down 02:14 → up 09:41 UTC
-sync  38 entries · 1 conflict
-      <em>ship entry kept</em> · office rev #1 stored</div>
-      </div>
-      <div>
-        <span class="num">03</span>
-        <h3>Sensors draft. Officers record.</h3>
-        <p>NMEA 0183/2000 and Signal K fill a draft with time, position, course, speed, wind, depth and engine hours. The source is shown on the line. A sensor reading is never the official record until the officer confirms it.</p>
-        <div class="eg">depth   14.2 m   <em>src: NMEA 2000 PGN 128267</em>
-wind    NW 18 kn <em>src: Signal K</em>
-status  draft · awaiting OOW</div>
-      </div>
-      <div>
-        <span class="num">04</span>
-        <h3>A voice note opens a draft, nothing more</h3>
-        <p>Speak the entry on the bridge wing and a draft appears. It does not lock until the officer has read and signed it. If the transcription invents something, it is corrected before signing and never reaches the audit trail.</p>
-        <div class="eg">voice  "pilot on board one four two zero"
-draft  1420 pilot embarked
-      <em>unsigned</em> · edit or sign</div>
-      </div>
-    </div>
-  </div>
-</section>
+    <div class="mt-14 grid grid-cols-1 gap-4 md:grid-cols-6">
 
-<!-- Books -->
-<section id="books">
-  <div class="wrap">
-    <div class="eyebrow">Record books</div>
-    <h2>From Deck Log to MARPOL. Ready for inspectors.</h2>
-    <p class="lead">For merchant ships, not yachts. Every book generates a strictly formatted, page-by-page PDF matching the physical book layout.</p>
-    <div class="scroll-x">
-      <table class="books">
-        <thead><tr><th>Book</th><th>Scope</th><th>Status</th></tr></thead>
-        <tbody>
-          <tr class="first"><td>Deck log</td><td class="desc">Watch entries, positions, weather, steering, soundings, master's remarks.</td><td><span class="tag amber">Ready on board</span></td></tr>
-          <tr><td>Engine log</td><td class="desc">Watch readings, engine movements, running hours.</td><td><span class="tag amber">Ready on board</span></td></tr>
-          <tr><td>Oil Record Book Part I</td><td class="desc">Machinery space operations, MARPOL Annex I.</td><td><span class="tag amber">Ready on board</span></td></tr>
-          <tr><td>Oil Record Book Part II</td><td class="desc">Cargo and ballast operations on oil tankers, MARPOL Annex I.</td><td><span class="tag amber">Ready on board</span></td></tr>
-          <tr><td>Garbage Record Book</td><td class="desc">Discharges and incineration, MARPOL Annex V.</td><td><span class="tag amber">Ready on board</span></td></tr>
-          <tr><td>Cargo Record Book</td><td class="desc">Cargo operations for chemical tankers, MARPOL Annex II.</td><td><span class="tag amber">Ready on board</span></td></tr>
-          <tr><td>Ballast Water Record Book</td><td class="desc">Uptake, treatment and discharge under the MEPC.369(80) standards.</td><td><span class="tag amber">Ready on board</span></td></tr>
-        </tbody>
-      </table>
+      <!-- A offline + sync demo -->
+      <div class="glass tile p-7 md:col-span-4" id="sync" data-a="up">
+        <div class="flex flex-wrap items-center justify-between gap-3"><span class="eyebrow">Offline core · sync and backup</span><span class="mono flex items-center gap-2 text-[11px] text-muted"><span class="dot on" id="sdot"></span><span id="sst">LINK UP</span></span></div>
+        <h3 class="font-display mt-4 text-3xl font-semibold leading-tight text-slate-900">The ship does not wait for the satellite.</h3>
+        <p class="mt-3 max-w-xl text-[15px] text-muted">Every entry is written on board first. A lost link, a slow VSAT or a dead office server does not stop an entry or a signature. On conflict, the ship's signed entry wins and the office change is kept as a separate revision. Try it:</p>
+        <div class="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50"><div id="tl" class="min-h-[250px]"></div></div>
+        <div class="mt-4 flex flex-wrap items-center gap-2.5">
+          <button id="b-cut" type="button" class="btn2">Cut the link</button>
+          <button id="b-write" type="button" class="btn2" disabled>Sign an entry</button>
+          <button id="b-back" type="button" class="btn2" disabled>Restore link</button>
+          <span class="mono text-xs text-amber" id="qn"></span>
+        </div>
+      </div>
+
+      <!-- B sensors -->
+      <div class="glass tile p-7 md:col-span-2" data-a="up">
+        <span class="eyebrow">Sensors draft</span>
+        <h3 class="font-display mt-4 text-2xl font-semibold leading-tight text-slate-900">Officers record.</h3>
+        <p class="mt-3 text-[15px] text-muted">NMEA 0183 and Signal K (UDP, TCP, serial) fill a draft with time, position, course, speed, wind and depth. The source is shown on the line. A sensor reading is never the official record until the officer confirms it. Direct NMEA 2000 and engine hours are on the roadmap.</p>
+        <div class="mono mt-5 space-y-1.5 rounded-xl bg-slate-100 p-4 text-[12px] leading-relaxed text-muted">
+          <div>depth <span class="text-slate-900">14.2 m</span> <span class="text-amber">src: NMEA 0183 DBT</span></div>
+          <div>wind <span class="text-slate-900">NW 18 kn</span> <span class="text-amber">src: Signal K</span></div>
+          <div>status <span class="text-slate-900">draft · awaiting OOW</span></div>
+        </div>
+      </div>
+
+      <!-- C chain demo -->
+      <div class="glass tile p-7 md:col-span-3" data-a="up">
+        <span class="eyebrow">Tamper evidence</span>
+        <h3 class="font-display mt-4 text-2xl font-semibold leading-tight text-slate-900">Try to change a signed line.</h3>
+        <p class="mt-3 text-[15px] text-muted">Each entry carries the hash of the one before it. Edit a value and watch the chain break from that line onward. Real SHA-256, running in your browser.</p>
+        <div class="mt-5" id="cd"></div>
+        <div class="mt-4 flex flex-wrap items-center gap-3"><button id="cdreset" type="button" class="btn2">Restore original</button><span class="mono text-xs text-muted" id="cdmsg">Chain intact</span></div>
+      </div>
+
+      <!-- D display modes -->
+      <div class="glass tile p-7 md:col-span-3" data-a="up">
+        <span class="eyebrow">Built for the bridge at night</span>
+        <h3 class="font-display mt-4 text-2xl font-semibold leading-tight text-slate-900">Day, Twilight, Night.</h3>
+        <p class="mt-3 text-[15px] text-muted">Night mode has no white and no blue light. The choice is remembered per station.</p>
+        <div class="seg mt-5 flex" role="group" aria-label="Display mode" id="seg-ship">
+          <button aria-pressed="true" data-i="home-day">Day</button><button aria-pressed="false" data-i="home-twilight">Twilight</button><button aria-pressed="false" data-i="home-night">Night</button>
+        </div>
+        <div class="shot mt-4"><img id="shipimg" src="assets/home-day.webp" width="1600" height="1000" alt="Pelorus bridge screen" loading="lazy" style="transition:opacity .3s"></div>
+      </div>
+
+      <!-- E PIN signature -->
+      <div class="glass tile p-7 md:col-span-2" data-a="up">
+        <span class="eyebrow">Signature</span>
+        <h3 class="font-display mt-4 text-2xl font-semibold leading-tight text-slate-900">A signature belongs to its owner.</h3>
+        <p class="mt-3 text-[15px] text-muted">A personal 4–6 digit PIN, stored as an Argon2id hash on the ship only. Wrong PINs lock the account for 5 minutes, then 15, then an hour. Deck pages: officer of the watch or Master. Engine pages: duty engineer, Chief Engineer or Master. The Master and Chief Engineer countersign.</p>
+      </div>
+
+      <!-- F office -->
+      <div class="glass tile p-7 md:col-span-4" data-a="up">
+        <div class="flex flex-wrap items-center justify-between gap-3"><span class="eyebrow">In the office</span><div class="seg flex" role="group" aria-label="Office view" id="seg-office"><button aria-pressed="true" data-i="office-log">Fleet log</button><button aria-pressed="false" data-i="inspection">Inspection</button><button aria-pressed="false" data-i="crew">Crew</button></div></div>
+        <h3 class="font-display mt-4 text-2xl font-semibold leading-tight text-slate-900">A synced copy, never the right to overwrite.</h3>
+        <p class="mt-3 max-w-2xl text-[15px] text-muted">Fleet dashboard, alerts for missing watch entries, late countersignatures, unread orders and stale sync. Office corrections become separate, named revisions with a reason. Crew accounts and one-time temporary PINs are issued here. Not a fleet-performance or voyage-optimisation suite.</p>
+        <div class="shot mt-5"><img id="offimg" src="assets/office-log.webp" width="1600" height="1000" alt="Pelorus office dashboard" loading="lazy" style="transition:opacity .3s"></div>
+      </div>
+
+      <!-- G books -->
+      <div class="glass tile p-7 md:col-span-4" data-a="up">
+        <span class="eyebrow">Record books</span>
+        <h3 class="font-display mt-4 text-2xl font-semibold leading-tight text-slate-900">From Deck Log to MARPOL.</h3>
+        <p class="mt-3 max-w-2xl text-[15px] text-muted">For merchant ships, not yachts. Every book prints as a page-by-page PDF in a layout that follows the printed book. The PDFs are not presented as exact IMO forms.</p>
+        <div class="mt-5 flex flex-wrap gap-2">
+          <span class="chip a">Deck log</span><span class="chip a">Engine log</span><span class="chip a">Oil Record Book I</span><span class="chip a">Oil Record Book II</span><span class="chip a">Garbage Record Book</span><span class="chip a">Cargo Record Book</span><span class="chip a">Ballast Water Record Book</span><span class="chip a">Annex VI record</span><span class="chip a">Compass</span><span class="chip a">Radar</span><span class="chip a">GMDSS</span>
+        </div>
+        <div class="shot mt-5"><img src="assets/logbook.webp" width="1600" height="219" alt="Signed deck log lines" loading="lazy"></div>
+      </div>
+
+      <!-- H licence + voice -->
+      <div class="md:col-span-2 grid gap-4">
+        <div class="glass tile p-7" data-a="up">
+          <span class="eyebrow">Licence</span>
+          <h3 class="font-display mt-4 text-xl font-semibold text-slate-900">Bound to the computer.</h3>
+          <p class="mt-2 text-[15px] text-muted">An offline signed licence ties the installation to its ship and hardware. Without a valid licence the log stays readable and PDFs still print, but no new records close.</p>
+        </div>
+        <div class="glass tile p-7" data-a="up">
+          <div class="flex items-center justify-between"><span class="eyebrow">Voice notes</span><span class="chip">Planned</span></div>
+          <h3 class="font-display mt-4 text-xl font-semibold text-slate-900">A voice note will open a draft, nothing more.</h3>
+          <p class="mt-2 text-[15px] text-muted">Not built yet. The design: it does not lock until the officer has read and signed it, and a transcription that invents something never reaches the audit trail.</p>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
 <!-- Audit -->
-<section id="audit" class="audit">
-  <div class="wrap">
-    <div class="eyebrow">Audit mode</div>
-    <h2>Pick the days the inspector asked for. Hand over a closed package.</h2>
-    <p class="lead">Audit mode builds a fixed record for a chosen date range: an unchangeable PDF in the page layout a surveyor expects, the hash chain that proves nothing was edited afterwards, every signature, and who entered each line.</p>
+<section id="audit" class="px-5 py-20">
+  <div class="mx-auto max-w-6xl">
+    <div class="eyebrow mb-5" data-a="up">Audit mode</div>
+    <h2 class="font-display max-w-4xl text-4xl font-semibold leading-[1.05] tracking-tight text-slate-900 md:text-6xl" data-a="up">Pick the days the inspector asked for. Hand over a closed package.</h2>
+    <p class="mt-6 max-w-3xl text-lg text-muted" data-a="up">Audit mode builds a fixed record for a chosen date range: an unchangeable PDF in the page layout a surveyor expects, the hash chain that proves nothing was edited afterwards, every signature, and who entered each line.</p>
 
-    <div class="grid">
-      <div>
-        <div class="tabs" role="tablist" aria-label="Inspection type">
-          <button role="tab" aria-selected="true" data-k="psc">PSC</button>
-          <button role="tab" aria-selected="false" data-k="flag">Flag</button>
-          <button role="tab" aria-selected="false" data-k="class">Class</button>
-          <button role="tab" aria-selected="false" data-k="ism">ISM internal</button>
+    <div class="mt-12 grid gap-4 lg:grid-cols-2">
+      <div class="glass tile p-8" data-a="up">
+        <div class="seg flex flex-wrap" role="tablist" aria-label="Inspection type" id="seg-audit">
+          <button role="tab" aria-selected="true" data-k="psc">PSC</button><button role="tab" aria-selected="false" data-k="flag">Flag</button><button role="tab" aria-selected="false" data-k="class">Class</button><button role="tab" aria-selected="false" data-k="ism">ISM internal</button>
         </div>
-        <p class="audit-note" id="audit-note" aria-live="polite">Port State Control usually asks for a specific window: the last 14 days of steering gear tests, the arrival draft, the passage plan check. Choose the range, print or send the PDF, and keep looking at the officer, not the pages.</p>
-        <ul class="checks">
-          <li><span>Range</span><span>Any span of days, fixed at export. Later revisions are listed, not merged in.</span></li>
-          <li><span>Document</span><span>Read-only PDF, laid out like the paper book page by page.</span></li>
-          <li><span>Integrity</span><span>Each entry carries the hash of the one before it. A changed line breaks the chain.</span></li>
-          <li><span>Signatures</span><span>Officer of the watch, master, and any office revision with name, time and reason.</span></li>
-          <li><span>Provenance</span><span>For every value: typed, sensor draft, or voice draft, and who confirmed it.</span></li>
+        <p class="mt-6 min-h-[96px] text-[15px] text-muted" id="audit-note" aria-live="polite">Port State Control usually asks for a specific window: the last 14 days of steering gear tests, the arrival draft, the passage plan check. Choose the range, print or send the PDF, and keep looking at the officer, not the pages.</p>
+        <ul class="mt-4 divide-y divide-slate-200 text-sm text-muted">
+          <li class="grid gap-1 py-3 sm:grid-cols-[110px_1fr]"><span class="mono text-[11px] uppercase tracking-widest text-amber">Range</span><span>Any span of days, fixed at export. Later revisions are listed, not merged in.</span></li>
+          <li class="grid gap-1 py-3 sm:grid-cols-[110px_1fr]"><span class="mono text-[11px] uppercase tracking-widest text-amber">Document</span><span>Read-only PDF, laid out like the paper book page by page.</span></li>
+          <li class="grid gap-1 py-3 sm:grid-cols-[110px_1fr]"><span class="mono text-[11px] uppercase tracking-widest text-amber">Integrity</span><span>Each entry carries the hash of the one before it. Each page carries a seal chained to the page before, and a QR code to check it.</span></li>
+          <li class="grid gap-1 py-3 sm:grid-cols-[110px_1fr]"><span class="mono text-[11px] uppercase tracking-widest text-amber">Signatures</span><span>Officer of the watch, master, and any office revision with name, time and reason. A changed countersigned page prints as not valid.</span></li>
+          <li class="grid gap-1 py-3 sm:grid-cols-[110px_1fr]"><span class="mono text-[11px] uppercase tracking-widest text-amber">Provenance</span><span>For every value: typed, sensor draft or checklist, and who confirmed it.</span></li>
         </ul>
       </div>
-
-      <div>
-        <div class="panel">
-          <div class="panel-head">
-            <span><b>AUDIT PACKAGE</b> · <span id="audit-kind">PSC</span></span>
-            <span>2026-09-21 → 2026-10-04 UTC</span>
-          </div>
-          <div class="chain">
-            <div class="row"><span class="k">entry</span><span class="h">2026-10-04 0700 · deck log · pos/co/spd/wind</span></div>
-            <div class="row"><span class="k">prev hash</span><span class="h">9f3c…a41e<i>7b02</i></span></div>
-            <div class="row"><span class="k">this hash</span><span class="h">c18d…07fa<i>e963</i></span></div>
-            <div class="row"><span class="k">entered</span><span class="sig">sensor draft (NMEA 0183) · confirmed by 2/O</span></div>
-            <div class="row"><span class="k">signed</span><span class="sig">2/O 0704 UTC · Master 0812 UTC</span></div>
-            <div class="row"><span class="k">revisions</span><span class="sig">1 · office, 2026-10-05, "wind force corrected from 5 to 4 per OOW", shown separately</span></div>
-            <div class="row"><span class="k">pdf</span><span class="sig">deck-log_2026-09-21_2026-10-04.pdf · 14 days · 342 entries · sha-256 listed on cover</span></div>
+      <div class="grid content-start gap-4">
+        <div class="glass tile overflow-hidden" data-a="up">
+          <div class="mono flex flex-wrap justify-between gap-2 border-b border-slate-200 px-5 py-3 text-[11px] tracking-wider text-muted"><span><b class="font-medium text-slate-900">AUDIT PACKAGE</b> · <span id="audit-kind">PSC</span></span><span>2026-09-21 → 2026-10-04 UTC</span></div>
+          <div class="mono text-[12.5px] leading-relaxed">
+            <div class="grid grid-cols-[92px_1fr] gap-3 border-b border-slate-100 px-5 py-2.5"><span class="text-[11px] uppercase tracking-wider text-slate-500">entry</span><span class="text-slate-900">2026-10-04 0700 · deck log · pos/co/spd/wind</span></div>
+            <div class="grid grid-cols-[92px_1fr] gap-3 border-b border-slate-100 px-5 py-2.5"><span class="text-[11px] uppercase tracking-wider text-slate-500">prev hash</span><span class="text-slate-900">9f3c…a41e<i class="not-italic text-amber">7b02</i></span></div>
+            <div class="grid grid-cols-[92px_1fr] gap-3 border-b border-slate-100 px-5 py-2.5"><span class="text-[11px] uppercase tracking-wider text-slate-500">this hash</span><span class="text-slate-900">c18d…07fa<i class="not-italic text-amber">e963</i></span></div>
+            <div class="grid grid-cols-[92px_1fr] gap-3 border-b border-slate-100 px-5 py-2.5"><span class="text-[11px] uppercase tracking-wider text-slate-500">entered</span><span class="text-muted">sensor draft (NMEA 0183) · confirmed by 2/O</span></div>
+            <div class="grid grid-cols-[92px_1fr] gap-3 border-b border-slate-100 px-5 py-2.5"><span class="text-[11px] uppercase tracking-wider text-slate-500">signed</span><span class="text-muted">2/O 0704 UTC · Master 0812 UTC</span></div>
+            <div class="grid grid-cols-[92px_1fr] gap-3 border-b border-slate-100 px-5 py-2.5"><span class="text-[11px] uppercase tracking-wider text-slate-500">revisions</span><span class="text-muted">1 · office, 2026-10-05, "wind force corrected from 5 to 4 per OOW", shown separately</span></div>
+            <div class="grid grid-cols-[92px_1fr] gap-3 px-5 py-2.5"><span class="text-[11px] uppercase tracking-wider text-slate-500">pdf</span><span class="text-muted">deck-log_2026-09-21_2026-10-04.pdf · 14 days · 342 entries · page seals chained</span></div>
           </div>
         </div>
-        <p class="illus">Illustrative package. Hashes and names are placeholders.</p>
+        <p class="mono px-1 text-xs text-slate-500">Illustrative package. Hashes and names are placeholders.</p>
+        <div class="shot" data-a="up"><div class="bar"><i></i><i></i><i></i><span class="ml-2">office · inspection mode · read-only</span></div><img src="assets/inspection.webp" width="1600" height="1000" alt="Office inspection mode: hash chain verified" loading="lazy"></div>
+        <p class="mono px-1 text-xs text-slate-500">If the office copy's chain is broken, nothing is shown and no PDF is made.</p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- Sync and backup -->
-<section id="sync" class="sync">
-  <div class="wrap">
-    <div class="eyebrow">Sync and backup</div>
-    <h2>The ship does not wait for the satellite.</h2>
-    <p class="lead">Every entry is written on board first. The office copy follows when there is a link, and once it lands, the signed record exists in two places.</p>
-    <div class="grid">
-      <ol class="rules">
-        <li><div><h3>Written on board first</h3><p>The ship system is the primary record. A lost link, a slow VSAT or a dead office server does not stop an entry or a signature.</p></div></li>
-        <li><div><h3>Synced when the link returns</h3><p>Queued entries go to the office in order, with their hashes, so the office copy can be checked against the ship's chain.</p></div></li>
-        <li><div><h3>On conflict, the ship's entry wins</h3><p>If the office changed something the ship also changed, the ship's signed entry stands. The office change is kept as a separate revision with name, time and reason. Nothing is overwritten.</p></div></li>
-        <li><div><h3>Two copies of the signed record</h3><p>After sync the signed record is held on board and in the office. Either side can rebuild an audit package without the other.</p></div></li>
-      </ol>
-      <div>
-        <div class="panel">
-          <div class="panel-head"><span><b>SYNC LOG</b> · MV EXAMPLE</span><span class="status"><span class="dot on"></span>LINK UP</span></div>
-          <div class="timeline">
-            <div class="row"><span class="t">0214</span><span class="e">Link lost<small>recording continues locally</small></span></div>
-            <div class="row"><span class="t">0400</span><span class="e">Watch handover signed · 2/O → C/O<small>queued · 1 of 38</small></span></div>
-            <div class="row"><span class="t">0730</span><span class="e">Office edits 0600 wind force (stale copy)<small>made before the ship's 0600 entry arrived</small></span></div>
-            <div class="row"><span class="t">0941</span><span class="e">Link restored · 38 entries sent<small>chain verified in office</small></span></div>
-            <div class="row"><span class="t">0941</span><span class="e win">Conflict on 0600 · ship entry kept<small>office change stored as revision #1, reason required</small></span></div>
-          </div>
-        </div>
-        <p class="illus">Illustrative log. Times in UTC.</p>
+<!-- Install -->
+<section id="install" class="px-5 py-20">
+  <div class="mx-auto max-w-6xl">
+    <div class="eyebrow mb-5" data-a="up">On board</div>
+    <h2 class="font-display max-w-3xl text-4xl font-semibold leading-[1.05] tracking-tight text-slate-900 md:text-6xl" data-a="up">One ordinary computer. No special hardware.</h2>
+    <p class="mt-6 max-w-3xl text-lg text-muted" data-a="up">The ship server runs in Docker on a PC or small server on the ship's network. Bridge PCs and tablets open it in a browser over HTTPS. Installation and operator guides are written in English and Turkish.</p>
+    <div class="mt-12 grid gap-4 lg:grid-cols-2">
+      <div class="glass term overflow-hidden rounded-3xl" data-a="up"><div class="flex gap-1.5 border-b border-slate-200 bg-slate-900/[.03] px-4 py-3"><i class="h-2 w-2 rounded-full bg-slate-600"></i><i class="h-2 w-2 rounded-full bg-slate-600"></i><i class="h-2 w-2 rounded-full bg-slate-600"></i></div><pre id="term" class="caret"></pre></div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="glass tile p-6" data-a="up"><span class="mono text-xs text-amber">01</span><h3 class="font-display mt-3 text-xl font-medium text-slate-900">Fill in the ship</h3><p class="mt-2 text-sm text-muted">IMO number, server name and the ship's time. The IMO identifies the record chain and is never changed later.</p></div>
+        <div class="glass tile p-6" data-a="up"><span class="mono text-xs text-amber">02</span><h3 class="font-display mt-3 text-xl font-medium text-slate-900">Start the services</h3><p class="mt-2 text-sm text-muted">Server, bridge screen, updater and an HTTPS door with the ship's own certificate authority. They restart by themselves after a power cut.</p></div>
+        <div class="glass tile p-6" data-a="up"><span class="mono text-xs text-amber">03</span><h3 class="font-display mt-3 text-xl font-medium text-slate-900">Trust the certificate</h3><p class="mt-2 text-sm text-muted">Install it once on each bridge PC and tablet. No browser warnings, and still no internet.</p></div>
+        <div class="glass tile p-6" data-a="up"><span class="mono text-xs text-amber">04</span><h3 class="font-display mt-3 text-xl font-medium text-slate-900">The Master takes over</h3><p class="mt-2 text-sm text-muted">First account, vessel particulars and the NMEA feed, saved with the Master's PIN. Licence and updates are signed.</p></div>
       </div>
+    </div>
+    <div class="mt-4 grid gap-4 md:grid-cols-3">
+      <div class="glass tile p-6" data-a="up"><h3 class="font-display text-xl font-medium text-slate-900">NMEA, tested before it is saved</h3><p class="mt-2 text-sm text-muted">NMEA 0183 over UDP, TCP or serial, or Signal K. If the feed is lost, the screen blanks position and speed instead of showing an old value.</p></div>
+      <div class="glass tile p-6" data-a="up"><h3 class="font-display text-xl font-medium text-slate-900">Crew assigned from the office</h3><p class="mt-2 text-sm text-muted">The office issues a one-time temporary PIN, shown once. A temporary PIN cannot sign; the user sets their own on first sign-in.</p></div>
+      <div class="glass tile p-0" data-a="up"><img src="assets/nmea.webp" width="1152" height="1173" alt="NMEA feed settings" loading="lazy" class="h-full w-full object-cover object-top"></div>
     </div>
   </div>
 </section>
 
-<!-- Approval roadmap -->
-<section id="roadmap">
-  <div class="wrap">
-    <div class="eyebrow">Approval roadmap</div>
-    <h2>Not class approved. Not flag accepted. Here is the order we intend to apply.</h2>
-    <div class="principle">
-      <p>The design follows the electronic record book principles of IMO resolution MEPC.312(74).</p>
-      <p>Type approval and flag acceptance are applied for only after the ship system is stable on board. Until then, the paper book stays the official record.</p>
+<!-- Docs -->
+<section id="docs" class="px-5 py-20">
+  <div class="mx-auto max-w-6xl">
+    <div class="eyebrow mb-5" data-a="up">Documentation</div>
+    <h2 class="font-display max-w-3xl text-4xl font-semibold leading-[1.05] tracking-tight text-slate-900 md:text-6xl" data-a="up">Written for the people who install it and the people who sign with it.</h2>
+    <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <a href="docs/guides/Pelorus-Installation-Guide.pdf" class="glass tile block p-7 no-underline" data-a="up"><span class="chip a">English · PDF</span><h3 class="font-display mt-6 mb-2 text-2xl font-medium text-slate-900">Installation Guide</h3><p class="min-h-[66px] text-sm text-muted">Ship server, first start, NMEA, licence, office sync and updates.</p><span class="mono mt-4 block text-xs uppercase tracking-widest text-amber">Open →</span></a>
+      <a href="docs/guides/Pelorus-Operator-Guide.pdf" class="glass tile block p-7 no-underline" data-a="up"><span class="chip a">English · PDF</span><h3 class="font-display mt-6 mb-2 text-2xl font-medium text-slate-900">Operator Guide</h3><p class="min-h-[66px] text-sm text-muted">Signing in, entries, approving, PIN signing, countersigning, checklists, orders, reports.</p><span class="mono mt-4 block text-xs uppercase tracking-widest text-amber">Open →</span></a>
+      <a href="docs/guides/Pelorus-Kurulum-Kilavuzu.pdf" class="glass tile block p-7 no-underline" data-a="up"><span class="chip">Türkçe · PDF</span><h3 class="font-display mt-6 mb-2 text-2xl font-medium text-slate-900">Kurulum Kılavuzu</h3><p class="min-h-[66px] text-sm text-muted">Gemi sunucusu, ilk başlatma, NMEA, lisans, ofis senkronu ve güncellemeler.</p><span class="mono mt-4 block text-xs uppercase tracking-widest text-amber">Aç →</span></a>
+      <a href="docs/guides/Pelorus-Operator-Kullanim-Kilavuzu.pdf" class="glass tile block p-7 no-underline" data-a="up"><span class="chip">Türkçe · PDF</span><h3 class="font-display mt-6 mb-2 text-2xl font-medium text-slate-900">Operatör Kullanım Kılavuzu</h3><p class="min-h-[66px] text-sm text-muted">Giriş, kayıt, onay, PIN ile imza, kontra imza, kontrol listeleri, raporlar.</p><span class="mono mt-4 block text-xs uppercase tracking-widest text-amber">Aç →</span></a>
     </div>
-    <ol class="steps">
-      <li class="now"><span class="when">Now</span><h3>Design to MEPC.312(74)</h3><p>Signatures, audit trail, tamper evidence and export built in from the first entry.</p></li>
-      <li><span class="when">Next</span><h3>Deck log stable on board</h3><p>Trial vessels run it alongside the paper log until watchkeepers trust it.</p></li>
-      <li><span class="when">Then</span><h3>Apply for type approval</h3><p>Application to a classification society for the deck log, once the ship system is stable.</p></li>
-      <li><span class="when">Then</span><h3>Apply for flag acceptance</h3><p>Applications flag by flag, following each administration's own process.</p></li>
-      <li><span class="when">After</span><h3>Engine and MARPOL books</h3><p>Engine log, ORB I/II, Garbage and Ballast Water record books, through the same steps.</p></li>
+  </div>
+</section>
+
+<!-- Roadmap -->
+<section id="roadmap" class="px-5 py-20">
+  <div class="mx-auto max-w-6xl">
+    <div class="eyebrow mb-5" data-a="up">Approval roadmap</div>
+    <h2 class="font-display max-w-4xl text-4xl font-semibold leading-[1.05] tracking-tight text-slate-900 md:text-6xl" data-a="up">Not class approved. Not flag accepted. Here is the order we intend to apply.</h2>
+    <div class="glass mt-10 max-w-3xl rounded-3xl border-l-2 !border-l-amber p-7" data-a="up">
+      <p class="text-slate-900">The design follows the electronic record book principles of IMO resolution MEPC.312(74).</p>
+      <p class="mt-3 text-slate-900">Type approval and flag acceptance are applied for only after the ship system is stable on board. Until then, the paper book stays the official record.</p>
+    </div>
+    <ol class="mt-12 grid gap-4 md:grid-cols-5">
+      <li class="glass tile p-6" data-a="up"><span class="mono text-[11px] uppercase tracking-widest text-amber">Now</span><h3 class="font-display mt-3 mb-2 text-lg font-medium text-slate-900">Design to MEPC.312(74)</h3><p class="text-[13.5px] text-muted">Signatures, audit trail, tamper evidence and export built in from the first entry.</p></li>
+      <li class="glass tile p-6" data-a="up"><span class="mono text-[11px] uppercase tracking-widest text-amber">Next</span><h3 class="font-display mt-3 mb-2 text-lg font-medium text-slate-900">Deck log stable on board</h3><p class="text-[13.5px] text-muted">Trial vessels run it alongside the paper log until watchkeepers trust it.</p></li>
+      <li class="glass tile p-6" data-a="up"><span class="mono text-[11px] uppercase tracking-widest text-amber">Then</span><h3 class="font-display mt-3 mb-2 text-lg font-medium text-slate-900">Apply for type approval</h3><p class="text-[13.5px] text-muted">Application to a classification society for the deck log, once the ship system is stable.</p></li>
+      <li class="glass tile p-6" data-a="up"><span class="mono text-[11px] uppercase tracking-widest text-amber">Then</span><h3 class="font-display mt-3 mb-2 text-lg font-medium text-slate-900">Apply for flag acceptance</h3><p class="text-[13.5px] text-muted">Applications flag by flag, following each administration's own process.</p></li>
+      <li class="glass tile p-6" data-a="up"><span class="mono text-[11px] uppercase tracking-widest text-amber">After</span><h3 class="font-display mt-3 mb-2 text-lg font-medium text-slate-900">Engine and MARPOL books</h3><p class="text-[13.5px] text-muted">Engine log, ORB I/II, Garbage and Ballast Water record books, through the same steps.</p></li>
     </ol>
-    <p class="peers"><b>If you need an approved electronic log on board today,</b> NAVTOR and NAPA have type approvals and flag acceptances in place and are proven across large fleets. We are building something narrower: a deck log shaped by the watch, offline first, with the ship's signed entry as the record.</p>
+    <p class="mt-10 max-w-3xl border-t border-slate-200 pt-6 text-[15px] text-muted" data-a="up"><b class="font-medium text-slate-900">If you need an approved electronic log on board today,</b> NAVTOR and NAPA have type approvals and flag acceptances in place and are proven across large fleets. We are building something narrower: a deck log shaped by the watch, offline first, with the ship's signed entry as the record.</p>
   </div>
 </section>
 
 <!-- Founder -->
-<section id="founder" class="founder">
-  <div class="wrap">
-    <div class="eyebrow">Founder</div>
-    <div class="grid">
-      <div class="record">
-        <div><span>First ship</span><span>2002</span></div>
-        <div><span>Master, deep-sea</span><span>2018 →</span></div>
-        <div><span>Vessels</span><span>Merchant</span></div>
-        <div><span>Writes from</span><span>The bridge</span></div>
-      </div>
-      <div>
-        <blockquote>Written from the bridge. At sea since 2002, deep-sea master since 2018.</blockquote>
-        <p class="body">Pelorus is built by a serving merchant master who has kept the deck log as a cadet, as officer of the watch and as master, and has opened it for port state, flag and class inspections more times than anyone keeps count of.</p>
-        <p class="body">The screens follow the paper book because that is how watchkeepers already think. The rules come from the bridge: nothing becomes official until an officer signs it, and nothing the office does can quietly change what the ship signed.</p>
+<section id="founder" class="px-5 py-20">
+  <div class="mx-auto max-w-6xl">
+    <div class="eyebrow mb-5" data-a="up">Founder · Built by a master mariner for the industry</div>
+    <div class="glass relative overflow-hidden rounded-[2rem] p-8 md:p-12" data-a="zoom">
+      <div class="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-amber/20 blur-[100px]"></div>
+      <div class="relative grid items-center gap-10 md:grid-cols-[260px_1fr]">
+        <div class="mx-auto text-center">
+          <div class="relative mx-auto grid h-44 w-44 place-items-center rounded-full border border-amber/40 bg-gradient-to-br from-amber/15 to-teal/10 shadow-[0_20px_50px_-15px_rgba(14,99,196,.45)]">
+            <svg viewBox="0 0 24 24" class="absolute inset-3 opacity-30" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10.5" stroke="#0e63c4" stroke-width=".4"/><path d="M12 1.5V22.5M1.5 12H22.5" stroke="#0e63c4" stroke-width=".3"/></svg>
+            <span class="font-display text-5xl font-bold text-slate-900">RO</span>
+          </div>
+          <div class="mono mt-6 space-y-1.5 text-xs text-muted"><div>First ship · <span class="text-slate-900">2002</span></div><div>Master, deep-sea · <span class="text-slate-900">2018 →</span></div><div>Writes from · <span class="text-slate-900">the bridge</span></div></div>
+        </div>
+        <div>
+          <h3 class="font-display text-3xl font-semibold text-slate-900 md:text-4xl">Recep Oğuz Yağbasan</h3>
+          <p class="font-display mt-2 text-xl italic text-amber-hi">Written from the bridge. At sea since 2002, deep-sea master since 2018.</p>
+          <p class="mt-5 max-w-2xl text-[15px] text-muted">Pelorus is built by a serving merchant master who has kept the deck log as a cadet, as officer of the watch and as master, and has opened it for port state, flag and class inspections more times than anyone keeps count of.</p>
+          <p class="mt-3 max-w-2xl text-[15px] text-muted">The screens follow the paper book because that is how watchkeepers already think. The rules come from the bridge: nothing becomes official until an officer signs it, and nothing the office does can quietly change what the ship signed.</p>
+          <a href="https://www.linkedin.com/in/recep-o%C4%9Fuz-ya%C4%9Fbasan-5a2a9a215" target="_blank" rel="noopener" class="glow mt-7 inline-flex items-center gap-3 rounded-full border border-slate-300 bg-white px-6 py-3 text-sm font-medium text-slate-900 no-underline">
+            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.75h4v11.5H3V9.75Zm6.5 0h3.83v1.57h.06c.53-1 1.84-2.07 3.78-2.07 4.04 0 4.78 2.66 4.78 6.1v5.9h-4v-5.23c0-1.25-.02-2.85-1.74-2.85-1.74 0-2 1.36-2 2.76v5.32h-4V9.75Z"/></svg>
+            LinkedIn <span class="mono text-xs text-muted">Recep Oğuz Yağbasan</span></a>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- Contact -->
-<section id="contact" class="contact">
-  <div class="wrap">
-    <div class="eyebrow">Contact</div>
-    <h2>Tell us about your ships.</h2>
-    <p class="lead">We are looking for a small number of operators to run the deck log on board alongside the paper book.</p>
-    <p class="lead"><a href="mailto:info@esoramaritime.com">info@esoramaritime.com</a></p>
+<!-- Operators -->
+<section id="contact" class="px-5 py-24">
+  <div class="mx-auto max-w-4xl text-center">
+    <div class="eyebrow mb-5" data-a="up">Operators</div>
+    <h2 class="font-display text-4xl font-semibold leading-[1.05] tracking-tight text-slate-900 md:text-6xl" data-a="up">Tell us about your ships.</h2>
+    <p class="mx-auto mt-6 max-w-2xl text-lg text-muted" data-a="up">We are looking for a small number of operators to run the deck log on board alongside the paper book.</p>
+    <p class="mt-6 text-lg" data-a="up"><a class="text-amber-hi underline decoration-1 underline-offset-4" href="mailto:info@esoramaritime.com">info@esoramaritime.com</a></p>
   </div>
 </section>
 
 </main>
 
-<footer>
-  <div class="wrap">
-    <p class="legal"><b>A drafting aid is not the official record.</b> The official record closes only with the signature of the responsible officer.</p>
+<footer class="border-t border-slate-200 px-5 py-10 text-[13px] text-slate-500">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-start justify-between gap-6">
+    <p class="max-w-xl"><b class="font-medium text-muted">A drafting aid is not the official record.</b> The official record closes only with the signature of the responsible officer.</p>
     <p class="mono">© 2026 Pelorus. All rights reserved.</p>
   </div>
 </footer>
 
 <script>
-  // UTC clock in the nav.
-  (function () {
-    var el = document.getElementById("utc");
-    function pad(n) { return String(n).padStart(2, "0"); }
-    function tick() {
-      var d = new Date();
-      el.textContent = pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()) + ":" + pad(d.getUTCSeconds());
+document.addEventListener("DOMContentLoaded", function () {
+  "use strict";
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function pad(n) { return String(n).padStart(2, "0"); }
+
+  // Synchronous SHA-256.
+  function sha256(str) {
+    var bytes = unescape(encodeURIComponent(str)), l = bytes.length, w = [], i, j;
+    var K = [], H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var p = 2, n = 0;
+    function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
+    while (n < 64) { var isP = true; for (i = 2; i * i <= p; i++) if (p % i === 0) { isP = false; break; } if (isP) { K[n++] = (Math.pow(p, 1 / 3) * 4294967296) | 0; } p++; }
+    for (i = 0; i < l; i++) w[i >> 2] |= bytes.charCodeAt(i) << (24 - (i % 4) * 8);
+    w[l >> 2] |= 0x80 << (24 - (l % 4) * 8);
+    w[(((l + 8) >> 6) << 4) + 15] = l * 8;
+    for (j = 0; j < w.length; j += 16) {
+      var x = w.slice(j, j + 16), a = H.slice(0);
+      for (i = 0; i < 64; i++) {
+        if (i >= 16) {
+          var s0 = rr(x[i - 15], 7) ^ rr(x[i - 15], 18) ^ (x[i - 15] >>> 3), s1 = rr(x[i - 2], 17) ^ rr(x[i - 2], 19) ^ (x[i - 2] >>> 10);
+          x[i] = (x[i - 16] + s0 + x[i - 7] + s1) | 0;
+        }
+        var S1 = rr(a[4], 6) ^ rr(a[4], 11) ^ rr(a[4], 25), ch = (a[4] & a[5]) ^ (~a[4] & a[6]);
+        var t1 = (a[7] + S1 + ch + K[i] + x[i]) | 0;
+        var S0 = rr(a[0], 2) ^ rr(a[0], 13) ^ rr(a[0], 22), mj = (a[0] & a[1]) ^ (a[0] & a[2]) ^ (a[1] & a[2]);
+        a = [(t1 + ((S0 + mj) | 0)) | 0, a[0], a[1], a[2], (a[3] + t1) | 0, a[4], a[5], a[6]];
+      }
+      for (i = 0; i < 8; i++) H[i] = (H[i] + a[i]) | 0;
     }
-    tick();
-    setInterval(tick, 1000);
+    var out = ""; for (i = 0; i < 8; i++) out += ("00000000" + (H[i] >>> 0).toString(16)).slice(-8);
+    return out;
+  }
+  function short(h) { return h.slice(0, 4) + "…" + h.slice(-4); }
+
+  // UTC clock.
+  var utc = $("#utc");
+  function tick() { var d = new Date(); utc.textContent = pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()) + ":" + pad(d.getUTCSeconds()); }
+  tick(); setInterval(tick, 1000);
+
+  // Sticky nav: more solid after scrolling, active section highlighted.
+  (function () {
+    var hd = $("header"), links = $$(".navl"), secs = links.map(function (a) { return $(a.getAttribute("href")); });
+    function on() {
+      hd.classList.toggle("scrolled", scrollY > 24);
+      var cur = -1; secs.forEach(function (s, i) { if (s && s.getBoundingClientRect().top < 160) cur = i; });
+      links.forEach(function (a, i) { a.classList.toggle("on", i === cur); });
+    }
+    addEventListener("scroll", on, { passive: true }); on();
   })();
 
-  // Audit mode tabs.
+  // Marquee.
+  (function () {
+    var items = ["Deck Log", "Engine Log", "Oil Record Book I", "Oil Record Book II", "Garbage Record Book", "Cargo Record Book", "Ballast Water Record Book", "NMEA 0183", "Signal K", "SHA-256 chain", "PIN signature", "Master countersign", "Inspector PDF", "QR verify", "Offline first"];
+    var h = items.map(function (t) { return "<span>" + t + "</span>"; }).join("");
+    $("#marq").innerHTML = h + h;
+  })();
+
+  // Counters.
+  function count(b) {
+    var to = +b.dataset.n, t0 = performance.now();
+    if (reduce || !to) { b.textContent = to; return; }
+    (function f(t) { var k = Math.min(1, (t - t0) / 1200); b.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0);
+  }
+
+  // Scroll animation: GSAP ScrollTrigger, with a plain observer as fallback.
+  var fx = { up: { y: 48 }, zoom: { scale: .88, y: 40 }, blur: { y: 24, filter: "blur(14px)" } };
+  if (window.gsap && window.ScrollTrigger && !reduce) {
+    gsap.registerPlugin(ScrollTrigger);
+    $$("[data-a]").forEach(function (el) {
+      var from = Object.assign({ opacity: 0 }, fx[el.dataset.a] || fx.up);
+      var to = { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 1, ease: "power3.out", clearProps: "filter" };
+      to.scrollTrigger = { trigger: el, start: "top 90%", once: true, onEnter: function () { var b = $("b[data-n]", el); if (b) count(b); } };
+      gsap.fromTo(el, from, to);
+    });
+    if (window.matchMedia("(min-width: 768px)").matches) {
+      gsap.to("#m-office", { y: -70, ease: "none", scrollTrigger: { trigger: "#mock", start: "top 80%", end: "bottom top", scrub: true } });
+      gsap.to("#m-sign", { y: -110, ease: "none", scrollTrigger: { trigger: "#mock", start: "top 80%", end: "bottom top", scrub: true } });
+    }
+    gsap.to(".mesh i:nth-child(2)", { y: 260, ease: "none", scrollTrigger: { trigger: document.body, start: "top top", end: "bottom bottom", scrub: 1 } });
+  } else {
+    var io = "IntersectionObserver" in window ? new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (!e.isIntersecting) return; e.target.style.transition = "opacity .8s"; e.target.style.opacity = 1; io.unobserve(e.target); var b = $("b[data-n]", e.target); if (b) count(b); });
+    }, { threshold: .1 }) : null;
+    $$("[data-a]").forEach(function (el) { if (io) io.observe(el); else el.style.opacity = 1; });
+  }
+
+  // Pointer glow on tiles.
+  $$(".tile").forEach(function (c) { c.addEventListener("pointermove", function (e) { var r = c.getBoundingClientRect(); c.style.setProperty("--mx", (e.clientX - r.left) + "px"); c.style.setProperty("--my", (e.clientY - r.top) + "px"); }); });
+
+  // Hero live signing card.
+  (function () {
+    var tag = $("#lc-tag"), note = $("#lc-note"), src = $("#lc-src"), timers = [];
+    function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
+    function signed() {
+      var seal = sha256("0".repeat(64) + "0700|36°07.9′N|015°19.6′E|097/12.5|NW5/3|2/O");
+      tag.className = "chip ok"; tag.textContent = "Signed"; src.textContent = "signed · 2/O"; note.innerHTML = "sealed · SHA-256 " + short(seal);
+    }
+    function run() {
+      timers.forEach(clearTimeout); timers = [];
+      tag.className = "chip a"; tag.textContent = "Draft"; src.textContent = "src: NMEA 0183 GGA · GPS1"; note.textContent = "0700 is a draft until the OOW reads and signs it.";
+      at(3800, function () { note.textContent = "2/O reads, enters PIN ••••"; tag.textContent = "Signing"; });
+      at(5600, signed);
+      at(13000, run);
+    }
+    if (reduce) signed(); else run();
+  })();
+
+  // Image switchers.
+  function sw(group, img) {
+    $$("button", group).forEach(function (b) {
+      b.addEventListener("click", function () {
+        $$("button", group).forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+        img.style.opacity = 0;
+        setTimeout(function () { img.src = "assets/" + b.dataset.i + ".webp"; img.style.opacity = 1; }, 160);
+      });
+    });
+  }
+  sw($("#seg-ship"), $("#shipimg")); sw($("#seg-office"), $("#offimg"));
+
+  // Chain demo.
+  (function () {
+    var data = [["0500", "36°12.4′N 014°48.9′E · NW 4", "2/O"], ["0600", "36°10.1′N 015°04.3′E · NW 4", "2/O"], ["0700", "36°07.9′N 015°19.6′E · NW 5", "2/O"]];
+    var box = $("#cd"), msg = $("#cdmsg"), seals = [], blocks = [], z = "0".repeat(64);
+    function ch(i, texts, prev) { return sha256(prev + "|" + data[i][0] + "|" + texts[i] + "|" + data[i][2]); }
+    var p = z; data.forEach(function (d, i) { p = ch(i, data.map(function (x) { return x[1]; }), p); seals.push(p); });
+    data.forEach(function (d, i) {
+      var el = document.createElement("div"); el.className = "blk";
+      el.innerHTML = '<span class="mono text-sm text-amber-hi">' + d[0] + '</span><input type="text" value="' + d[1] + '" aria-label="Entry ' + d[0] + '" spellcheck="false"><div class="h"><span class="hh"></span><span class="v chip ok">Verified</span></div>';
+      box.appendChild(el); blocks.push(el); $("input", el).addEventListener("input", verify);
+    });
+    function verify() {
+      var texts = blocks.map(function (b) { return $("input", b).value; }), prev = z, ok = 0, first = -1;
+      blocks.forEach(function (b, i) {
+        var h = ch(i, texts, prev), good = h === seals[i];
+        b.classList.toggle("bad", !good);
+        $(".hh", b).textContent = "seal " + short(h) + (good ? "" : " ≠ " + short(seals[i]));
+        var v = $(".v", b); v.className = "v chip " + (good ? "ok" : "bad"); v.textContent = good ? "Verified" : "Chain broken";
+        if (good) ok++; else if (first < 0) first = i;
+        prev = h;
+      });
+      msg.textContent = ok === blocks.length ? "Chain intact · " + ok + " of " + ok + " verify" : "Edited at " + data[first][0] + " · " + (blocks.length - ok) + " of " + blocks.length + " no longer verify";
+      msg.style.color = ok === blocks.length ? "" : "#dc2626";
+    }
+    $("#cdreset").addEventListener("click", function () { blocks.forEach(function (b, i) { $("input", b).value = data[i][1]; }); verify(); });
+    verify();
+  })();
+
+  // Audit tabs.
   (function () {
     var notes = {
       psc: "Port State Control usually asks for a specific window: the last 14 days of steering gear tests, the arrival draft, the passage plan check. Choose the range, print or send the PDF, and keep looking at the officer, not the pages.",
@@ -624,15 +590,72 @@ draft  1420 pilot embarked
       ism: "For the ISM internal audit, the package shows missed or late watch entries and every office revision with its reason, so findings come from the record, not from memory."
     };
     var labels = { psc: "PSC", flag: "FLAG", "class": "CLASS", ism: "ISM INTERNAL" };
-    var tabs = document.querySelectorAll(".tabs button");
+    var tabs = $$("#seg-audit button");
     tabs.forEach(function (b) {
       b.addEventListener("click", function () {
         tabs.forEach(function (t) { t.setAttribute("aria-selected", t === b ? "true" : "false"); });
-        document.getElementById("audit-note").textContent = notes[b.dataset.k];
-        document.getElementById("audit-kind").textContent = labels[b.dataset.k];
+        $("#audit-note").textContent = notes[b.dataset.k]; $("#audit-kind").textContent = labels[b.dataset.k];
       });
     });
   })();
+
+  // Sync demo.
+  (function () {
+    var tl = $("#tl"), cut = $("#b-cut"), wr = $("#b-write"), back = $("#b-back"), dot = $("#sdot"), st = $("#sst"), qn = $("#qn");
+    var up = true, queue = 0, clock = 134, written = 0;
+    function tm(m) { return pad(Math.floor(m / 60) % 24) + pad(m % 60); }
+    function add(t, html, small, color) {
+      var r = document.createElement("div"); r.className = "row";
+      r.innerHTML = '<span class="text-amber">' + t + '</span><span style="color:' + (color || "#0f172a") + '">' + html + (small ? "<small>" + small + "</small>" : "") + "</span>";
+      tl.appendChild(r); while (tl.children.length > 7) tl.removeChild(tl.firstChild);
+    }
+    function ui() {
+      cut.disabled = !up; wr.disabled = up || queue >= 6; back.disabled = up;
+      dot.className = "dot" + (up ? " on" : ""); st.textContent = up ? "LINK UP" : "LINK DOWN · RECORDING LOCALLY";
+      qn.textContent = queue ? queue + " queued" : "";
+    }
+    cut.addEventListener("click", function () { up = false; add(tm(clock), "Link lost", "recording continues locally"); ui(); });
+    wr.addEventListener("click", function () {
+      clock += 46 + written * 31; written++; queue++;
+      add(tm(clock), written === 1 ? "Watch handover signed · 2/O → C/O" : "Entry signed · " + ["noon position", "steering test", "weather", "soundings", "hourly position"][written % 5], "queued · " + queue + " on the ship"); ui();
+    });
+    back.addEventListener("click", function () {
+      clock += 180; var n = queue; queue = 0; up = true;
+      add(tm(clock), "Link restored · " + n + " entr" + (n === 1 ? "y" : "ies") + " sent", "chain verified in office"); ui();
+      setTimeout(function () {
+        add(tm(clock), "Office had edited an entry from a stale copy", "made before the ship's entry arrived", "#dc2626");
+        setTimeout(function () { add(tm(clock), "Conflict · ship entry kept", "office change stored as revision #1, reason required", "#059669"); }, 700);
+      }, 700);
+    });
+    add("0130", "Link up · 0 queued", "ship and office in step"); ui();
+  })();
+
+  // Terminal typing.
+  (function () {
+    var el = $("#term");
+    var lines = [
+      '<span class="c"># on the ship computer, in the deploy folder</span>',
+      '<span class="p">$</span> cp .env.example .env',
+      '<span class="c"># IMO, server name, ship\'s time, two random secrets</span>',
+      '<span class="p">$</span> docker compose up -d --build',
+      '<span class="g">✔</span> backend    healthy',
+      '<span class="g">✔</span> frontend   healthy',
+      '<span class="g">✔</span> updater    running',
+      '<span class="g">✔</span> caddy      https://pelorus.local',
+      '<span class="p">$</span> ./check-autostart.sh',
+      '<span class="g">OK</span> services restart by themselves after a power cut',
+      '<span class="c"># open the bridge screen. The Master creates the first account.</span>'
+    ];
+    function show(n) { el.innerHTML = lines.slice(0, n).join("\n"); }
+    if (reduce || !("IntersectionObserver" in window)) { show(lines.length); el.className = ""; return; }
+    show(1);
+    var o = new IntersectionObserver(function (es) {
+      if (!es[0].isIntersecting) return; o.disconnect();
+      var i = 1; (function nx() { if (i >= lines.length) return; i++; show(i); setTimeout(nx, i % 4 === 0 ? 700 : 380); })();
+    }, { threshold: .4 });
+    o.observe(el);
+  })();
+});
 </script>
 </body>
 </html>
