@@ -8,6 +8,7 @@ import { ErrorBoundary } from "./ErrorBoundary";
 import { LogbookPageTable } from "./LogbookPageTable";
 import { OperationalNotesPanel, PendingQueuePanel, RecentActivityPanel, TasksPanel } from "./panels";
 import { QuickEventsPanel } from "./QuickEventsPanel";
+import { SmartHub } from "./SmartHub";
 import { TemplatesPanel } from "./TemplatesPanel";
 import { ToDoSidebar } from "./ToDoSidebar";
 import { Card, SegmentedControl, StateBlock } from "./ui";
@@ -110,6 +111,9 @@ function LiveLogs() {
           </button>
         </p>
       )}
+      <ErrorBoundary label="Suggested workflows">
+        <SmartHub />
+      </ErrorBoundary>
       <SegmentedControl label="Live logs" options={TABS} value={tab} onChange={setTab} />
       {tab === "pending" && <PendingQueuePanel />}
       {tab === "logbook" && <LogbookPageTable />}

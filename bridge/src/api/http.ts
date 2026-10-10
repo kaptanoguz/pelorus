@@ -37,6 +37,9 @@ import type {
   LicenseStatus,
   LogCode,
   RobOverview,
+  CarbonQuotaRequest,
+  CarbonWallet,
+  HubView,
   Statusboard,
   TodoList,
   TodoSchedule,
@@ -97,6 +100,9 @@ export type ShipEntriesApi = Pick<
   | "getTodoSchedule"
   | "saveTodoSchedule"
   | "getStatusboard"
+  | "getHub"
+  | "getCarbonWallet"
+  | "saveCarbonQuota"
   | "recordTankSounding"
   | "getSuggestedEvents"
   | "createQuickEntry"
@@ -240,6 +246,9 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
     getTodoSchedule: () => call<TodoSchedule>("GET", "/v1/todos/schedule"),
     saveTodoSchedule: (req: TodoScheduleRequest) => call<TodoSchedule>("PUT", "/v1/todos/schedule", req),
     getStatusboard: () => call<Statusboard>("GET", "/v1/statusboard"),
+    getHub: () => call<HubView>("GET", "/v1/hub"),
+    getCarbonWallet: () => call<CarbonWallet>("GET", "/v1/emissions/live-wallet"),
+    saveCarbonQuota: (req: CarbonQuotaRequest) => call<CarbonWallet>("PUT", "/v1/emissions/quota", req),
     recordTankSounding: (req) => call<TankStatus>("POST", "/v1/tank-soundings", req),
     getSuggestedEvents: () => call<SuggestedEvent[]>("GET", "/v1/quick-events"),
     createQuickEntry: (req: QuickEntryRequest) => call<QueuedEntry>("POST", "/v1/entries", req),

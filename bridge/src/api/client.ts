@@ -17,6 +17,9 @@ import type {
   SensorFieldRequest,
   LicenseStatus,
   RobOverview,
+  CarbonQuotaRequest,
+  CarbonWallet,
+  HubView,
   Statusboard,
   TodoList,
   TodoSchedule,
@@ -138,6 +141,11 @@ export interface BridgeApi {
   saveTodoSchedule(req: TodoScheduleRequest): Promise<TodoSchedule>;
   /** Engine running hours, fuel consumption and tank levels; only what the log and soundings hold. */
   getStatusboard(): Promise<Statusboard>;
+  /** The log actions that fit the ship's present state (vessel status, open bunkering). */
+  getHub(): Promise<HubView>;
+  /** Internal CO2 estimate of the last 24 h of fuel use against the master's daily budget. */
+  getCarbonWallet(): Promise<CarbonWallet>;
+  saveCarbonQuota(req: CarbonQuotaRequest): Promise<CarbonWallet>;
   /** Record a sounding. Never queued offline: the ship server checks it against the tank. */
   recordTankSounding(req: TankSoundingRequest): Promise<TankStatus>;
   /** Licence state of the ship server. Read-only mode closes new records and signatures, never reading or PDF export. */

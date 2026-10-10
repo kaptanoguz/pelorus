@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient } from "../api/queries";
 import { mockBridgeApi } from "../api/mock";
 import type { Statusboard } from "../api/types";
-import { EngineStatusboard } from "./EngineStatusboard";
+import { EngineTelemetry } from "./EngineTelemetry";
 
 const BASE: Statusboard = {
   generated_at: "2026-10-10T12:00:00Z",
@@ -19,7 +19,7 @@ function renderBoard(board: Statusboard) {
   vi.spyOn(mockBridgeApi, "getStatusboard").mockResolvedValue(board);
   render(
     <QueryClientProvider client={makeQueryClient()}>
-      <EngineStatusboard />
+      <EngineTelemetry />
     </QueryClientProvider>,
   );
 }

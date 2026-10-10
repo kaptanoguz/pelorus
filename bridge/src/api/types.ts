@@ -884,3 +884,46 @@ export interface Statusboard {
   tanks: TankLevel[];
   alerts: string[];
 }
+
+// --- Smart hub and live carbon wallet (GET /v1/hub, /v1/emissions/live-wallet) ------------------------------
+
+export interface HubSuggestion {
+  suggestion_id: string;
+  title: string;
+  reason: string;
+  emphasis: "primary" | "normal";
+  action: TodoAction;
+}
+
+export interface HubView {
+  /** The newest vessel status line in the deck log, or null when none was entered. */
+  status: string | null;
+  status_at: string | null;
+  place: string | null;
+  bunkering_open: boolean;
+  suggestions: HubSuggestion[];
+}
+
+export type WalletLevel = "no_quota" | "no_data" | "ok" | "warn" | "over";
+
+export interface CarbonWallet {
+  label: string;
+  basis: string;
+  generated_at: string;
+  quota_t_co2_per_day: number | null;
+  used_t_co2_24h: number | null;
+  percent: number | null;
+  remaining_t_co2: number | null;
+  level: WalletLevel;
+  products: { product: TankProduct; fuel_t_per_24h: number; cf: number; co2_t_per_24h: number }[];
+  notes: string[];
+  quota_set_by: string | null;
+  quota_set_at: string | null;
+}
+
+/** PUT /v1/emissions/quota. The master's PIN is checked on the ship server; null clears the budget. */
+export interface CarbonQuotaRequest {
+  officer_id: string;
+  pin: string;
+  daily_quota_t_co2: number | null;
+}

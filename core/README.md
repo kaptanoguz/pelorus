@@ -625,6 +625,21 @@ changes times or switches rules off with `PUT /v1/todos/schedule` (PIN; what a r
 reading before and the state of the log line), fuel consumption per 24 h (between the last two daily soundings of a fuel
 tank, never across bunkering or a transfer) and tank levels. A figure nobody entered is absent, never estimated.
 
+## Smart hub and live carbon wallet
+
+`GET /v1/hub` returns the three or four log actions that fit the ship's state: the newest non-dismissed deck
+`VESSEL_STATUS` (At sea, At anchor, Alongside, Drifting, Canal) and an open `BUNKER_OPS` ("Bunkering commenced"
+without a later "completed"). The bridge shows them as "Suggested workflows". The list is Pelorus's own selection,
+not a regulation; a tap only opens a pending draft or a screen, nothing is approved or signed. With no status line
+the hub asks for one.
+
+`GET /v1/emissions/live-wallet` is an internal estimate: fuel burned per 24 h (last two daily tank soundings,
+bunker and transfer readings left out, tank density needed for tonnes) times the IMO default carbon factor (HFO 3.114,
+MDO/diesel 3.206 t CO2 per t fuel). The daily budget is entered by the Master (`PUT /v1/emissions/quota`, Master PIN;
+`daily_quota_t_co2: null` clears it); without one the wallet says "no quota". Levels: `no_data`, `no_quota`, `ok`,
+`warn` (80 %), `over` (100 %). It is not a DCS, MRV, CII or ETS report and never claims compliance. The budget is not
+synced to the office yet.
+
 ## Not yet built
 
 - Per-officer key signatures (`Signature.method`/`key_id` reserved).

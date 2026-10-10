@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useChecklistRun, useChecklistStep, useCrew } from "../api/queries";
 import type { ChecklistRun, ChecklistRunItem, Officer } from "../api/types";
-import { ModalFrame, Tag, buttonPrimary, buttonSecondary, type Tone } from "./ui";
+import { SmartChecklist } from "./SmartChecklist";
+import { ModalFrame, buttonPrimary, buttonSecondary } from "./ui";
 
 interface Props {
   /** The template to start, or the run already open for it. */
@@ -12,8 +13,6 @@ interface Props {
   onClose: () => void;
 }
 
-const STATUS_TONE: Record<ChecklistRunItem["status"], Tone> = { open: "info", done: "ok", not_applicable: "caution" };
-const STATUS_LABEL: Record<ChecklistRunItem["status"], string> = { open: "Open", done: "Done", not_applicable: "N/A" };
 const MIN_REASON = 3;
 
 /**
@@ -97,44 +96,17 @@ export function ChecklistDialog({ templateId, title, runId, officer, onClose }: 
         </p>
       ) : (
         data && (
-          <ol className="flex flex-col gap-2">
-            {data.items.map((i) => (
-              <li key={i.item_id} className="flex flex-col gap-2 rounded-xl border border-line p-3">
-                <div className="flex items-start justify-between gap-3">
-                  <span className="text-ink">{i.text}</span>
-                  <Tag tone={STATUS_TONE[i.status]}>{STATUS_LABEL[i.status]}</Tag>
-                </div>
-                {i.is_log_trigger && i.status === "open" && <span className="text-xs text-muted">Writes a log line when ticked.</span>}
-                {i.note && <span className="text-xs text-muted">{i.note}</span>}
-                {open && i.status === "open" && (
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      disabled={!officer || busy}
-                      className={buttonPrimary}
-                      onClick={() =>
-                        i.is_log_trigger
-                          ? (setAsking({ item: i, kind: "note" }), setText(""))
-                          : go({ kind: "complete_item", runId: data.run_id, itemId: i.item_id, officerId, note: "" })
-                      }
-                    >
-                      Done
-                    </button>
-                    {!i.is_log_trigger && (
-                      <button
-                        type="button"
-                        disabled={!officer || busy}
-                        className={buttonSecondary}
-                        onClick={() => (setAsking({ item: i, kind: "na" }), setText(""))}
-                      >
-                        N/A
-                      </button>
-                    )}
-                  </div>
-                )}
-              </li>
-            ))}
-          </ol>
+          <SmartChecklist
+            items={data.items}
+            open={open}
+            canAct={!!officer && !busy}
+            onDone={(i) =>
+              i.is_log_trigger
+                ? (setAsking({ item: i, kind: "note" }), setText(""))
+                : void go({ kind: "complete_item", runId: data.run_id, itemId: i.item_id, officerId, note: "" })
+            }
+            onNotApplicable={(i) => (setAsking({ item: i, kind: "na" }), setText(""))}
+          />
         )
       )}
 
