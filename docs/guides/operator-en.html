@@ -327,6 +327,34 @@
 </div>
 
 <!-- ============================================================ -->
+<h1 class="chapter">TMSA evidence</h1>
+<p>TMSA (Tanker Management and Self-Assessment, published by OCIMF) is the company's own self-assessment programme for tanker operators. Pelorus does <b>not</b> assess a ship against TMSA. It does one thing: it shows which <b>signed</b> records on board can stand as evidence for each of the 13 TMSA 3 elements, so the company finds them quickly when it prepares its own assessment or a vetting inspection.</p>
+<div class="box info"><b>What it is not.</b> The percentage is called <i>evidence coverage (internal)</i>. It is not a TMSA stage, not a score, not a SIRE or vetting result and not a statement of compliance. The four TMSA stages and the KPIs are the company's own judgement and are not calculated by Pelorus.</div>
+<h2>How a record becomes evidence</h2>
+<table>
+<tr><th style="width:26%">Way</th><th>What happens</th></tr>
+<tr><td>By mapping</td><td>Pelorus maps its own entry codes to elements, for example watch handovers to element 3, hourly positions and passage plans to element 5, bunker operations to element 6, drills and safety tests to element 9, MARPOL record book entries to element 10. Only <b>signed</b> records count. Drafts and dismissed drafts never do.</td></tr>
+<tr><td>By an officer's tag</td><td>An officer can point a signed entry or an order at an element by hand, for example a Master's order or a drill record. The tag is saved as a separate record with the officer's name. The entry or order itself and its hash chain do not change.</td></tr>
+</table>
+<p>Elements 2 (shore-based personnel) and 7 (management of change) have no shipboard record type; they receive evidence only through officers' tags.</p>
+<h2>Tagging a record (officer)</h2>
+<ol class="steps">
+<li>On <span class="ui">Home</span>, in <span class="ui">Recent activity</span> or <span class="ui">Operational notes</span>, press <span class="ui">TMSA</span> on the line you want to tag.</li>
+<li>Choose the <span class="ui">TMSA element</span> and, if useful, write a short note.</li>
+<li>Choose the signing officer, enter the PIN › <span class="ui">Sign</span>. The dialog lists the elements the line is already tagged with.</li>
+</ol>
+<p class="small">A tag signed with a wrong PIN is not written. A tag can be removed through the ship server with a stated reason; the removal is also a record and the old tag stays readable.</p>
+<h2>The TMSA evidence tab (office)</h2>
+<p>In the office dashboard, the <span class="ui">TMSA evidence</span> tab shows, for one ship and a chosen period (up to 31 days, ship's time):</p>
+<ul>
+<li>the 13 elements with a coverage bar, the number of signed records and the number tagged by officers;</li>
+<li>for each element the rules behind it, coloured by whether records exist, and the latest signed records with who signed them;</li>
+<li><b>Recurring</b> rules (watch handovers, hourly positions, monthly LSA/FFA inspections, drills) set the percentage. <b>Event-driven</b> rules (an incident, a bunkering, an inspection) are listed but nothing to show is never counted as a gap.</li>
+</ul>
+<p>The office sees the read-only mirror of signed records only. If the office copy's hash chain is broken, nothing is shown.</p>
+<p class="small">Pelorus's TMSA mapping uses its own entry codes and its own one-line wording of each element. It does not reproduce OCIMF's text or KPIs. A ship or company should not describe itself as TMSA compliant on the strength of this view.</p>
+
+<!-- ============================================================ -->
 <h1 class="chapter">Settings (Master)</h1>
 <p>Changes on the <span class="ui">Settings</span> tab need the Master's PIN.</p>
 <figure class="w70 tall"><img src="img/settings_overview.png"><figcaption>The Settings screen.</figcaption></figure>
@@ -364,6 +392,7 @@
 <tr><td>Alerts</td><td>Missing watch alerts: for each ship's day, the 4-hour watches (six a day) with no entry.</td></tr>
 <tr><td>Inspection mode</td><td>Read-only view for an auditor: hash chain check, signed lines, countersignature state, page seals, the <b>Inspection package</b> PDF.</td></tr>
 <tr><td>Crew</td><td>Creates crew accounts for a ship (with a temporary PIN).</td></tr>
+<tr><td>TMSA evidence</td><td>Evidence coverage (internal) of the 13 TMSA elements from signed records. Not a TMSA assessment.</td></tr>
 </table>
 <figure><img src="img/office_fleet_log.png"><figcaption>Fleet log: ship records, signers and SHA-256 digests.</figcaption></figure>
 <figure><img src="img/office_inspection_mode.png"><figcaption>Inspection mode: “Hash chain verified”, countersigned day, signed lines.</figcaption></figure>
@@ -411,6 +440,7 @@
 <tr><td>Sign a night order as read</td><td>Orders › Read / Okudum › PIN</td></tr>
 <tr><td>Sound a tank</td><td>Tanks › Sound</td></tr>
 <tr><td>Inspector PDF</td><td>Reports › Inspector export › PIN › Generate PDF</td></tr>
+<tr><td>Tag a record as TMSA evidence</td><td>Home › Recent activity / Operational notes › TMSA › element › PIN</td></tr>
 <tr><td>Change my PIN</td><td>Account (top right) › Change PIN</td></tr>
 <tr><td>Night mode</td><td>Top bar › Night</td></tr>
 <tr><td>Switch the sensors off</td><td>Settings › NMEA feed › Disable Sensor Data</td></tr>

@@ -1,0 +1,26 @@
+# Pelorus
+
+> Pelorus is an offline-first digital logbook for merchant ships. NMEA and Signal K sensors draft the entry, the responsible officer reviews and signs it with a PIN, and signed records sync to the office when the link returns. Built by Recep Oğuz Yağbasan, a master mariner.
+
+## What it does
+- Deck log, engine log, oil record books (Part I and II), garbage, ballast water, cargo, Annex VI, compass, radar and GMDSS records.
+- Runs on board on ordinary PCs or tablets (Docker), without internet; syncs to an office fleet dashboard.
+- Tamper-evident SHA-256 hash chain; corrections are new revisions, never overwrites.
+- Inspector PDF with page seals and QR verification, plus a read-only inspection mode in the office.
+- TMSA evidence: the office dashboard lists which signed records can stand as evidence for each of the 13 TMSA 3 elements; officers can tag a record to an element with their PIN.
+
+## What it is not
+- Not a TMSA assessment: it does not score a ship or compute TMSA stages or KPIs, and makes no claim of TMSA compliance.
+- No claim of MARPOL compliance, class approval or flag acceptance. The design follows MEPC.312(74); type approval and flag acceptance will be applied for only after the ship system is stable.
+- Voice-note drafts are planned, not available.
+
+## Documentation (PDF)
+- [Installation Guide (English)](https://esoramaritime.com/docs/guides/Pelorus-Installation-Guide.pdf)
+- [Operator Guide (English)](https://esoramaritime.com/docs/guides/Pelorus-Operator-Guide.pdf)
+- [Kurulum Kılavuzu (Türkçe)](https://esoramaritime.com/docs/guides/Pelorus-Kurulum-Kilavuzu.pdf)
+- [Operatör Kullanım Kılavuzu (Türkçe)](https://esoramaritime.com/docs/guides/Pelorus-Operator-Kullanim-Kilavuzu.pdf)
+
+## Contact
+- Website: https://esoramaritime.com/
+- Email: info@esoramaritime.com
+- Founder: https://www.linkedin.com/in/recep-o%C4%9Fuz-ya%C4%9Fbasan-5a2a9a215
