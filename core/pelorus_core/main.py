@@ -10,6 +10,7 @@ It mounts the ship-side routers and nothing else:
   the same issues
 - ``countersign``: the page countersignature (PIN; the master, or the
   chief engineer for the engine log) under ``/v1/logbooks``
+- ``tmsa``: officers tag a log entry or order as evidence for a TMSA element, under ``/v1/tmsa``
 - ``orders``: the master's standing and night orders, signed as read by each
   officer of the watch, under ``/v1/orders``
 - ``quick_events``: the bridge quick-event buttons and ``POST /v1/entries``,
@@ -116,6 +117,8 @@ from .sync.runner import ShipSyncRunner
 from .sync.ship import ShipSync
 from .tank_soundings import RobConfig, TankSoundingService, load_rob_config
 from .tank_soundings import create_router as tank_soundings_router
+from .tmsa_router import TmsaService
+from .tmsa_router import create_router as tmsa_router
 from .update_api import UpdateService, http_call
 from .update_api import create_router as update_router
 from .validation import ValidationService
@@ -245,6 +248,7 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
     app.include_router(countersign_router(CountersignService(services.logbook, services.auth)))
     order_service = OrderService(services.logbook, services.auth)
     app.include_router(orders_router(order_service))
+    app.include_router(tmsa_router(TmsaService(services.logbook, services.auth)))
     app.include_router(
         status_router(
             services.logbook.store.read_all,

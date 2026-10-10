@@ -209,6 +209,15 @@ PELORUS_OFFICE_DATA=/srv/pelorus PELORUS_OFFICE_TOKEN=... PELORUS_FLEET=fleet.js
   `urgent` counts only alerts whose deadline passed before the ship's last
   sync; the rest are `not_synced_yet`, because the ship may already have fixed
   them on board.
+- `GET /v1/fleet/vessels/{vessel_id}/tmsa-readiness?from=&to=&tz=` and
+  `.../tmsa/elements/{n}/evidence?from=&to=&tz=` (`tmsa_models.py`,
+  `tmsa_router.py`): the signed records of the period mapped to the 13 TMSA 3
+  elements by Pelorus's entry codes (the rules are in `EVIDENCE_RULES`), plus
+  the records officers tagged on board. `coverage_pct` is the share of an
+  element's recurring record types (scored rules) that have a signed record;
+  event-driven types (incidents, bunkering, inspections) are listed but never
+  count as a gap. It is evidence coverage (internal), not a TMSA assessment,
+  stage or score, and nothing here claims TMSA compliance. At most 31 days.
 
 All need the office token. The fleet routes open the mirror and the office
 chain with SQLite `mode=ro`, so they cannot change a record. A page's
@@ -424,6 +433,14 @@ PELORUS_VESSEL_IMO=9000001 PELORUS_STATION_TOKEN=<16+ chars> \
   `order_exists` / `already_acknowledged` / `superseded`. Pelorus's own
   records; the text is the master's and the SMS's, nothing is checked against
   SOLAS or STCW.
+- `GET /v1/tmsa/elements`, `GET /v1/tmsa/tags?target_id=`, `POST /v1/tmsa/tags`
+  (`{target_kind: entry|order, target_id, element 1-13, note, tag_id, officer_id,
+  pin}`) and `POST /v1/tmsa/tags/{id}/remove` (`{reason, officer_id, pin}`)
+  (`tmsa_router.py`): an officer tags a log entry or an order as evidence for
+  one of the 13 TMSA 3 elements. The tag is its own event (`TmsaTagged`, later
+  `TmsaTagRemoved` with a reason); the tagged record and its signature are not
+  touched. 409 `already_tagged` / `tag_removed`. The activity feed lines for an
+  entry or order carry `target_kind` / `target_id` for the bridge's TMSA button.
 - `POST /v1/entries/{id}/validate` and `GET
   /v1/validation/missing-watches?date=&tz=&book=`: the rule check
   (`validation.py`). Approve and sign answer 422 `validation_failed` with

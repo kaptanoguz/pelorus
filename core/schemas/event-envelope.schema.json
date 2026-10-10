@@ -1549,6 +1549,128 @@
       "title": "TankSounded",
       "type": "object"
     },
+    "TmsaTagRemoved": {
+      "additionalProperties": false,
+      "description": "The tag no longer applies. It stays in the chain with who removed it and why.",
+      "properties": {
+        "event_type": {
+          "const": "TmsaTagRemoved",
+          "default": "TmsaTagRemoved",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "tag_id": {
+          "format": "uuid",
+          "title": "Tag Id",
+          "type": "string"
+        },
+        "removed_by": {
+          "minLength": 1,
+          "title": "Removed By",
+          "type": "string"
+        },
+        "removed_by_name": {
+          "minLength": 1,
+          "title": "Removed By Name",
+          "type": "string"
+        },
+        "removed_at": {
+          "format": "date-time",
+          "title": "Removed At",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 300,
+          "minLength": 3,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tag_id",
+        "removed_by",
+        "removed_by_name",
+        "removed_at",
+        "reason"
+      ],
+      "title": "TmsaTagRemoved",
+      "type": "object"
+    },
+    "TmsaTagTarget": {
+      "enum": [
+        "entry",
+        "order"
+      ],
+      "title": "TmsaTagTarget",
+      "type": "string"
+    },
+    "TmsaTagged": {
+      "additionalProperties": false,
+      "description": "An officer tagged a record on board as evidence for one TMSA element. The tag is its own event: the\ntagged entry or order is never touched, so its signature and hash stay as they were. A tag is the officer's\nown classification, not an assessment.",
+      "properties": {
+        "event_type": {
+          "const": "TmsaTagged",
+          "default": "TmsaTagged",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "tag_id": {
+          "format": "uuid",
+          "title": "Tag Id",
+          "type": "string"
+        },
+        "target_kind": {
+          "$ref": "#/$defs/TmsaTagTarget"
+        },
+        "target_id": {
+          "format": "uuid",
+          "title": "Target Id",
+          "type": "string"
+        },
+        "element": {
+          "maximum": 13,
+          "minimum": 1,
+          "title": "Element",
+          "type": "integer"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Note",
+          "type": "string"
+        },
+        "tagged_by": {
+          "minLength": 1,
+          "title": "Tagged By",
+          "type": "string"
+        },
+        "tagged_by_name": {
+          "minLength": 1,
+          "title": "Tagged By Name",
+          "type": "string"
+        },
+        "tagged_by_rank": {
+          "$ref": "#/$defs/Rank"
+        },
+        "tagged_at": {
+          "format": "date-time",
+          "title": "Tagged At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tag_id",
+        "target_kind",
+        "target_id",
+        "element",
+        "tagged_by",
+        "tagged_by_name",
+        "tagged_by_rank",
+        "tagged_at"
+      ],
+      "title": "TmsaTagged",
+      "type": "object"
+    },
     "VoyagePlanned": {
       "additionalProperties": false,
       "description": "The master or a deck officer sets the voyage plan: the ports in order and what is done at each.\nA later event replaces the plan; the earlier ones stay in the chain.",
@@ -1767,6 +1889,8 @@
           "OrderIssued": "#/$defs/OrderIssued",
           "PageCountersigned": "#/$defs/PageCountersigned",
           "TankSounded": "#/$defs/TankSounded",
+          "TmsaTagRemoved": "#/$defs/TmsaTagRemoved",
+          "TmsaTagged": "#/$defs/TmsaTagged",
           "VoyagePlanned": "#/$defs/VoyagePlanned"
         },
         "propertyName": "event_type"
@@ -1816,6 +1940,12 @@
         },
         {
           "$ref": "#/$defs/VoyagePlanned"
+        },
+        {
+          "$ref": "#/$defs/TmsaTagged"
+        },
+        {
+          "$ref": "#/$defs/TmsaTagRemoved"
         }
       ],
       "title": "Payload"

@@ -86,6 +86,9 @@ class StatusView(BaseModel):
 
 class ActivityView(BaseModel):
     id: str
+    # The record the line is about, when an officer can tag it as TMSA evidence (a log entry or an order).
+    target_kind: Literal["entry", "order"] | None = None
+    target_id: str | None = None
     at: datetime
     text: str
     tag: str
@@ -131,7 +134,20 @@ def describe(env: EventEnvelope) -> ActivityView | None:
         text, tag = f"{p.tank_name} sounded", "TANKS"
     else:
         return None
-    return ActivityView(id=str(env.event_id), at=env.recorded_at, text=text, tag=tag, tone=tone)
+    target_kind: Literal["entry", "order"] | None = None
+    if isinstance(p, LogCreated | LogApproved | LogSigned):
+        target_kind = "entry"
+    elif isinstance(p, OrderIssued):
+        target_kind = "order"
+    return ActivityView(
+        id=str(env.event_id),
+        at=env.recorded_at,
+        text=text,
+        tag=tag,
+        tone=tone,
+        target_kind=target_kind,
+        target_id=str(env.stream_id) if target_kind else None,
+    )
 
 
 def create_router(

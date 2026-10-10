@@ -20,6 +20,7 @@ import type {
   VesselProfileRequest,
   ManualFixInput,
   InstallUpdateRequest,
+  TmsaTagRequest,
 } from "./types";
 
 /** With VITE_SHIP_API_URL set every call goes to the ship server; without it the bridge shows demo data. */
@@ -296,6 +297,26 @@ export function useAcknowledgeOrder() {
     },
   });
 }
+
+export const tmsaElementsKey = ["tmsa", "elements"] as const;
+
+/** The 13 TMSA elements; fixed, so fetched once. */
+export const useTmsaElements = () =>
+  useQuery({ queryKey: tmsaElementsKey, queryFn: () => bridgeApi.getTmsaElements(), staleTime: Infinity });
+
+/** An officer tags a record as TMSA evidence with their PIN. Never queued offline. */
+export function useTagTmsa() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (req: TmsaTagRequest) => bridgeApi.tagTmsa(req),
+    retry: false,
+    networkMode: "always",
+    onSuccess: (_tag, req) => client.invalidateQueries({ queryKey: ["tmsa", "tags", req.target_id] }),
+  });
+}
+
+export const useTmsaTags = (targetId: string, enabled: boolean) =>
+  useQuery({ queryKey: ["tmsa", "tags", targetId], queryFn: () => bridgeApi.getTmsaTags(targetId), enabled });
 
 /** The master signs an order with their PIN. Never queued offline. */
 export function useIssueOrder() {

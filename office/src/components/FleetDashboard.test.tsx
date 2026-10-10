@@ -11,6 +11,7 @@ import type {
   FleetUnreadOrders,
   FleetVessel,
   Inspection,
+  TmsaReadiness,
 } from "../api/fleet";
 import { FleetDashboard } from "./FleetDashboard";
 
@@ -77,6 +78,17 @@ const overviewData = (): FleetOverview => ({
     { ...(vessels[0] as FleetVessel), utc_offset_min: 0, sync_stale: false, missing_watches: 2, countersign_overdue: 1, unread_orders: 1, not_synced_yet: 1, urgent: 4 },
     { ...(vessels[1] as FleetVessel), utc_offset_min: 0, sync_stale: true, missing_watches: 0, countersign_overdue: 0, unread_orders: 0, not_synced_yet: 6, urgent: 0 },
   ],
+});
+
+const tmsaData = (): TmsaReadiness => ({
+  vessel_id: "9876543",
+  start: "2026-10-01",
+  end: "2026-10-07",
+  utc_offset_min: 0,
+  disclaimer: "Evidence coverage (internal).",
+  overall_pct: null,
+  elements: [],
+  last_received_at: null,
 });
 
 const overdueData = (over: Partial<FleetCountersignOverdue> = {}): FleetCountersignOverdue => ({
@@ -161,10 +173,12 @@ const inspectionData = (over: Partial<Inspection> = {}): Inspection => ({
   ...over,
 });
 
-function setup(api: Partial<FleetApi> = {}, view: "overview" | "logbook" | "alerts" | "inspection" | "crew" = "logbook") {
+function setup(api: Partial<FleetApi> = {}, view: "overview" | "logbook" | "alerts" | "inspection" | "tmsa" | "crew" = "logbook") {
   const full: FleetApi = {
     getVessels: vi.fn(async () => vessels),
     getCrew: vi.fn(async () => []),
+    getTmsaReadiness: vi.fn(async () => tmsaData()),
+    getTmsaEvidence: vi.fn(async () => []),
     assignCrew: vi.fn(),
     getInspection: vi.fn(async () => inspectionData()),
     getPdf: vi.fn(async () => ({ blob: new Blob(["%PDF"]), filename: "x.pdf" })),
