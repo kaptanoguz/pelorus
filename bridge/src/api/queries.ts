@@ -217,6 +217,9 @@ function showDraft(client: ReturnType<typeof useQueryClient>, entry: QueuedEntry
   client.setQueriesData<QueuedEntry[]>({ queryKey: pendingKey }, (list) =>
     list && !list.some((e) => e.current.entry_id === entry.current.entry_id) ? [...list, entry] : list,
   );
+  // A new draft can close a to-do and moves the engine statusboard's hours.
+  void client.invalidateQueries({ queryKey: todosKey });
+  void client.invalidateQueries({ queryKey: statusboardKey });
   return client.invalidateQueries({ queryKey: pendingKey });
 }
 
@@ -248,6 +251,34 @@ export const tankRobKey = ["tank-rob"] as const;
 
 export const useTankRob = () =>
   useQuery({ queryKey: tankRobKey, queryFn: () => bridgeApi.getTankRob(), refetchInterval: 30_000 });
+
+export const todosKey = ["todos"] as const;
+
+/** Reminders are recomputed on the ship server from the schedule and the log; polled so a due one changes colour. */
+export const useTodos = () => useQuery({ queryKey: todosKey, queryFn: () => bridgeApi.getTodos(), refetchInterval: 20_000 });
+
+export const todoScheduleKey = ["todos", "schedule"] as const;
+
+export const useTodoSchedule = (enabled = true) =>
+  useQuery({ queryKey: todoScheduleKey, queryFn: () => bridgeApi.getTodoSchedule(), enabled, staleTime: 60_000 });
+
+export function useSaveTodoSchedule() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (req: import("./types").TodoScheduleRequest) => bridgeApi.saveTodoSchedule(req),
+    retry: false,
+    networkMode: "always",
+    onSuccess: (v) => {
+      client.setQueryData(todoScheduleKey, v);
+      void client.invalidateQueries({ queryKey: todosKey });
+    },
+  });
+}
+
+export const statusboardKey = ["statusboard"] as const;
+
+export const useStatusboard = () =>
+  useQuery({ queryKey: statusboardKey, queryFn: () => bridgeApi.getStatusboard(), refetchInterval: 30_000 });
 
 /** Like signing, never queued offline: the ship server checks the reading against the tank. */
 export function useRecordTankSounding() {

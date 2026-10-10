@@ -49,7 +49,7 @@ interface Row {
  * Health of the feeds the bridge screen can actually see: server, NMEA, GPS and office sync. No percentage;
  * there is nothing measured behind one. Unknown is not the same as offline, and is shown as such.
  */
-export function SystemHealth({ onRetry, ...p }: HealthInput & { onRetry?: () => void }) {
+export function SystemHealth({ onRetry, compact = false, ...p }: HealthInput & { onRetry?: () => void; compact?: boolean }) {
   const { status, serverReachable, statusAt, now } = p;
   const navOff = navUnavailable(p);
   const known = serverReachable && status !== undefined;
@@ -85,6 +85,41 @@ export function SystemHealth({ onRetry, ...p }: HealthInput & { onRetry?: () => 
           : { key: "sync", label: "Sync", health: "alarm", word: "Halted", detail: sync.detail ?? "Office sync halted" },
   ];
   const bad = rows.filter((r) => r.health === "alarm" || r.health === "caution");
+
+  if (compact) {
+    // One short block for the all-in-one bridge screen: the four feeds in two columns, a line only when something is wrong.
+    return (
+      <Card className="flex h-full flex-col justify-center gap-2 px-4 py-3" >
+        <h2 className="sr-only">System health</h2>
+        {!serverReachable ? (
+          <span role="status" className="flex items-center gap-2 text-xs font-medium text-alarm">
+            <LinkOffIcon />
+            Ship server offline{statusAt ? ` · last data ${formatAge(statusAt, now)} ago` : ""}
+            {onRetry && (
+              <button type="button" onClick={onRetry} className="ml-auto flex min-h-[2.75rem] items-center gap-1 rounded-lg border border-line bg-raised px-3 text-ink">
+                <RefreshIcon size={14} />
+                Retry
+              </button>
+            )}
+          </span>
+        ) : sync?.state === "halted" ? (
+          <span role="alert" title={sync.detail ?? undefined} className="text-xs font-medium text-alarm">
+            Office sync halted · check
+          </span>
+        ) : null}
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+          {rows.map((r) => (
+            <div key={r.key} title={r.hint ?? r.detail} className="flex min-w-0 flex-col gap-0.5">
+              <dt className="text-xs font-medium uppercase tracking-[0.06em] text-muted">{r.label}</dt>
+              <dd>
+                <StatusBadge health={r.health}>{r.word}</StatusBadge>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+    );
+  }
 
   return (
     <Card className="flex h-full flex-col gap-3 p-5">

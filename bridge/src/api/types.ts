@@ -788,3 +788,99 @@ export interface InstallUpdateRequest {
   officer_id: string;
   pin: string;
 }
+
+// --- To-do reminders and the engine statusboard (GET /v1/todos, /v1/statusboard) ---------------------------
+
+/** What tapping a to-do does. It only ever opens a PENDING draft or a screen; nothing is signed by a tap. */
+export interface TodoAction {
+  kind: "quick_event" | "form" | "view";
+  quick_event: string | null;
+  book: Book | null;
+  entry_code: string | null;
+  defaults: Record<string, string>;
+  view: string | null;
+}
+
+export type TodoState = "upcoming" | "due" | "overdue" | "done";
+
+export interface TodoItem {
+  todo_id: string;
+  rule_id: string | null;
+  label: string;
+  detail: string;
+  state: TodoState;
+  due_at: string;
+  done_at: string | null;
+  source: "schedule" | "voyage" | "tanks";
+  book: Book | null;
+  action: TodoAction;
+}
+
+export interface TodoList {
+  generated_at: string;
+  ship_time_offset_min: number;
+  items: TodoItem[];
+}
+
+export interface ReminderRule {
+  rule_id: string;
+  label: string;
+  detail: string;
+  enabled: boolean;
+  times: string[];
+  every_hours: number | null;
+  lead_min: number;
+  grace_min: number;
+}
+
+export interface TodoSchedule {
+  rules: ReminderRule[];
+  customised: boolean;
+  updated_at: string | null;
+  updated_by: string | null;
+}
+
+/** PUT /v1/todos/schedule. The master's PIN is checked on the ship server. */
+export interface TodoScheduleRequest {
+  officer_id: string;
+  pin: string;
+  rules: { rule_id: string; enabled: boolean; times?: string[]; every_hours?: number | null }[];
+}
+
+export interface EngineHours {
+  unit: string;
+  hours: number;
+  recorded_at: string;
+  entry_id: string;
+  entry_state: "pending" | "approved" | "signed" | "amended";
+  delta_h: number | null;
+  over_h: number | null;
+  per_24h: number | null;
+}
+
+export interface FuelProduct {
+  product: TankProduct;
+  tanks: { tank_id: string; name: string; consumed_m3: number; consumed_t: number | null; since_hours: number }[];
+  per_24h_m3: number;
+  per_24h_t: number | null;
+}
+
+export interface TankLevel {
+  tank_id: string;
+  name: string;
+  product: TankProduct;
+  fill_percent: number | null;
+  rob_m3: number | null;
+  capacity_m3: number;
+  level: RobLevel;
+  age_hours: number | null;
+}
+
+export interface Statusboard {
+  generated_at: string;
+  running_hours: EngineHours[];
+  fuel: FuelProduct[];
+  fuel_note: string | null;
+  tanks: TankLevel[];
+  alerts: string[];
+}

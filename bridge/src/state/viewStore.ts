@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { Book } from "../api/types";
 
-export const VIEWS = ["home", "voyage", "logbook", "tasks", "orders", "tanks", "reports", "manual", "settings"] as const;
+export const VIEWS = ["home", "voyage", "logbook", "tasks", "orders", "tanks", "engine", "reports", "manual", "settings"] as const;
 export type View = (typeof VIEWS)[number];
 
 /** "#/logbook" -> "logbook"; anything else opens Home. */

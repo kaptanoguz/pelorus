@@ -37,6 +37,10 @@ import type {
   LicenseStatus,
   LogCode,
   RobOverview,
+  Statusboard,
+  TodoList,
+  TodoSchedule,
+  TodoScheduleRequest,
   TankStatus,
   LogbookPage,
   ManualEntryRequest,
@@ -89,6 +93,10 @@ export type ShipEntriesApi = Pick<
   | "getSigningPolicy"
   | "getLicenseStatus"
   | "getTankRob"
+  | "getTodos"
+  | "getTodoSchedule"
+  | "saveTodoSchedule"
+  | "getStatusboard"
   | "recordTankSounding"
   | "getSuggestedEvents"
   | "createQuickEntry"
@@ -228,6 +236,10 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
     getSigningPolicy: () => call<SigningPolicy>("GET", "/v1/auth/policy"),
     getLicenseStatus: () => call<LicenseStatus>("GET", "/v1/license"),
     getTankRob: () => call<RobOverview>("GET", "/v1/tank-soundings"),
+    getTodos: () => call<TodoList>("GET", "/v1/todos"),
+    getTodoSchedule: () => call<TodoSchedule>("GET", "/v1/todos/schedule"),
+    saveTodoSchedule: (req: TodoScheduleRequest) => call<TodoSchedule>("PUT", "/v1/todos/schedule", req),
+    getStatusboard: () => call<Statusboard>("GET", "/v1/statusboard"),
     recordTankSounding: (req) => call<TankStatus>("POST", "/v1/tank-soundings", req),
     getSuggestedEvents: () => call<SuggestedEvent[]>("GET", "/v1/quick-events"),
     createQuickEntry: (req: QuickEntryRequest) => call<QueuedEntry>("POST", "/v1/entries", req),

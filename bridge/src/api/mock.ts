@@ -20,6 +20,9 @@ import { ShipServerUnreachable, SignRefused, type BridgeApi } from "./client";
 import { DEMO_LOG_CODES } from "./demoLogCodes";
 import type {
   RobOverview,
+  Statusboard,
+  TodoList,
+  TodoSchedule,
   ActivityItem,
   AssignedChecklist,
   ChecklistRun,
@@ -726,6 +729,33 @@ export const mockBridgeApi: BridgeApi = {
 
   getSigningPolicy: () => respond(() => DEMO_POLICY),
   getTankRob: () => respond(() => DEMO_TANK_ROB),
+  // Demo has no log to derive reminders from, no engine log and no soundings history: it shows empty states.
+  getTodos: () => respond((): TodoList => ({ generated_at: new Date().toISOString(), ship_time_offset_min: 0, items: [] })),
+  getTodoSchedule: () => respond((): TodoSchedule => ({ rules: [], customised: false, updated_at: null, updated_by: null })),
+  saveTodoSchedule: () =>
+    respond(() => {
+      throw new SignRefused("Demo data: reminder times are kept on the ship server.");
+    }),
+  getStatusboard: () =>
+    respond(
+      (): Statusboard => ({
+        generated_at: new Date().toISOString(),
+        running_hours: [],
+        fuel: [],
+        fuel_note: null,
+        tanks: DEMO_TANK_ROB.tanks.map((t) => ({
+          tank_id: t.tank_id,
+          name: t.name,
+          product: t.product,
+          fill_percent: t.fill_percent,
+          rob_m3: t.latest?.rob_m3 ?? null,
+          capacity_m3: t.capacity_m3,
+          level: t.level,
+          age_hours: t.age_hours,
+        })),
+        alerts: [],
+      }),
+    ),
   recordTankSounding: () =>
     respond(() => {
       throw new SignRefused("Demo data: recording a sounding needs the ship server. Nothing was recorded.");

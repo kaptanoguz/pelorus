@@ -615,6 +615,16 @@ its threshold), `unexplained_gain` (a rise on a daily reading), `stale_reading` 
 `POST /v1/tank-soundings` takes an `officer_id` like approve (no PIN); a volume above capacity, a sounding outside the
 table, a future time or giving both sounding and volume answer 422. Thresholds are an aid, not a bunker plan.
 
+`tasks_router.py` / `tasks_service.py` / `tasks_models.py`: the bridge's smart to-do and the engine statusboard. Neither stores
+a record of its own. `GET /v1/todos` derives reminders from a schedule (ship's time) and the event log: a rule says when
+something is due, a matching non-dismissed draft since then closes it. Defaults: daily GMDSS test 09:00, hourly position,
+deck and engine watch handover every 4 h, "End of sea passage" at the ETA of the voyage plan's next port (typed by hand),
+and "Tank soundings" while a tank is stale. They are the ship's working defaults, not regulatory intervals. The master
+changes times or switches rules off with `PUT /v1/todos/schedule` (PIN; what a rule opens cannot be changed);
+`DELETE` resets. `GET /v1/statusboard` gives running hours (engine log `ME_OPS` / `AE_OPS`, with the change since the
+reading before and the state of the log line), fuel consumption per 24 h (between the last two daily soundings of a fuel
+tank, never across bunkering or a transfer) and tank levels. A figure nobody entered is absent, never estimated.
+
 ## Not yet built
 
 - Per-officer key signatures (`Signature.method`/`key_id` reserved).
