@@ -35,6 +35,10 @@
   ::selection { background: #0e63c4; color: #fff; }
   .js [data-a] { opacity: 0; }
 
+  .navl { transition: color .2s; } .navl.on { color: #0e63c4; font-weight: 500; }
+  header nav { transition: background .3s, box-shadow .3s; } header.scrolled nav { background: rgba(255,255,255,.82); }
+  header:not(.scrolled) nav { background: rgba(255,255,255,.35); box-shadow: none; }
+
   /* mesh background */
   .mesh { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: linear-gradient(180deg, #f8fafc, #eef3f9); }
   .mesh i { position: absolute; border-radius: 50%; filter: blur(110px); opacity: .5; will-change: transform; }
@@ -107,13 +111,13 @@
       <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10.5" stroke="#0e63c4"/><path d="M12 3 L15 12 L12 21 L9 12 Z" fill="#0e63c4"/></svg>Pelorus
     </a>
     <ul class="ml-auto hidden items-center gap-6 text-[13px] text-muted md:flex">
-      <li><a class="hover:text-slate-900" href="#problem">Problem</a></li>
-      <li><a class="hover:text-slate-900" href="#product">Product</a></li>
-      <li><a class="hover:text-slate-900" href="#audit">Audit</a></li>
-      <li><a class="hover:text-slate-900" href="#sync">Sync</a></li>
-      <li><a class="hover:text-slate-900" href="#docs">Docs</a></li>
-      <li><a class="hover:text-slate-900" href="#roadmap">Approval</a></li>
-      <li><a class="hover:text-slate-900" href="#founder">Founder</a></li>
+      <li><a class="navl hover:text-slate-900" href="#problem">Problem</a></li>
+      <li><a class="navl hover:text-slate-900" href="#product">Features</a></li>
+      <li><a class="navl hover:text-slate-900" href="#audit">Audit</a></li>
+      <li><a class="navl hover:text-slate-900" href="#sync">Sync</a></li>
+      <li><a class="navl hover:text-slate-900" href="#docs">Manuals</a></li>
+      <li><a class="navl hover:text-slate-900" href="#roadmap">Approval</a></li>
+      <li><a class="navl hover:text-slate-900" href="#founder">Founder</a></li>
     </ul>
     <span class="mono ml-auto hidden text-xs text-muted lg:block md:ml-0"><b id="utc" class="font-medium text-slate-900">--:--:--</b> UTC</span>
     <a href="#contact" class="glow ml-auto rounded-full border border-amber/70 px-4 py-2 text-[13px] font-medium text-amber-hi no-underline md:ml-0">Operators</a>
@@ -468,6 +472,17 @@ document.addEventListener("DOMContentLoaded", function () {
   var utc = $("#utc");
   function tick() { var d = new Date(); utc.textContent = pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()) + ":" + pad(d.getUTCSeconds()); }
   tick(); setInterval(tick, 1000);
+
+  // Sticky nav: more solid after scrolling, active section highlighted.
+  (function () {
+    var hd = $("header"), links = $$(".navl"), secs = links.map(function (a) { return $(a.getAttribute("href")); });
+    function on() {
+      hd.classList.toggle("scrolled", scrollY > 24);
+      var cur = -1; secs.forEach(function (s, i) { if (s && s.getBoundingClientRect().top < 160) cur = i; });
+      links.forEach(function (a, i) { a.classList.toggle("on", i === cur); });
+    }
+    addEventListener("scroll", on, { passive: true }); on();
+  })();
 
   // Marquee.
   (function () {
