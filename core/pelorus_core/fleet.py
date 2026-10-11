@@ -398,7 +398,7 @@ def _entry(s: EntryState, office_pending: int) -> FleetEntry:
 def create_router(
     data_dir: Path,
     vessel_names: Mapping[str, str],
-    office_token: str,
+    office_token: Any,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     particulars: Mapping[str, Any] | None = None,
     public_url: str | None = None,
@@ -419,9 +419,13 @@ def create_router(
 
     from fastapi import APIRouter, Depends, Header, HTTPException, Query
 
+    from .office_login import credential
+
+    office_cred = credential(office_token)
+
     def office_auth(authorization: str | None = Header(default=None)) -> None:
         scheme, _, token = (authorization or "").partition(" ")
-        if scheme.lower() != "bearer" or not hmac.compare_digest(token.encode(), office_token.encode()):
+        if scheme.lower() != "bearer" or not office_cred.accepts(token):
             raise HTTPException(401, {"error": "office_token", "message": "office token missing or wrong"})
 
     def reader(vessel_id: str) -> FleetReader:

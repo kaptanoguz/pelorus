@@ -215,7 +215,7 @@ def create_router(
     vessel_names: Mapping[str, str],
     vessel_tokens: Mapping[str, str],
     vessel_emails: Mapping[str, str],
-    office_token: str,
+    office_token: Any,
     mailer: Mailer | None,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     hasher: PinHasher | None = None,
@@ -232,8 +232,12 @@ def create_router(
         scheme, _, token = (authorization or "").partition(" ")
         return token.encode() if scheme.lower() == "bearer" else b""
 
+    from .office_login import credential
+
+    office_cred = credential(office_token)
+
     def office_auth(authorization: str | None = Header(default=None)) -> None:
-        if not hmac.compare_digest(_bearer(authorization), office_token.encode()):
+        if not office_cred.accepts(_bearer(authorization)):
             raise HTTPException(401, {"error": "office_token", "message": "office token missing or wrong"})
 
     def known(imo: str) -> str:

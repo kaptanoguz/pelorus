@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { httpFleetApi } from "./api/fleet";
 import { createSampleFleetApi } from "./api/sample";
 import { FleetDashboard } from "./components/FleetDashboard";
@@ -73,15 +73,64 @@ export function App() {
   );
 }
 
+type Login = { error: string | null; busy: boolean };
+
+// With PELORUS_OFFICE_PIN set on the office server, the dashboard asks for that PIN and gets a session token
+// for 12 hours; the long office token stays as a fallback ("Use the office token instead").
 function SignIn({ onToken, onSample }: { onToken: (t: string) => void; onSample: () => void }) {
   const [value, setValue] = useState("");
+  const [pinLogin, setPinLogin] = useState(false);
+  const [useToken, setUseToken] = useState(false);
+  const [state, setState] = useState<Login>({ error: null, busy: false });
+
+  useEffect(() => {
+    let live = true;
+    fetch(`${API_URL}/v1/office/auth`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => live && setPinLogin(j?.pin_login === true))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const byPin = pinLogin && !useToken;
+
+  async function submit() {
+    const v = value.trim();
+    if (!v) return;
+    if (!byPin) return onToken(v);
+    setState({ error: null, busy: true });
+    try {
+      const r = await fetch(`${API_URL}/v1/office/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin: v }),
+      });
+      const body = await r.json().catch(() => ({}));
+      if (r.ok) return onToken(body.token);
+      const d = body.detail ?? {};
+      if (r.status === 423 && d.locked_until) {
+        const t = new Date(d.locked_until).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        setState({ error: `Too many wrong PINs. Try again after ${t}.`, busy: false });
+      } else if (r.status === 401) {
+        setState({ error: `Wrong PIN. ${d.attempts_left ?? ""} tries left.`.replace("  ", " "), busy: false });
+      } else {
+        setState({ error: "Could not sign in. Check the office server.", busy: false });
+      }
+    } catch {
+      setState({ error: "Office server not reachable.", busy: false });
+    }
+    setValue("");
+  }
+
   return (
     <div className="flex h-screen items-center justify-center bg-canvas">
       <form
-        className="w-[26rem] rounded-2xl border border-line bg-surface p-8 shadow-card"
+        className="w-[26rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-8 shadow-card"
         onSubmit={(e) => {
           e.preventDefault();
-          if (value.trim()) onToken(value.trim());
+          void submit();
         }}
       >
         <div className="flex items-center gap-3">
@@ -94,22 +143,47 @@ function SignIn({ onToken, onSample }: { onToken: (t: string) => void; onSample:
           <p className="text-lg font-semibold tracking-tight">Pelorus Shore</p>
         </div>
         <label className="mt-7 block text-sm font-medium text-ink" htmlFor="token">
-          Office access token
+          {byPin ? "Office PIN" : "Office access token"}
         </label>
         <input
           id="token"
+          name={byPin ? "pin" : "token"}
           type="password"
+          inputMode={byPin ? "numeric" : undefined}
           autoComplete="off"
+          autoFocus={byPin}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           className="mt-1.5 h-11 w-full rounded-xl border border-line px-3 text-sm focus:border-accent focus:outline-none"
         />
+        {state.error && (
+          <p role="alert" className="mt-2 text-xs font-medium text-red-700">
+            {state.error}
+          </p>
+        )}
         <p className="mt-2 text-xs text-muted">
           Read-only fleet view. Server: <span className="font-mono">{API_URL}</span>
         </p>
-        <button type="submit" className="mt-6 h-11 w-full rounded-xl bg-accent text-sm font-medium text-surface shadow-card transition-colors hover:bg-accent-strong">
+        <button
+          type="submit"
+          disabled={state.busy}
+          className="mt-6 h-11 w-full rounded-xl bg-accent text-sm font-medium text-surface shadow-card transition-colors hover:bg-accent-strong disabled:opacity-60"
+        >
           Open fleet log
         </button>
+        {pinLogin && (
+          <button
+            type="button"
+            onClick={() => {
+              setUseToken(!useToken);
+              setValue("");
+              setState({ error: null, busy: false });
+            }}
+            className="mt-3 w-full text-xs text-muted underline"
+          >
+            {useToken ? "Use the PIN instead" : "Use the office token instead"}
+          </button>
+        )}
         <button
           type="button"
           onClick={onSample}

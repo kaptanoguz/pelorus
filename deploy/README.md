@@ -61,7 +61,7 @@ pulls office corrections; the Sync tile on the bridge home shows Online, Offline
 2. `docker compose -f docker-compose.yml -f docker-compose.office.yml up -d --build`
    (`COMPOSE_FILE=docker-compose.yml:docker-compose.office.yml` in `.env` makes this the default for `docker compose`).
    The first `--build` needs internet.
-3. Open `https://<name or ip>:8443`, type the office token. The ship's book appears after the first sync round
+3. Open `https://<name or ip>:8443`, type the office token (or, when `PELORUS_OFFICE_PIN` is set in `.env`, that 6-12 digit PIN; recreate the office server after editing `.env`). The ship's book appears after the first sync round
    (about a minute; `docker compose logs office-server`).
 
 The office runs one ship, the one in `.env` (`PELORUS_VESSEL_IMO`/`PELORUS_VESSEL_NAME`); for more, set `PELORUS_FLEET_JSON`.
