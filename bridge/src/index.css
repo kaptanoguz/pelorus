@@ -11,6 +11,11 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Every monospaced figure (times, positions, readings) has fixed-width digits. */
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+
   ::selection {
     @apply bg-accent text-on-accent;
   }

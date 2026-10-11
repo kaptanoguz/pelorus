@@ -22,7 +22,8 @@ const PRODUCT_LABEL: Record<TankProduct, string> = {
   ballast: "Ballast",
 };
 const PRODUCT_ORDER: TankProduct[] = ["hfo", "mdo", "diesel_oil", "fresh_water", "ballast"];
-const LEVEL_TONE: Record<RobLevel, BarTone> = { ok: "accent", low: "caution", critical: "alarm", unknown: "accent" };
+// Levels come from the ship server (ok / low / critical / unknown); normal is green, low amber, critical red.
+const LEVEL_TONE: Record<RobLevel, BarTone> = { ok: "ok", low: "caution", critical: "alarm", unknown: "primary" };
 const ENTRY_STATE: Record<EngineHours["entry_state"], { tone: Tone; label: string }> = {
   signed: { tone: "ok", label: "Signed" },
   approved: { tone: "info", label: "Approved" },
@@ -35,8 +36,8 @@ const n1 = (v: number) => v.toLocaleString("en-GB", { minimumFractionDigits: 1, 
 /** The one look every block shares: solid panel, hard border, no transparency. */
 function Block({ title, children, note }: { title: string; children: ReactNode; note?: ReactNode }) {
   return (
-    <section aria-label={title} className="flex min-w-0 flex-col gap-4 border-2 border-line bg-surface p-5 sm:p-6">
-      <h2 className="text-sm font-semibold uppercase tracking-[0.06em] text-ink">{title}</h2>
+    <section aria-label={title} className="flex min-w-0 flex-col gap-4 rounded-lg border border-line bg-surface p-5 shadow-card sm:p-6">
+      <h2 className="text-label uppercase text-ink">{title}</h2>
       {children}
       {note && <p className="text-xs text-muted">{note}</p>}
     </section>
@@ -48,10 +49,10 @@ function Figure({ label, value, unit, sub, tag, dataKey }: { label: string; valu
   return (
     <li className="flex min-w-0 flex-col gap-1" data-figure={dataKey}>
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-xs font-medium uppercase tracking-[0.08em] text-muted">{label}</span>
+        <span className="truncate text-label uppercase text-muted">{label}</span>
         {tag}
       </div>
-      <span className="font-sans text-6xl font-bold leading-none tracking-tight text-ink tabular-nums">
+      <span className="num text-6xl font-bold leading-none tracking-tighter">
         {value}
         {unit && <span className="ml-1.5 text-base font-normal tracking-normal text-muted">{unit}</span>}
       </span>
@@ -79,7 +80,7 @@ export function EngineTelemetry() {
       {d && d.alerts.length > 0 && (
         <ul className="flex flex-col gap-1.5" aria-label="Tank alerts">
           {d.alerts.map((a) => (
-            <li key={a} className="border-2 border-caution border-l-8 bg-surface px-4 py-2 text-sm font-semibold text-ink">
+            <li key={a} className="rounded border border-caution/50 border-l-8 border-l-caution bg-caution/10 px-4 py-2 text-sm font-semibold text-ink">
               {a}
             </li>
           ))}
@@ -131,7 +132,7 @@ export function EngineTelemetry() {
                 <div className="flex flex-col gap-6">
                   {PRODUCT_ORDER.filter((p) => d.tanks.some((t) => t.product === p)).map((p) => (
                     <section key={p} aria-label={PRODUCT_LABEL[p]} className="flex flex-col gap-3">
-                      <h3 className="text-xs font-medium uppercase tracking-[0.08em] text-muted">{PRODUCT_LABEL[p]}</h3>
+                      <h3 className="text-label uppercase text-muted">{PRODUCT_LABEL[p]}</h3>
                       <ul className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 xl:grid-cols-4">
                         {d.tanks.filter((t) => t.product === p).map((t) => (
                           <TankFigure key={t.tank_id} t={t} />
@@ -146,7 +147,7 @@ export function EngineTelemetry() {
               )}
             </Block>
           </div>
-          <p className="font-mono text-xs text-muted lg:col-span-12">
+          <p className="num text-xs text-muted lg:col-span-12">
             Updated {formatClock(new Date(d.generated_at), offset).slice(0, 5)} LT · {formatAge(d.generated_at, now)} ago
           </p>
         </div>
@@ -170,7 +171,7 @@ function HoursFigure({ h, now, offset }: { h: EngineHours; now: Date; offset: nu
             {h.per_24h !== null ? `${h.per_24h >= 0 ? "+" : ""}${n1(h.per_24h)} h per 24 h` : "No earlier reading to compare"}
             {h.delta_h !== null && h.over_h !== null ? ` (${n1(h.delta_h)} h in ${n1(h.over_h)} h)` : ""}
           </span>
-          <span className="block font-mono">
+          <span className="num block text-muted">
             Read {formatClock(new Date(h.recorded_at), offset).slice(0, 5)} LT · {formatAge(h.recorded_at, now)} ago
           </span>
         </>
@@ -188,11 +189,11 @@ function FuelFigure({ f }: { f: FuelProduct }) {
       unit="m³"
       sub={
         <>
-          <span className="block font-mono">{f.per_24h_t !== null ? `${n1(f.per_24h_t)} t per 24 h` : "tonnes: density missing"}</span>
+          <span className="num block text-muted">{f.per_24h_t !== null ? `${n1(f.per_24h_t)} t per 24 h` : "tonnes: density missing"}</span>
           {f.tanks.map((t) => (
             <span key={t.tank_id} className="flex justify-between gap-2">
               <span className="truncate">{t.name}</span>
-              <span className="shrink-0 font-mono">
+              <span className="num shrink-0 text-muted">
                 {n1(t.consumed_m3)} m³ in {n1(t.since_hours)} h
               </span>
             </span>
@@ -215,12 +216,12 @@ function TankFigure({ t }: { t: TankLevel }) {
         <span className="text-sm text-muted">No data: not sounded yet</span>
       ) : (
         <>
-          <span className="font-sans text-6xl font-bold leading-none tracking-tight text-ink tabular-nums">
+          <span className="num text-6xl font-bold leading-none tracking-tighter">
             {n1(pct)}
             <span className="ml-1 text-base font-normal tracking-normal text-muted">%</span>
           </span>
           <FlatBar percent={pct} label={`${t.name} fill`} tone={LEVEL_TONE[t.level]} />
-          <span className="font-mono text-xs text-muted">
+          <span className="num text-xs text-muted">
             {n1(t.rob_m3)} of {n1(t.capacity_m3)} m³{t.age_hours !== null ? ` · sounded ${t.age_hours < 1 ? "just now" : `${Math.round(t.age_hours)} h ago`}` : ""}
           </span>
         </>
@@ -247,7 +248,7 @@ function Sensors({ nav }: { nav: NmeaSnapshot | undefined }) {
           key={r.key}
           dataKey={r.key}
           label={r.label}
-          value={r.value == null ? <span className="text-muted">No data</span> : r.value.toFixed(r.digits)}
+          value={r.value == null ? <span className="text-3xl font-semibold tracking-normal text-muted">No data</span> : r.value.toFixed(r.digits)}
           unit={r.value == null ? undefined : r.unit}
           sub={r.sub ?? (r.value == null ? "Not in the feed" : nav.feed ? `Source ${nav.feed.split("://")[0]}` : undefined)}
         />

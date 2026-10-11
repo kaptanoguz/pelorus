@@ -5,7 +5,7 @@ import { formatShipDateTime, isoToShipLocal, shipLocalToIso } from "../lib/forma
 import { useWatchOfficer } from "../state/useWatchOfficer";
 import { CompassIcon } from "./icons";
 import { Panel } from "./Panel";
-import { Tag, buttonPrimary, buttonSecondary, type Tone } from "./ui";
+import { Tag, buttonPrimary, buttonSecondary, type Tone, fieldClass } from "./ui";
 
 type Purpose = VoyagePort["purposes"][number];
 const PURPOSES: { value: Purpose; label: string }[] = [
@@ -21,7 +21,7 @@ function formatHours(h: number): string {
   const total = Math.round(h);
   return total >= 48 ? `${Math.floor(total / 24)} d ${total % 24} h` : `${total} h`;
 }
-const INPUT = "min-h-touch w-full rounded-xl border border-line bg-canvas px-3 text-base text-ink";
+const INPUT = fieldClass;
 
 /**
  * The voyage plan: the ports in order and what is done at each. The manual entry forms use it to offer the
@@ -126,20 +126,20 @@ export function VoyagePlanPanel() {
               void submit();
             }}
           >
-            <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+            <label className="flex flex-col gap-1 text-label uppercase text-muted">
               Voyage no.
               <input value={voyageNo} onChange={(ev) => setVoyageNo(ev.target.value)} maxLength={40} className={INPUT} />
             </label>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+              <label className="flex flex-col gap-1 text-label uppercase text-muted">
                 Departure (ship's time)
                 <input type="datetime-local" value={departure} onChange={(ev) => setDeparture(ev.target.value)} className={INPUT} />
               </label>
-              <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+              <label className="flex flex-col gap-1 text-label uppercase text-muted">
                 ETA (ship's time)
                 <input type="datetime-local" value={eta} onChange={(ev) => setEta(ev.target.value)} className={INPUT} />
               </label>
-              <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+              <label className="flex flex-col gap-1 text-label uppercase text-muted">
                 Distance (nm)
                 <input inputMode="decimal" value={distance} onChange={(ev) => setDistance(ev.target.value)} className={`${INPUT} font-mono`} />
               </label>
@@ -151,7 +151,7 @@ export function VoyagePlanPanel() {
               )}
             </p>
             {ports.map((p, i) => (
-              <div key={i} className="flex flex-col gap-2 rounded-xl border border-line p-3">
+              <div key={i} className="flex flex-col gap-2 rounded-lg border border-line p-3">
                 <div className="flex gap-2">
                   <input
                     aria-label={`Port ${i + 1}`}
@@ -177,11 +177,11 @@ export function VoyagePlanPanel() {
                   </button>
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+                  <label className="flex flex-col gap-1 text-label uppercase text-muted">
                     ETA (arrival)
                     <input aria-label={`ETA at port ${i + 1}`} type="datetime-local" value={p.eta} onChange={(ev) => patch(i, { eta: ev.target.value })} className={INPUT} />
                   </label>
-                  <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+                  <label className="flex flex-col gap-1 text-label uppercase text-muted">
                     Departure
                     <input aria-label={`Departure from port ${i + 1}`} type="datetime-local" value={p.etd} onChange={(ev) => patch(i, { etd: ev.target.value })} className={INPUT} />
                   </label>
@@ -195,7 +195,7 @@ export function VoyagePlanPanel() {
                         type="button"
                         aria-pressed={on}
                         onClick={() => patch(i, { purposes: on ? p.purposes.filter((y) => y !== x.value) : [...p.purposes, x.value] })}
-                        className={`min-h-touch rounded-xl border px-4 text-sm ${on ? "border-accent bg-accent/15 text-accent" : "border-line bg-raised text-ink"}`}
+                        className={`min-h-touch rounded border px-4 text-sm ${on ? "border-accent bg-accent/15 text-accent" : "border-line bg-raised text-ink"}`}
                       >
                         {x.label}
                       </button>
@@ -237,21 +237,21 @@ export function VoyagePlanPanel() {
                     ] as const
                   ).map(([k, val]) => (
                     <div key={k} className="flex flex-col">
-                      <dt className="text-xs uppercase tracking-[0.06em] text-muted">{k}</dt>
-                      <dd className="font-mono text-ink">{val}</dd>
+                      <dt className="text-label uppercase text-muted">{k}</dt>
+                      <dd className="num">{val}</dd>
                     </div>
                   ))}
                 </dl>
                 <ol className="flex flex-col gap-2">
                   {v.steps.map((s, i) => (
-                    <li key={i} className="flex flex-wrap items-center gap-3 rounded-xl border border-line px-4 py-2 text-sm">
-                      <span className="font-mono text-muted">{i + 1}</span>
+                    <li key={i} className="flex flex-wrap items-center gap-3 rounded-lg border border-line px-4 py-2 text-sm">
+                      <span className="num text-muted">{i + 1}</span>
                       <span className="font-medium text-ink">{s.port}</span>
                       <span className="text-muted">{PURPOSES.find((p) => p.value === s.purpose)?.label}</span>
                       {s.direction && <Tag tone={STATUS_TONE[s.status]}>{STATUS_LABEL[s.status]}</Tag>}
                       {v.next === s && <Tag tone="accent">Next</Tag>}
                       {(s.eta_at || s.etd_at) && (
-                        <span className="ml-auto font-mono text-xs text-muted">
+                        <span className="num ml-auto text-xs text-muted">
                           {s.eta_at && `ETA ${formatShipDateTime(s.eta_at, offset)}`}
                           {s.eta_at && s.etd_at && " · "}
                           {s.etd_at && `Dep ${formatShipDateTime(s.etd_at, offset)}`}

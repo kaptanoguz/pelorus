@@ -5,8 +5,9 @@ import type { CrewMember, Rank } from "../api/types";
 import { useWatchOfficer } from "../state/useWatchOfficer";
 import { signMessage } from "./OrderReadModal";
 import { PIN_MAX, PIN_MIN, RANK_LABEL } from "./PinSignatureModal";
+import { fieldClass } from "./ui";
 
-export const INPUT = "min-h-touch w-full rounded-xl border border-line bg-canvas px-3 text-base text-ink";
+export const INPUT = fieldClass;
 
 /**
  * "Who and which PIN": an active crew member (the officer on watch is preselected) and their PIN. The ship
@@ -28,7 +29,7 @@ export function useOfficerPin(role?: "master") {
 
 export function OfficerSelect({ state, label = "Officer" }: { state: ReturnType<typeof useOfficerPin>; label?: string }) {
   return (
-    <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+    <label className="flex flex-col gap-1 text-label uppercase text-muted">
       {label}
       <select value={state.officer?.user_id ?? ""} onChange={(ev) => state.setPicked(ev.target.value)} className={INPUT}>
         <option value="">Choose…</option>
@@ -44,7 +45,7 @@ export function OfficerSelect({ state, label = "Officer" }: { state: ReturnType<
 
 export function PinField({ state }: { state: ReturnType<typeof useOfficerPin> }) {
   return (
-    <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+    <label className="flex flex-col gap-1 text-label uppercase text-muted">
       PIN
       <input
         type="password"

@@ -6,7 +6,7 @@ import { useNow } from "../lib/useNow";
 import { INPUT, OfficerSelect, PinField, failText, useOfficerPin } from "./OfficerPin";
 import { BOOK_LABEL } from "./PinSignatureModal";
 import { ChartIcon } from "./icons";
-import { Card, CardHeader, buttonPrimary } from "./ui";
+import { Card, CardHeader, buttonSecondary } from "./ui";
 
 /** The books that have an inspector layout on the ship server (annex_vi has none). */
 export const REPORT_BOOKS: Book[] = ["deck", "engine", "orb_part_i", "orb_part_ii", "garbage", "ballast_water", "cargo_record", "compass", "radar", "gmdss"];
@@ -65,7 +65,7 @@ export function ReportDownload({ defaultBook = "deck" }: { defaultBook?: Book })
       >
         <p className="text-sm text-muted">Sealed, chained pages for the chosen days (ship's date). Only signed entries are included in the official report. Choose your name and enter your PIN to download.</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+          <label className="flex flex-col gap-1 text-label uppercase text-muted">
             Book
             <select value={book} onChange={(ev) => setBook(ev.target.value as Book)} className={INPUT}>
               {REPORT_BOOKS.map((b) => (
@@ -75,11 +75,11 @@ export function ReportDownload({ defaultBook = "deck" }: { defaultBook?: Book })
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+          <label className="flex flex-col gap-1 text-label uppercase text-muted">
             From
             <input type="date" value={start} onChange={(ev) => setFrom(ev.target.value)} className={INPUT} />
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+          <label className="flex flex-col gap-1 text-label uppercase text-muted">
             To
             <input type="date" value={end} onChange={(ev) => setTo(ev.target.value)} className={INPUT} />
           </label>
@@ -89,7 +89,7 @@ export function ReportDownload({ defaultBook = "deck" }: { defaultBook?: Book })
           <PinField state={who} />
         </div>
         <div>
-          <button type="submit" disabled={!valid || busy} className={`${buttonPrimary} w-full px-5 sm:w-auto`}>
+          <button type="submit" disabled={!valid || busy} className={`${buttonSecondary} w-full px-5 sm:w-auto`}>
             {busy ? "Making the PDF…" : "Generate PDF"}
           </button>
         </div>

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useChecklistRun, useChecklistStep, useCrew } from "../api/queries";
 import type { ChecklistRun, ChecklistRunItem, Officer } from "../api/types";
 import { ChecklistFormCard, type TickPayload } from "./ChecklistFormCard";
-import { ModalFrame, Tag, buttonPrimary, buttonSecondary } from "./ui";
+import { ModalFrame, Tag, buttonPrimary, buttonSecondary, fieldSurface } from "./ui";
 
 interface Props {
   /** The template to start, or the run already open for it. */
@@ -116,13 +116,13 @@ export function ChecklistDialog({ templateId, title, runId, officer, onClose }: 
 
       {stopping && data && (
         <form
-          className="flex flex-col gap-3 rounded-xl border border-line bg-canvas p-4"
+          className="flex flex-col gap-3 rounded border border-line bg-raised/40 p-4"
           onSubmit={(ev) => {
             ev.preventDefault();
             if (reason.trim().length >= MIN_REASON && !busy) void go({ kind: "abandon", runId: data.run_id, officerId, reason: reason.trim() });
           }}
         >
-          <label htmlFor="checklist-stop" className="text-xs font-medium uppercase tracking-[0.06em] text-muted">
+          <label htmlFor="checklist-stop" className="text-label uppercase text-muted">
             Reason for stopping
           </label>
           <textarea
@@ -132,7 +132,7 @@ export function ChecklistDialog({ templateId, title, runId, officer, onClose }: 
             value={reason}
             disabled={busy}
             onChange={(ev) => setReason(ev.target.value)}
-            className="rounded-xl border border-line bg-surface px-4 py-3 text-base text-ink"
+            className={`${fieldSurface} px-4 py-3 text-base`}
           />
           <div className="grid grid-cols-2 gap-3">
             <button type="button" disabled={busy} className={buttonSecondary} onClick={() => setStopping(false)}>
@@ -156,7 +156,7 @@ export function ChecklistDialog({ templateId, title, runId, officer, onClose }: 
         </p>
       )}
 
-      <div className="sticky -bottom-6 -mx-6 -mb-6 flex flex-col gap-2 border-t-2 border-line bg-surface px-6 py-4">
+      <div className="sticky -bottom-6 -mx-6 -mb-6 flex flex-col gap-2 border-t border-line-strong bg-surface px-6 py-4">
         {open && data ? (
           <div className="grid grid-cols-2 gap-3">
             <button type="button" disabled={!officer || busy} className={buttonSecondary} onClick={() => (setStopping(true), setReason(""))}>

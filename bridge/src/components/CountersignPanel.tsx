@@ -13,7 +13,7 @@ import { CheckIcon, DocIcon } from "./icons";
 import { Panel } from "./Panel";
 import { EntryActionModal } from "./panels";
 import { BOOK_LABEL, PinSignatureModal } from "./PinSignatureModal";
-import { Tag, buttonPrimary, buttonSecondary } from "./ui";
+import { Tag, buttonPrimary, buttonSecondary, fieldBase } from "./ui";
 
 export const BOOKS: Book[] = [
   "deck",
@@ -71,7 +71,7 @@ export function CountersignPanel({ bookSelect = true }: { bookSelect?: boolean }
                 id="countersign-book"
                 value={book}
                 onChange={(ev) => setBook(ev.target.value as Book)}
-                className="min-h-touch rounded-xl border border-line bg-raised px-3 text-sm text-ink"
+                className={`${fieldBase} px-3 text-sm`}
               >
                 {BOOKS.map((b) => (
                   <option key={b} value={b}>
@@ -91,7 +91,7 @@ export function CountersignPanel({ bookSelect = true }: { bookSelect?: boolean }
                   ‹
                 </button>
                 <span
-                  className="font-mono text-sm text-ink"
+                  className="num text-sm"
                   data-testid="countersign-date"
                 >
                   {formatLogDate(date)}
@@ -113,13 +113,13 @@ export function CountersignPanel({ bookSelect = true }: { bookSelect?: boolean }
 
             <ol aria-label="Signing workflow" className="grid grid-cols-2 gap-2 text-sm">
               <li className="flex flex-col gap-1 rounded-xl border border-line p-3">
-                <span className="text-xs font-medium uppercase tracking-[0.06em] text-muted">1 · Officer in charge signs</span>
+                <span className="text-label uppercase text-muted">1 · Officer in charge signs</span>
                 <span className={`font-mono text-lg ${page.unsigned.length ? "text-caution" : "text-ok"}`}>
                   {signedCount}/{page.entries.length}
                 </span>
               </li>
               <li className="flex flex-col gap-1 rounded-xl border border-line p-3">
-                <span className="text-xs font-medium uppercase tracking-[0.06em] text-muted">2 · Master countersigns</span>
+                <span className="text-label uppercase text-muted">2 · Master countersigns</span>
                 <span className={`font-mono text-lg ${page.countersigned ? "text-ok" : page.stale ? "text-caution" : "text-muted"}`}>
                   {page.countersigned ? "Done" : page.stale ? "Re-sign needed" : "Waiting"}
                 </span>

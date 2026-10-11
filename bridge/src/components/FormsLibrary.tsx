@@ -71,7 +71,7 @@ export function FormsLibrary() {
               <SegmentedControl label="Show forms for" options={FILTERS} value={filter} onChange={(v) => setPicked(v)} />
               {groups.map((g) => (
                 <section key={g} aria-label={g} className="flex flex-col gap-3">
-                  <h3 className="border-b-2 border-line pb-1 text-sm font-bold uppercase tracking-[0.08em] text-muted">{g}</h3>
+                  <h3 className="border-b border-line-strong pb-1 text-label uppercase text-muted">{g}</h3>
                   <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
                     {shown
                       .filter((c) => (c.category || "Other") === g)

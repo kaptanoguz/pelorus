@@ -19,11 +19,11 @@ import { BOOKS } from "./CountersignPanel";
 import { DocIcon } from "./icons";
 import { Panel } from "./Panel";
 import { BOOK_LABEL } from "./PinSignatureModal";
-import { buttonPrimary, buttonSecondary } from "./ui";
+import { buttonPrimary, buttonSecondary, fieldClass, fieldSensorClass, fieldSurface } from "./ui";
 
 type Notice = { tone: "ok" | "alarm"; text: string };
 
-const INPUT = "min-h-touch w-full rounded-xl border border-line bg-canvas px-3 text-base text-ink";
+const INPUT = fieldClass;
 
 /** Typed text to the value sent, or an error for a number that is not one. Empty means "not entered". */
 export function toValue(field: LogField, raw: string): { value?: Scalar; error?: string } {
@@ -109,7 +109,7 @@ export function DynamicLogEntryForm({ bookSelect = true }: { bookSelect?: boolea
           {opened && (
             <div
               role={openedWarnings.length ? "alert" : "status"}
-              className={`flex flex-col gap-2 rounded-xl border px-4 py-3 text-sm ${
+              className={`flex flex-col gap-2 rounded border border-l-4 px-4 py-3 text-sm ${
                 openedWarnings.length ? "border-alarm/40 bg-alarm/10 text-alarm" : openedLate.length ? "border-caution/40 bg-caution/10 text-caution" : "border-ok/30 bg-ok/10 text-ok"
               }`}
             >
@@ -132,7 +132,7 @@ export function DynamicLogEntryForm({ bookSelect = true }: { bookSelect?: boolea
                   </ul>
                 </div>
               )}
-              <button type="button" onClick={() => setOpened(null)} className="min-h-[2.75rem] w-fit rounded-lg border border-current px-4 font-medium">
+              <button type="button" onClick={() => setOpened(null)} className="min-h-[2.75rem] w-fit rounded border border-current px-4 font-medium">
                 Dismiss
               </button>
             </div>
@@ -318,7 +318,7 @@ export function EntryForm({ book, codes, initialCode, initialValues, onCancel, o
       </Row>
 
       {optionsQuery.data?.hint && (
-        <p role="note" className="rounded-lg bg-info/10 px-3 py-2 text-sm text-ink">
+        <p role="note" className="rounded border border-info/40 border-l-4 border-l-info bg-info/10 px-3 py-2 text-sm text-ink">
           {optionsQuery.data.hint}
         </p>
       )}
@@ -365,14 +365,14 @@ export function EntryForm({ book, codes, initialCode, initialValues, onCancel, o
           rows={2}
           value={remarks}
           onChange={(ev) => setRemarks(ev.target.value)}
-          className="rounded-xl border border-line bg-canvas px-3 py-2 text-base text-ink"
+          className={`${fieldSurface} px-3 py-2 text-base`}
         />
       </Row>
 
       {notice && (
         <p
           role={notice.tone === "alarm" ? "alert" : "status"}
-          className={`rounded-lg px-3 py-2 text-sm ${notice.tone === "alarm" ? "bg-alarm/10 text-alarm" : "bg-ok/10 text-ok"}`}
+          className={`rounded border border-l-4 px-3 py-2 text-sm ${notice.tone === "alarm" ? "border-alarm/40 border-l-alarm bg-alarm/10 text-alarm" : "border-ok/40 border-l-ok bg-ok/10 text-ok"}`}
         >
           {notice.text}
         </p>
@@ -393,7 +393,7 @@ export function EntryForm({ book, codes, initialCode, initialValues, onCancel, o
 function Row({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-xs font-medium uppercase tracking-[0.06em] text-muted">
+      <label htmlFor={id} className="text-label uppercase text-muted">
         {label}
       </label>
       {children}
@@ -423,7 +423,7 @@ function Picker({ id, pick, widen, value, onChange }: { id: string; pick: FieldO
               type="button"
               aria-pressed={chosen.includes(o)}
               onClick={() => toggle(o)}
-              className={`min-h-touch rounded-xl border px-3 text-sm ${chosen.includes(o) ? "border-accent bg-accent/15 text-accent" : "border-line bg-raised text-ink"}`}
+              className={`min-h-touch rounded border px-3 text-sm ${chosen.includes(o) ? "border-accent bg-accent/15 text-accent" : "border-line-strong bg-raised text-ink"}`}
             >
               {o}
             </button>
@@ -471,13 +471,15 @@ function FieldInput({ field, value, pick, widen, onChange }: { field: LogField; 
   const id = `log-field-${field.name}`;
   const label = `${field.label}${field.unit ? ` (${field.unit})` : ""}${field.required ? " *" : ""}`;
   const hint = field.nmea ? "NMEA if empty" : undefined;
+  // Sensor-filled fields sit flat with a blue edge; fields only the officer types are recessed.
+  const cls = field.nmea ? fieldSensorClass : INPUT;
   let input: ReactNode;
   if (pick && (field.kind === "text" || field.kind === "location" || field.kind === "choice")) {
     input = <Picker id={id} pick={pick} widen={widen} value={value} onChange={onChange} />;
   } else if (field.kind === "choice" || field.kind === "flag") {
     const options = field.kind === "flag" ? ["yes", "no"] : field.choices;
     input = (
-      <select id={id} value={value} onChange={(ev) => onChange(ev.target.value)} className={INPUT}>
+      <select id={id} value={value} onChange={(ev) => onChange(ev.target.value)} className={cls}>
         <option value="">—</option>
         {options.map((o) => (
           <option key={o} value={o}>
@@ -495,26 +497,26 @@ function FieldInput({ field, value, pick, widen, onChange }: { field: LogField; 
         placeholder={hint}
         aria-describedby={hint ? `${id}-hint` : undefined}
         onChange={(ev) => onChange(ev.target.value)}
-        className={`${INPUT} font-mono`}
+        className={`${cls} num`}
       />
     );
   } else if (field.kind === "time") {
-    input = <input id={id} type="datetime-local" value={value} onChange={(ev) => onChange(ev.target.value)} className={INPUT} />;
+    input = <input id={id} type="datetime-local" value={value} onChange={(ev) => onChange(ev.target.value)} className={cls} />;
   } else {
-    input = <input id={id} value={value} placeholder={hint} onChange={(ev) => onChange(ev.target.value)} className={INPUT} />;
+    input = <input id={id} value={value} placeholder={hint} onChange={(ev) => onChange(ev.target.value)} className={cls} />;
   }
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className="text-xs font-medium text-muted">
+        <label htmlFor={id} className="text-label uppercase text-muted">
           {label}
         </label>
         {field.nmea ? (
-          <span id={`${id}-hint`} title="Filled from the sensor feed when left empty" className="rounded bg-info/10 px-1.5 py-0.5 font-mono text-[0.65rem] font-semibold text-info">
+          <span id={`${id}-hint`} title="Filled from the sensor feed when left empty" className="rounded border border-primary/40 bg-primary/10 px-1.5 py-0.5 font-mono text-[0.65rem] font-semibold text-primary">
             NMEA
           </span>
         ) : (
-          <span title="Typed by the officer" className="rounded bg-raised px-1.5 py-0.5 font-mono text-[0.65rem] font-semibold text-muted">
+          <span title="Typed by the officer" className="rounded border border-line-strong bg-field px-1.5 py-0.5 font-mono text-[0.65rem] font-semibold text-muted">
             MANUAL
           </span>
         )}

@@ -2,7 +2,7 @@
 // The ship server checks the PIN, with the same lockout as signing; nothing is checked in the browser.
 // On a new installation, with nobody enrolled yet, it makes the master's account first.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AccountLocked,
   PinRejected,
@@ -15,14 +15,12 @@ import { formatClock } from "../lib/format";
 import { useSessionStore } from "../state/sessionStore";
 import { useWatchStore } from "../state/watchStore";
 import { PelorusMark } from "./icons";
+import { PinKeypad, SignerSelect, submitOnEnter } from "./PinEntry";
 import { PIN_MAX, PIN_MIN, RANK_LABEL } from "./PinSignatureModal";
 import { ThemeToggle } from "./ThemeToggle";
-import { buttonPrimary, buttonSecondary } from "./ui";
+import { buttonPrimary, buttonSecondary, fieldClass, fieldSurface } from "./ui";
 
-const INPUT =
-  "min-h-touch w-full rounded-xl border border-line bg-canvas px-3 text-base text-ink";
-const KEY =
-  "min-h-touch-lg rounded-xl border border-line bg-raised font-mono text-2xl text-ink active:bg-accent/20 disabled:opacity-40";
+const INPUT = fieldClass;
 const pinOk = (p: string) =>
   p.length >= PIN_MIN && p.length <= PIN_MAX && /^\d+$/.test(p);
 
@@ -44,59 +42,6 @@ export function loginMessage(e: unknown, now: Date): string {
   if (e instanceof ShipServerUnreachable)
     return "Ship server unreachable. Check the network and try again.";
   return "Sign-in failed.";
-}
-
-function Keypad({
-  onPress,
-  onClear,
-  onBack,
-  disabled,
-}: {
-  onPress: (d: string) => void;
-  onClear: () => void;
-  onBack: () => void;
-  disabled: boolean;
-}) {
-  return (
-    <div className="grid grid-cols-3 gap-3">
-      {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
-        <button
-          key={d}
-          type="button"
-          className={KEY}
-          disabled={disabled}
-          onClick={() => onPress(d)}
-        >
-          {d}
-        </button>
-      ))}
-      <button
-        type="button"
-        className={`${KEY} font-sans text-base`}
-        disabled={disabled}
-        onClick={onClear}
-      >
-        Clear
-      </button>
-      <button
-        type="button"
-        className={KEY}
-        disabled={disabled}
-        onClick={() => onPress("0")}
-      >
-        0
-      </button>
-      <button
-        type="button"
-        aria-label="Delete last digit"
-        className={`${KEY} font-sans text-xl`}
-        disabled={disabled}
-        onClick={onBack}
-      >
-        ⌫
-      </button>
-    </div>
-  );
 }
 
 function Frame({
@@ -124,7 +69,7 @@ function Frame({
       <main className="flex flex-1 items-start justify-center px-4 py-8">
         <section
           aria-labelledby="login-title"
-          className={`flex w-full ${wide ? "max-w-4xl" : "max-w-md"} flex-col gap-5 rounded-2xl border border-line bg-surface p-6 shadow-card`}
+          className={`flex w-full ${wide ? "max-w-4xl" : "max-w-md"} flex-col gap-5 rounded-lg border border-line bg-surface p-6 shadow-card`}
         >
           <div>
             <h1
@@ -172,6 +117,13 @@ function SignIn({
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const picker = useRef<HTMLSelectElement>(null);
+  const pinInput = useRef<HTMLInputElement>(null);
+
+  // The name first; with one crew member (or none to choose from) the cursor starts on the PIN.
+  useEffect(() => {
+    (userId ? pinInput : picker).current?.focus();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = async () => {
     if (!userId || !pinOk(pin) || busy) return;
@@ -192,87 +144,68 @@ function SignIn({
   };
 
   return (
-    <Frame
-      wide
-      title="Sign in"
-      sub="Choose your name and enter your own PIN. The same PIN signs your entries."
-    >
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <fieldset className="flex flex-col gap-2" disabled={busy}>
-          <legend className="mb-2 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+    <Frame title="Sign in" sub="Choose your name and enter your own PIN. The same PIN signs your entries.">
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          void submit();
+        }}
+      >
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="login-user" className="text-label uppercase text-muted">
             Crew member
-          </legend>
-          <div className="flex max-h-[30rem] flex-col gap-2 overflow-y-auto">
-            {members.map((m) => (
-              <label
-                key={m.user_id}
-                className="flex min-h-touch cursor-pointer items-center gap-3 rounded-xl border border-line bg-raised px-4 has-[:checked]:border-accent"
-              >
-                <input
-                  type="radio"
-                  name="login-user"
-                  value={m.user_id}
-                  checked={userId === m.user_id}
-                  onChange={() => {
-                    setUserId(m.user_id);
-                    setError(null);
-                  }}
-                  className="h-5 w-5 accent-accent"
-                />
-                <span className="text-sm text-ink">
-                  <span className="font-semibold">{m.name}</span>,{" "}
-                  {RANK_LABEL[m.rank]}
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(ev) => {
-            ev.preventDefault();
-            void submit();
-          }}
-        >
-          <label
-            htmlFor="login-pin"
-            className="text-xs font-medium uppercase tracking-[0.06em] text-muted"
-          >
+          </label>
+          <SignerSelect
+            id="login-user"
+            label="Crew member"
+            members={members}
+            value={userId}
+            selectRef={picker}
+            disabled={busy}
+            describe={(m) => `${m.name}, ${RANK_LABEL[m.rank]}`}
+            onChange={(id) => {
+              setUserId(id);
+              setError(null);
+              pinInput.current?.focus();
+            }}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="login-pin" className="text-label uppercase text-muted">
             PIN ({PIN_MIN}–{PIN_MAX} digits)
           </label>
           <input
             id="login-pin"
+            ref={pinInput}
             type="password"
             inputMode="numeric"
             autoComplete="off"
             maxLength={PIN_MAX}
             value={pin}
             disabled={busy}
+            onKeyDown={submitOnEnter(() => void submit())}
             onChange={(ev) => {
               setError(null);
               setPin(ev.target.value.replace(/\D/g, "").slice(0, PIN_MAX));
             }}
-            className="min-h-touch-lg rounded-xl border border-line bg-canvas px-4 text-center font-mono text-3xl tracking-[0.6em] text-ink"
+            className={`${fieldSurface} min-h-touch-lg px-4 text-center font-mono text-3xl tracking-[0.6em]`}
           />
-          {error && <Alert text={error} />}
-          <Keypad
-            disabled={busy}
-            onPress={(d) => {
-              setError(null);
-              setPin((p) => (p + d).slice(0, PIN_MAX));
-            }}
-            onClear={() => setPin("")}
-            onBack={() => setPin((p) => p.slice(0, -1))}
-          />
-          <button
-            type="submit"
-            disabled={!userId || !pinOk(pin) || busy}
-            className={buttonPrimary}
-          >
-            {busy ? "Signing in…" : "Sign in"}
-          </button>
-        </form>
-      </div>
+        </div>
+        {error && <Alert text={error} />}
+        <PinKeypad
+          disabled={busy}
+          onPress={(d) => {
+            setError(null);
+            setPin((p) => (p + d).slice(0, PIN_MAX));
+          }}
+          onClear={() => setPin("")}
+          onBack={() => setPin((p) => p.slice(0, -1))}
+        />
+        <button type="submit" disabled={!userId || !pinOk(pin) || busy} className={buttonPrimary}>
+          {busy ? "Signing in…" : "Sign in"}
+        </button>
+      </form>
     </Frame>
   );
 }
@@ -322,7 +255,7 @@ function ChooseOwnPin({
         }}
       >
         {temporaryPin === null && (
-          <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+          <label className="flex flex-col gap-1 text-label uppercase text-muted">
             PIN from the office
             <input
               type="password"
@@ -335,7 +268,7 @@ function ChooseOwnPin({
             />
           </label>
         )}
-        <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+        <label className="flex flex-col gap-1 text-label uppercase text-muted">
           New PIN ({PIN_MIN}–{PIN_MAX} digits, not 1111 or 1234)
           <input
             type="password"
@@ -347,7 +280,7 @@ function ChooseOwnPin({
             className={`${INPUT} font-mono`}
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+        <label className="flex flex-col gap-1 text-label uppercase text-muted">
           Repeat new PIN
           <input
             type="password"
@@ -437,7 +370,7 @@ function FirstMaster() {
           if (valid) void submit();
         }}
       >
-        <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+        <label className="flex flex-col gap-1 text-label uppercase text-muted">
           Name (printed with the signature)
           <input
             value={name}
@@ -447,7 +380,7 @@ function FirstMaster() {
             placeholder="Capt. A. Demir"
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+        <label className="flex flex-col gap-1 text-label uppercase text-muted">
           User id (letters, digits, dot, dash; fixed)
           <input
             value={userId}
@@ -457,7 +390,7 @@ function FirstMaster() {
           />
         </label>
         <div className="grid grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+          <label className="flex flex-col gap-1 text-label uppercase text-muted">
             PIN ({PIN_MIN}–{PIN_MAX} digits)
             <input
               type="password"
@@ -469,7 +402,7 @@ function FirstMaster() {
               className={`${INPUT} font-mono`}
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+          <label className="flex flex-col gap-1 text-label uppercase text-muted">
             Repeat PIN
             <input
               type="password"

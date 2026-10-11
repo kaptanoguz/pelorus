@@ -110,7 +110,7 @@ export function SystemHealth({ onRetry, compact = false, ...p }: HealthInput & {
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
           {rows.map((r) => (
             <div key={r.key} title={r.hint ?? r.detail} className="flex min-w-0 flex-col gap-0.5">
-              <dt className="text-xs font-medium uppercase tracking-[0.06em] text-muted">{r.label}</dt>
+              <dt className="text-label uppercase text-muted">{r.label}</dt>
               <dd>
                 <StatusBadge health={r.health}>{r.word}</StatusBadge>
               </dd>

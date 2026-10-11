@@ -55,7 +55,7 @@ function renderModal(props: Partial<Parameters<typeof PinSignatureModal>[0]> = {
 }
 
 async function signWith(pin: string) {
-  await screen.findByRole("radio", { name: /Second Officer \(demo\)/ });
+  await screen.findByRole("option", { name: /Second Officer \(demo\)/ });
   typePin(pin);
   fireEvent.click(screen.getByRole("button", { name: "Sign" }));
 }
@@ -66,7 +66,8 @@ describe("PinSignatureModal", () => {
     const sign = screen.getByRole("button", { name: "Sign" }) as HTMLButtonElement;
     typePin("1357");
     expect(sign.disabled).toBe(true);
-    fireEvent.click(await screen.findByRole("radio", { name: /Master \(demo\)/ }));
+    fireEvent.change(await screen.findByRole("combobox"), { target: { value: "demo-master" } });
+    expect(document.activeElement).toBe(screen.getByLabelText(/PIN/));
     expect(sign.disabled).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     typePin("123");
@@ -77,11 +78,22 @@ describe("PinSignatureModal", () => {
     expect((screen.getByLabelText(/PIN/) as HTMLInputElement).value).toBe("12");
   });
 
+  it("Enter in the PIN field signs", async () => {
+    const spy = vi.spyOn(bridgeApi, "signEntry").mockResolvedValue(signed);
+    const { onClose } = renderModal();
+    await screen.findByRole("option", { name: /Second Officer \(demo\)/ });
+    typePin("258014");
+    fireEvent.keyDown(screen.getByLabelText(/PIN/), { key: "Enter" });
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(spy).toHaveBeenCalledWith({ entry_id: "e1", revision: 1, signer_id: "demo-2o", pin: "258014" });
+  });
+
   it("offers only crew whose role may sign the book", async () => {
     renderModal();
-    const radios = await screen.findAllByRole("radio");
-    expect(radios.map((r) => (r as HTMLInputElement).value)).toEqual(["demo-master", "demo-2o"]);
-    expect(screen.getByRole("radio", { name: /Second Officer \(demo\)/ })).toHaveProperty("checked", true);
+    const select = (await screen.findByRole("combobox")) as HTMLSelectElement;
+    const values = Array.from(select.options).map((o) => o.value).filter(Boolean);
+    expect(values).toEqual(["demo-master", "demo-2o"]);
+    expect(select.value).toBe("demo-2o");
     expect(DEMO_CREW.some((m) => m.user_id === "demo-ce")).toBe(true);
   });
 
@@ -195,7 +207,7 @@ describe("approve, sign and dismiss in the pending queue", () => {
     const row = await rowFor("Hourly position");
     fireEvent.click(within(row).getByRole("button", { name: "Approve & Sign" }));
     const dialog = await screen.findByRole("dialog", { name: "Sign entry" });
-    expect(await within(dialog).findByRole("radio", { name: /Second Officer \(demo\)/ })).toHaveProperty("checked", true);
+    expect(await within(dialog).findByRole("combobox")).toHaveProperty("value", "demo-2o");
     typePin("258014");
     fireEvent.click(within(dialog).getByRole("button", { name: "Sign" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -250,9 +262,9 @@ describe("PinSignatureModal in countersign mode", () => {
 
   it("offers only the master, preselected, and shows the page date as DD-MMM-YYYY", async () => {
     renderPage();
-    const radios = await screen.findAllByRole("radio");
-    expect(radios.map((r) => (r as HTMLInputElement).value)).toEqual(["demo-master"]);
-    await waitFor(() => expect(radios[0]).toHaveProperty("checked", true));
+    const select = (await screen.findByRole("combobox")) as HTMLSelectElement;
+    expect(Array.from(select.options).map((o) => o.value).filter(Boolean)).toEqual(["demo-master"]);
+    await waitFor(() => expect(select.value).toBe("demo-master"));
     expect(screen.getByText(/07-OCT-2026 · ZD −3 · 1 signed entry/)).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Countersign page" })).toBeTruthy();
   });
@@ -261,7 +273,7 @@ describe("PinSignatureModal in countersign mode", () => {
     const after = { ...page, countersigned: true, can_countersign: false };
     const spy = vi.spyOn(bridgeApi, "countersignPage").mockResolvedValue(after);
     const { onClose, onCountersigned } = renderPage();
-    await waitFor(() => expect(screen.getByRole("radio", { name: /Master \(demo\)/ })).toHaveProperty("checked", true));
+    await waitFor(() => expect(screen.getByRole("combobox")).toHaveProperty("value", "demo-master"));
     typePin("4071");
     fireEvent.click(screen.getByRole("button", { name: "Countersign" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -279,7 +291,7 @@ describe("PinSignatureModal in countersign mode", () => {
   it("409: says the page changed and nothing was countersigned", async () => {
     vi.spyOn(bridgeApi, "countersignPage").mockRejectedValue(new StaleRevision());
     renderPage();
-    await waitFor(() => expect(screen.getByRole("radio", { name: /Master \(demo\)/ })).toHaveProperty("checked", true));
+    await waitFor(() => expect(screen.getByRole("combobox")).toHaveProperty("value", "demo-master"));
     typePin("4071");
     fireEvent.click(screen.getByRole("button", { name: "Countersign" }));
     const alert = await screen.findByRole("alert");
@@ -289,7 +301,7 @@ describe("PinSignatureModal in countersign mode", () => {
 
   it("is refused on demo data", async () => {
     renderPage();
-    await waitFor(() => expect(screen.getByRole("radio", { name: /Master \(demo\)/ })).toHaveProperty("checked", true));
+    await waitFor(() => expect(screen.getByRole("combobox")).toHaveProperty("value", "demo-master"));
     typePin("4071");
     fireEvent.click(screen.getByRole("button", { name: "Countersign" }));
     expect((await screen.findByRole("alert")).textContent).toBe(DEMO_COUNTERSIGN_REFUSED);

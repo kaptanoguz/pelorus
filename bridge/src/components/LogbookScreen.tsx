@@ -30,7 +30,7 @@ function BookBar() {
   const book = useViewStore((s) => s.book);
   const setBook = useViewStore((s) => s.setBook);
   return (
-    <nav aria-label="Record books" className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-card">
+    <nav aria-label="Record books" className="overflow-x-auto rounded-lg border border-line bg-surface shadow-card">
       <ul className="flex min-w-max gap-1 px-2">
         {BOOKS.map((b) => (
           <li key={b}>
@@ -83,7 +83,7 @@ function BookDashboard() {
               {drafts ? drafts.length : "–"}
             </Metric>
             <div className="flex flex-col gap-1">
-              <span className="text-xs font-medium uppercase tracking-[0.06em] text-muted">Master's countersignature</span>
+              <span className="text-label uppercase text-muted">Master's countersignature</span>
               <span className="pt-1">
                 {p.entries.length === 0 ? (
                   <Tag>No entries</Tag>

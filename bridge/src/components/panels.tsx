@@ -28,7 +28,7 @@ import { CheckIcon, ClockIcon, DocIcon, InboxIcon, ListIcon, XIcon } from "./ico
 import { Panel } from "./Panel";
 import { PinSignatureModal, RANK_LABEL } from "./PinSignatureModal";
 import { LATE_REASON_MIN, ValidationAlert } from "./ValidationAlert";
-import { ModalFrame, ProgressRing, Tag, buttonPrimary, buttonSecondary, type Tone } from "./ui";
+import { ModalFrame, ProgressRing, Tag, buttonPrimary, buttonSecondary, type Tone, fieldBase } from "./ui";
 
 const SOURCE_LABEL: Record<SourceKind, string> = {
   officer: "Officer",
@@ -69,7 +69,7 @@ export function TaskCard({ c, onOpen }: { c: AssignedChecklist; onOpen: (c: Assi
         type="button"
         onClick={() => onOpen(c)}
         aria-label={`${c.run ? "Continue" : "Start"} ${c.title}`}
-        className="flex w-full gap-4 rounded-xl border border-line p-4 text-left hover:bg-raised"
+        className="flex w-full gap-4 rounded-lg border border-line bg-surface p-4 text-left shadow-card transition-colors duration-100 hover:border-line-strong hover:bg-raised/60 focus-visible:shadow-focus focus-visible:outline-none"
       >
         <ProgressRing percent={percent} />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -81,7 +81,7 @@ export function TaskCard({ c, onOpen }: { c: AssignedChecklist; onOpen: (c: Assi
             {due && <Tag tone={due.tone}>{due.text}</Tag>}
           </span>
           <span className="text-sm text-muted">{c.description}</span>
-          <span className="flex items-center gap-2 text-sm text-muted">
+          <span className="num flex items-center gap-2 text-sm text-muted">
             <ClockIcon size={16} />
             {c.run ? `${done}/${c.item_count} done` : `${c.item_count} items · not started`}
             {c.due_at && ` · due ${hhmm(c.due_at)} UTC`}
@@ -139,7 +139,7 @@ export function TasksPanel() {
 function Row({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-3 border-b border-line py-2.5 text-sm last:border-b-0">
-      <dt className="text-muted">{name}</dt>
+      <dt className="text-label uppercase text-muted">{name}</dt>
       <dd className="min-w-0 text-ink">{children}</dd>
     </div>
   );
@@ -184,7 +184,7 @@ function ManualSensorInput({ entry, name, unit, officer }: { entry: QueuedEntry;
         type="button"
         onClick={() => setOpen(true)}
         title="No value from the NMEA feed. Click to enter it by hand."
-        className="rounded-lg border border-dashed border-accent px-3 py-1 font-mono text-accent hover:bg-accent/10"
+        className="rounded border border-dashed border-accent px-3 py-1 font-mono text-accent hover:bg-accent/10"
       >
         --
       </button>
@@ -222,7 +222,7 @@ function ManualSensorInput({ entry, name, unit, officer }: { entry: QueuedEntry;
         value={text}
         onChange={(ev) => setText(ev.target.value)}
         placeholder={SENSOR_FIELDS[name]?.hint}
-        className="min-h-touch w-44 rounded-xl border border-line bg-canvas px-3 font-mono text-ink"
+        className={`${fieldBase} w-44 px-3 font-mono`}
       />
       {unit && <span className="text-muted">{unit}</span>}
       <button type="submit" disabled={save.isPending} className={`${buttonPrimary} px-4`}>
@@ -248,7 +248,7 @@ function FieldRow({ name, field, entry, officer }: { name: string; field: FieldV
         {manual ? (
           <ManualSensorInput entry={entry} name={name} unit={field.unit} officer={officer} />
         ) : (
-          <span className="font-mono">
+          <span className="num">
             {String(field.value ?? "—")}
             {field.unit ? ` ${field.unit}` : ""}
           </span>
@@ -313,7 +313,7 @@ function PendingCard({
   };
 
   return (
-    <li className="flex flex-col gap-4 rounded-xl border border-line p-5">
+    <li className={`flex flex-col gap-4 rounded-lg border border-l-4 border-line bg-surface p-4 shadow-card ${pending ? "border-l-accent" : "border-l-ok"}`}>
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-2">
           <span className="text-lg font-semibold text-ink">{e.title}</span>
@@ -323,7 +323,7 @@ function PendingCard({
             <Tag tone={pending ? "accent" : "ok"}>{entry.status}</Tag>
           </span>
         </div>
-        <span className="shrink-0 text-right font-mono text-sm text-ink">
+        <span className="num shrink-0 text-right text-sm">
           {formatClock(new Date(e.occurred_at))} Z
           <span className="block font-sans text-xs text-muted">{DATE_FMT.format(new Date(e.occurred_at))}</span>
         </span>
@@ -393,12 +393,12 @@ function WatchOfficerPicker() {
   const active = (crew.data ?? []).filter((m) => m.active);
   return (
     <label className="mb-3 flex flex-wrap items-center gap-3 px-2 text-sm">
-      <span className="text-xs font-medium uppercase tracking-[0.06em] text-muted">Officer on watch</span>
+      <span className="text-label uppercase text-muted">Officer on watch</span>
       <select
         value={active.some((m) => m.user_id === officerId) ? (officerId ?? "") : ""}
         onChange={(ev) => setOfficerId(ev.target.value || null)}
         disabled={!crew.data}
-        className="min-h-touch flex-1 rounded-xl border border-line bg-raised px-3 text-ink"
+        className={`${fieldBase} flex-1 px-3`}
       >
         <option value="">{crew.isError ? "Crew list unavailable" : "Choose officer"}</option>
         {active.map((m) => (
@@ -446,7 +446,7 @@ export function PendingQueuePanel() {
                   (g) =>
                     g.list.length > 0 && (
                       <div key={g.title} className="flex flex-col gap-3">
-                        {g.title && <h3 className="px-2 pt-2 text-xs font-medium uppercase tracking-[0.06em] text-muted">{g.title}: no officer on record</h3>}
+                        {g.title && <h3 className="px-2 pt-2 text-label uppercase text-muted">{g.title}: no officer on record</h3>}
                         <ul className="flex flex-col gap-3">
                           {g.list.map((entry) => (
                             <PendingCard key={entry.current.entry_id} entry={entry} officer={officer} onSign={setSigning} onDismiss={setDismissing} />
@@ -581,7 +581,7 @@ export function RecentActivityPanel() {
           {items.map((a) => (
             <li key={a.id} className="flex min-h-[2.75rem] items-center gap-4 border-b border-line px-2 last:border-b-0">
               <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT_TONE[a.tone]}`} aria-hidden="true" />
-              <span className="w-12 shrink-0 font-mono text-sm text-muted">{hhmm(a.at)}</span>
+              <span className="num w-12 shrink-0 text-sm">{hhmm(a.at)}</span>
               <span className="min-w-0 flex-1 text-sm text-ink">{a.text}</span>
               <Tag>{a.tag}</Tag>
               {a.target_kind && a.target_id && (
@@ -606,7 +606,7 @@ export function OperationalNotesPanel() {
       {(notes) => (
         <ul className="flex flex-col gap-3">
           {notes.map((n) => (
-            <li key={n.id} className="flex gap-4 rounded-xl border border-line p-4">
+            <li key={n.id} className="flex gap-4 rounded-lg border border-line p-4">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-raised text-muted">
                 <DocIcon size={20} />
               </span>

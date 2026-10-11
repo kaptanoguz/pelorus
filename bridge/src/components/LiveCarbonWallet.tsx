@@ -8,7 +8,7 @@ import { INPUT, OfficerSelect, PinField, failText, useOfficerPin } from "./Offic
 import { FlatBar, type BarTone } from "./FlatBar";
 import { ModalFrame, StateBlock, buttonPrimary, buttonSecondary } from "./ui";
 
-const TONE: Record<WalletLevel, BarTone> = { ok: "accent", warn: "caution", over: "alarm", no_quota: "accent", no_data: "accent" };
+const TONE: Record<WalletLevel, BarTone> = { ok: "ok", warn: "caution", over: "alarm", no_quota: "primary", no_data: "primary" };
 const WORD: Record<WalletLevel, string> = {
   ok: "Within budget",
   warn: "Close to the budget",
@@ -24,38 +24,38 @@ export function LiveCarbonWallet() {
   const [editing, setEditing] = useState(false);
   const w = q.data;
   return (
-    <section aria-label="Live carbon wallet" className="border-2 border-line bg-surface p-5 sm:p-6">
+    <section aria-label="Live carbon wallet" className="rounded-lg border border-line bg-surface p-5 shadow-card sm:p-6">
             {editing && w && <QuotaDialog wallet={w} onClose={() => setEditing(false)} />}
       <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold uppercase tracking-[0.06em] text-ink">Live carbon wallet</h2>
-        <span className="border-2 border-line bg-raised px-2 py-1 text-xs font-bold uppercase tracking-wide text-ink">{w?.label ?? "Internal estimate"}</span>
+        <h2 className="text-label uppercase text-ink">Live carbon wallet</h2>
+        <span className="rounded border border-line-strong bg-raised px-2 py-1 text-xs font-semibold uppercase tracking-wide text-ink">{w?.label ?? "Internal estimate"}</span>
       </header>
       {q.isPending && <StateBlock kind="loading" title="Reading the wallet…" />}
       {q.isError && !w && <StateBlock kind="offline" title="Ship server unreachable. No wallet now." onRetry={() => void q.refetch()} />}
       {w && (
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
-            <p className="font-sans text-7xl font-bold leading-none tracking-tight text-ink tabular-nums sm:text-8xl" aria-label="CO2 used">
-              {w.used_t_co2_24h === null ? <span className="text-muted">No data</span> : t2(w.used_t_co2_24h)}
+            <p className="num text-7xl font-bold leading-none tracking-tighter sm:text-8xl" aria-label="CO2 used">
+              {w.used_t_co2_24h === null ? <span className="text-4xl font-semibold tracking-normal text-muted sm:text-5xl">No data</span> : t2(w.used_t_co2_24h)}
               {w.used_t_co2_24h !== null && <span className="ml-2 text-lg font-normal tracking-normal text-muted">t CO₂ per 24 h</span>}
             </p>
             <div className="flex flex-col items-end gap-1 text-right">
               <p className={`text-sm font-medium ${w.level === "over" ? "text-alarm" : w.level === "warn" ? "text-caution" : "text-muted"}`}>{WORD[w.level]}</p>
-              <p className="font-mono text-sm text-muted">
+              <p className="num text-sm text-muted">
                 {w.quota_t_co2_per_day === null ? "Budget: not set" : `Budget ${t2(w.quota_t_co2_per_day)} t CO₂ per day`}
                 {w.remaining_t_co2 !== null && w.remaining_t_co2 >= 0 ? ` · ${t2(w.remaining_t_co2)} left` : ""}
               </p>
             </div>
           </div>
-          {w.percent !== null ? <FlatBar percent={w.percent} tone={TONE[w.level]} label="Share of the daily CO2 budget used" /> : <div className="h-4 w-full border-2 border-line bg-raised" aria-hidden="true" />}
+          {w.percent !== null ? <FlatBar percent={w.percent} tone={TONE[w.level]} label="Share of the daily CO2 budget used" /> : <div className="h-4 w-full rounded-sm border border-line-strong bg-field" aria-hidden="true" />}
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
             <span className="font-mono">{w.percent !== null ? `${t2(w.percent)} % of the budget` : w.level === "no_quota" ? "Master: set a daily budget to see the share" : "Needs two daily soundings with a density"}</span>
-            <button type="button" onClick={() => setEditing(true)} className="flex min-h-[2.75rem] items-center border-2 border-line bg-raised px-4 text-sm font-bold text-ink">
+            <button type="button" onClick={() => setEditing(true)} className={`${buttonSecondary} min-h-[2.75rem] px-4 text-sm`}>
               {w.quota_t_co2_per_day === null ? "Set budget" : "Change budget"}
             </button>
           </div>
           {w.products.length > 0 && (
-            <ul className="grid grid-cols-1 gap-x-8 gap-y-1 border-t-2 border-line pt-3 font-mono text-xs text-muted sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-x-8 gap-y-1 border-t border-line-strong pt-3 num text-xs text-muted sm:grid-cols-2">
               {w.products.map((p) => (
                 <li key={p.product} className="flex justify-between gap-3">
                   <span>{p.product.toUpperCase()} {t2(p.fuel_t_per_24h)} t × {p.cf.toFixed(3)}</span>
@@ -104,9 +104,9 @@ function QuotaDialog({ wallet, onClose }: { wallet: CarbonWallet; onClose: () =>
         Daily carbon budget
       </h2>
       <p className="text-sm text-muted">A planning figure for this ship, in tonnes of CO₂ per day. The master sets it; it is not a regulatory limit.</p>
-      <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+      <label className="flex flex-col gap-1 text-label uppercase text-muted">
         Budget, t CO₂ per day
-        <input inputMode="decimal" value={text} onChange={(ev) => setText(ev.target.value)} className={`${INPUT} font-mono`} />
+        <input inputMode="decimal" value={text} onChange={(ev) => setText(ev.target.value)} className={`${INPUT} num`} />
       </label>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <OfficerSelect state={who} label="Master" />

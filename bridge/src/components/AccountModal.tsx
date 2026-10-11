@@ -6,15 +6,15 @@ import { useWatchStore } from "../state/watchStore";
 import { XIcon } from "./icons";
 import { signMessage } from "./OrderReadModal";
 import { PIN_MAX, PIN_MIN, RANK_LABEL } from "./PinSignatureModal";
-import { ModalFrame, buttonPrimary, buttonSecondary } from "./ui";
+import { ModalFrame, buttonPrimary, buttonSecondary, fieldClass } from "./ui";
 
-const INPUT = "min-h-touch w-full rounded-xl border border-line bg-canvas px-3 text-base text-ink";
+const INPUT = fieldClass;
 const ROLE_LABEL = { master: "Master", oow: "Officer of the watch", chief_engineer: "Chief engineer", duty_engineer: "Duty engineer" } as const;
 
 function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-xs font-medium uppercase tracking-[0.06em] text-muted">
+      <label htmlFor={id} className="text-label uppercase text-muted">
         {label}
       </label>
       {children}
@@ -152,7 +152,7 @@ export function AccountModal({ onClose }: { onClose: () => void }) {
             <dt className="text-muted">Roles</dt>
             <dd className="text-ink">{me.roles.map((r) => ROLE_LABEL[r]).join(", ") || "None"}</dd>
             <dt className="text-muted">User id</dt>
-            <dd className="font-mono text-ink">{me.user_id}</dd>
+            <dd className="num">{me.user_id}</dd>
           </dl>
 
           <form

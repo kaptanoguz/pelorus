@@ -17,21 +17,21 @@ const at = (iso: string, offset: number) =>
 function ReadList({ status, offset }: { status: OrderStatus; offset: number }) {
   return (
     <div className="flex flex-col gap-2">
-      <h4 className="text-xs font-medium uppercase tracking-[0.06em] text-muted">
+      <h4 className="text-label uppercase text-muted">
         Read {status.acknowledgements.length} of {status.acknowledgements.length + status.pending.length}
       </h4>
       <ul className="flex flex-col gap-1">
         {status.acknowledgements.map((a) => (
-          <li key={a.officer_id} className="flex flex-wrap items-center gap-x-3 rounded-lg bg-ok/10 px-3 py-2 text-sm">
+          <li key={a.officer_id} className="flex flex-wrap items-center gap-x-3 rounded border border-ok/40 bg-ok/10 px-3 py-2 text-sm">
             <span className="text-ok">
               <CheckIcon />
             </span>
             <span className="font-medium text-ink">{a.officer_name}</span>
-            <span className="ml-auto font-mono text-xs text-muted">{at(a.acknowledged_at, offset)}</span>
+            <span className="num ml-auto text-xs text-muted">{at(a.acknowledged_at, offset)}</span>
           </li>
         ))}
         {status.pending.map((p) => (
-          <li key={p.officer_id} className="flex items-center gap-3 rounded-lg bg-caution/10 px-3 py-2 text-sm">
+          <li key={p.officer_id} className="flex items-center gap-3 rounded border border-caution/40 bg-caution/10 px-3 py-2 text-sm">
             <span className="h-[22px] w-[22px] shrink-0 rounded-full border-2 border-caution" aria-hidden />
             <span className="font-medium text-ink">{p.officer_name}</span>
             <span className="ml-auto text-xs font-medium uppercase tracking-wide text-caution">Not read yet</span>
@@ -49,7 +49,7 @@ function OrderCard({ status, offset, onRead }: { status: OrderStatus; offset: nu
   const o = status.order;
   const night = o.kind === "night";
   return (
-    <Card className="flex flex-col gap-4 p-5">
+    <Card className={`flex flex-col gap-4 border-l-4 p-5 ${night ? "border-l-primary" : "border-l-accent"}`}>
       <div className="flex flex-wrap items-center gap-3">
         <h3 className="text-lg font-semibold text-ink">{o.title}</h3>
         <Tag tone={night ? "info" : "accent"}>{night ? `Night order · ${formatLogDate(o.valid_on!)}` : "Standing order"}</Tag>
@@ -59,7 +59,7 @@ function OrderCard({ status, offset, onRead }: { status: OrderStatus; offset: nu
       <p className="font-mono text-xs text-muted">
         {o.issued_by_name}, {RANK_LABEL[o.issued_by_rank]} · issued {at(o.issued_at, offset)} · {o.sign_hash.slice(0, 12)}
       </p>
-      <p className="whitespace-pre-wrap text-base leading-relaxed text-ink">{o.text}</p>
+      <p className="max-w-[68ch] whitespace-pre-wrap text-lg leading-8 text-ink-strong">{o.text}</p>
       <ReadList status={status} offset={offset} />
       {status.pending.length > 0 && (
         <button type="button" onClick={onRead} className={`${buttonPrimary} self-start`}>
@@ -102,7 +102,7 @@ export function OrdersView() {
       </div>
 
       {q.isError && q.data !== undefined && (
-        <p role="status" className="rounded-lg bg-caution/10 px-3 py-2 text-sm text-caution">
+        <p role="status" className="rounded border border-caution/40 bg-caution/10 px-3 py-2 text-sm text-caution">
           {`Ship server unreachable. Showing orders from ${formatClock(new Date(q.dataUpdatedAt))}Z (${formatAge(q.dataUpdatedAt, now)} ago). Reading cannot be signed now.`}
         </p>
       )}
@@ -115,7 +115,7 @@ export function OrdersView() {
         <>
           <IssueOrderForm current={current} tonight={shipDate(now, offset)} />
           <section aria-label="Night orders" className="flex flex-col gap-3">
-            <h2 className="text-xs font-medium uppercase tracking-[0.06em] text-muted">Tonight</h2>
+            <h2 className="text-label uppercase text-muted">Tonight</h2>
             {nights.length === 0 ? (
               <Card className="p-5 text-sm text-muted">No night order issued for tonight.</Card>
             ) : (
@@ -124,7 +124,7 @@ export function OrdersView() {
           </section>
 
           <section aria-label="Master's standing orders" className="flex flex-col gap-3">
-            <h2 className="text-xs font-medium uppercase tracking-[0.06em] text-muted">In force</h2>
+            <h2 className="text-label uppercase text-muted">In force</h2>
             {standing.length === 0 ? (
               <Card className="p-5 text-sm text-muted">No standing order issued.</Card>
             ) : (
@@ -144,12 +144,12 @@ export function OrdersView() {
                         <details>
                           <summary className="flex min-h-touch cursor-pointer flex-wrap items-center gap-x-3 text-sm text-ink">
                             <span className="font-medium">{s.order.title}</span>
-                            <span className="font-mono text-xs text-muted">issued {at(s.order.issued_at, offset)}</span>
+                            <span className="num text-xs text-muted">issued {at(s.order.issued_at, offset)}</span>
                             <span className="text-xs text-caution">
                               {newer ? `Replaced ${at(newer.issued_at, offset)}` : "Night over"}
                             </span>
                           </summary>
-                          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted">{s.order.text}</p>
+                          <p className="mt-2 max-w-[68ch] whitespace-pre-wrap text-base leading-7 text-ink">{s.order.text}</p>
                           <p className="mt-2 font-mono text-xs text-muted">
                             Signed as read by {s.acknowledgements.length ? s.acknowledgements.map((a) => a.officer_name).join(", ") : "nobody"}
                           </p>

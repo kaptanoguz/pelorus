@@ -30,7 +30,7 @@ describe("theme store", () => {
   it("puts the theme on <html> and the browser chrome colour", () => {
     applyTheme("day");
     expect(document.documentElement.dataset.theme).toBe("day");
-    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe("#f3f5f8");
+    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe("#edf0f4");
   });
 
   it("follows store changes once bound", () => {
