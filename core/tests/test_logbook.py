@@ -83,6 +83,30 @@ def test_dismissed_draft_stays_on_record(logbook, make_entry, second_officer):
     assert logbook.entries(EntryStatus.DISMISSED)[0].dismissed_reason
 
 
+def test_send_back_returns_an_approved_line_to_pending(logbook, make_entry, second_officer):
+    e = make_entry(course=270)
+    logbook.create(e, "2O-ALTUN")
+    logbook.approve(e.entry_id, second_officer)
+    s = logbook.send_back(e.entry_id, second_officer, "Course does not match the log")
+    assert s.status is EntryStatus.PENDING and s.approved_by is None
+    assert s.sent_back_reason == "Course does not match the log" and not s.locked
+    with pytest.raises(InvalidTransition):
+        logbook.sign(e.entry_id, second_officer)
+    s = logbook.approve(e.entry_id, second_officer)
+    assert s.status is EntryStatus.APPROVED and s.sent_back_reason is None
+    # An approved line can also be terminated.
+    assert logbook.dismiss(e.entry_id, second_officer, "Wrong vessel").status is EntryStatus.DISMISSED
+
+
+def test_signed_entry_cannot_be_sent_back(logbook, make_entry, second_officer):
+    e = make_entry(course=270)
+    logbook.create(e, "2O-ALTUN")
+    logbook.approve(e.entry_id, second_officer)
+    logbook.sign(e.entry_id, second_officer)
+    with pytest.raises(InvalidTransition):
+        logbook.send_back(e.entry_id, second_officer, "too late")
+
+
 def test_signed_entry_cannot_be_dismissed(logbook, make_entry, second_officer):
     e = make_entry(course=270)
     logbook.create(e, "2O-ALTUN")

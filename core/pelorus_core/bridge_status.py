@@ -33,6 +33,7 @@ from .events import (
     LogCorrectionRequested,
     LogCreated,
     LogDismissed,
+    LogSentBack,
     LogSigned,
     OrderAcknowledged,
     OrderIssued,
@@ -115,7 +116,9 @@ def describe(env: EventEnvelope) -> ActivityView | None:
     elif isinstance(p, LogSigned):
         text, tag = f"Entry signed by {p.signature.signer_name}", "LOG"
     elif isinstance(p, LogDismissed):
-        text, tag, tone = f"Draft dismissed: {p.reason}", "LOG", "caution"
+        text, tag, tone = f"Rejected, terminated: {p.reason}", "LOG", "caution"
+    elif isinstance(p, LogSentBack):
+        text, tag, tone = f"Rejected, sent back: {p.reason}", "LOG", "caution"
     elif isinstance(p, LogCorrectionRequested):
         text, tag, tone = f"Correction to {p.correction.field}", "LOG", "caution"
     elif isinstance(p, ChecklistStarted):

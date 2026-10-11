@@ -67,6 +67,18 @@ class LogDismissed(Model):
     reason: str = Field(min_length=3)
 
 
+class LogSentBack(Model):
+    """The master or officer sent a pending or approved line back for rework. The line goes back to a
+    pending draft (an approval is withdrawn); the reason stays on record."""
+
+    event_type: Literal["LogSentBack"] = "LogSentBack"
+    entry_id: UUID
+    revision: int = Field(ge=1)
+    sent_back_by: str = Field(min_length=1)
+    sent_back_at: AwareDatetime
+    reason: str = Field(min_length=3)
+
+
 class LogCorrectionRequested(Model):
     """A correction. From the ship it becomes the next revision of the entry;
     from the office it is kept as a separate office revision."""
@@ -363,7 +375,7 @@ class TmsaTagRemoved(Model):
     reason: str = Field(min_length=3, max_length=300)
 
 
-LogEvent = LogCreated | LogApproved | LogDismissed | LogCorrectionRequested | LogSigned
+LogEvent = LogCreated | LogApproved | LogDismissed | LogSentBack | LogCorrectionRequested | LogSigned
 ChecklistEvent = (
     ChecklistStarted | ChecklistItemCompleted | ChecklistItemNotApplicable | ChecklistCompleted | ChecklistAbandoned
 )

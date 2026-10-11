@@ -23,7 +23,7 @@ export function LogbookPageTable({ withControls = false, bookSelect = true }: { 
   const setDaysBack = useViewStore((s) => s.setDaysBack);
   const date = shipDate(now, offset, -daysBack);
   const query = useLogbookPage(book, date, offset);
-  // A line that is not signed yet opens in a dialog: approve, sign, dismiss, type in a missing value.
+  // A line that is not signed yet opens in a dialog: approve, sign, reject, type in a missing value.
   const [openId, setOpenId] = useState<string | null>(null);
 
   return (
@@ -96,7 +96,7 @@ export function LogbookPageTable({ withControls = false, bookSelect = true }: { 
                             <Tag tone="accent">{e.status === "pending" ? "Pending approval" : "Awaiting signature"} · open</Tag>
                           </button>
                         ) : (
-                          <Tag tone={e.status === "signed" ? "ok" : e.status === "amended" ? "caution" : e.status === "dismissed" ? "info" : "accent"}>{e.status === "signed" ? "Signed" : e.status === "amended" ? "Amended" : e.status === "dismissed" ? "Dismissed" : e.status}</Tag>
+                          <Tag tone={e.status === "signed" ? "ok" : e.status === "amended" ? "caution" : e.status === "dismissed" ? "info" : "accent"}>{e.status === "signed" ? "Signed" : e.status === "amended" ? "Amended" : e.status === "dismissed" ? "Terminated" : e.status}</Tag>
                         )}
                       </td>
                       <td className="num px-3 py-2 text-right text-xs">{e.revision}</td>

@@ -96,6 +96,16 @@ def test_dismiss_needs_a_reason_and_leaves_the_queue(client, draft):
     assert client.get("/v1/entries/queue").json() == []
 
 
+def test_send_back_needs_a_reason_and_keeps_the_line_pending(client, draft):
+    entry_id = draft()
+    body = {"revision": 1, "officer_id": OOW.user_id}
+    assert client.post(f"/v1/entries/{entry_id}/send-back", json={**body, "reason": ""}).status_code == 422
+    r = client.post(f"/v1/entries/{entry_id}/send-back", json={**body, "reason": "Check the position"})
+    assert r.status_code == 200 and r.json()["status"] == "pending"
+    assert r.json()["sent_back_reason"] == "Check the position"
+    assert [s["status"] for s in client.get("/v1/entries/queue").json()] == ["pending"]
+
+
 # --- error codes -----------------------------------------------------------------
 
 

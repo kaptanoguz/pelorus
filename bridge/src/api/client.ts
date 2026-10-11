@@ -129,6 +129,8 @@ export interface BridgeApi {
   approveEntry(entryId: string, revision: number, officerId: string, lateEntryReason?: string): Promise<QueuedEntry>;
   /** PENDING -> DISMISSED (core LogDismissed). The draft is kept with the reason; nothing is deleted. */
   dismissEntry(entryId: string, revision: number, officerId: string, reason: string): Promise<QueuedEntry>;
+  /** Reject, one step back (core LogSentBack): the line returns to a pending draft, an approval is withdrawn. */
+  sendBackEntry(entryId: string, revision: number, officerId: string, reason: string): Promise<QueuedEntry>;
   getRecentActivity(): Promise<ActivityItem[]>;
   getOperationalNotes(): Promise<OperationalNote[]>;
   /** APPROVED -> SIGNED (core LogSigned). Needs the signer's PIN; a signed revision is locked. */

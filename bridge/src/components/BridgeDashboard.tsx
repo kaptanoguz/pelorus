@@ -11,7 +11,7 @@ import { QuickEventsPanel } from "./QuickEventsPanel";
 import { SmartHub } from "./SmartHub";
 import { TemplatesPanel } from "./TemplatesPanel";
 import { ToDoSidebar } from "./ToDoSidebar";
-import { Card, SegmentedControl, StateBlock } from "./ui";
+import { ModalFrame, SegmentedControl, StateBlock } from "./ui";
 
 type LiveTab = "pending" | "logbook" | "activity" | "countersign";
 
@@ -135,8 +135,10 @@ function DraftForm({ request }: { request: DraftRequest }) {
   const setOpened = useDraftStore((s) => s.setOpened);
   const code = codes.data?.filter((c) => c.entry_code === request.entryCode);
   return (
-    <Card className="p-5">
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.06em] text-accent">New entry: {request.label}</h2>
+    <ModalFrame labelledBy="draft-form-title" large>
+      <h2 id="draft-form-title" className="text-sm font-semibold uppercase tracking-[0.06em] text-accent">
+        New entry: {request.label}
+      </h2>
       {codes.isPending && <p className="text-sm text-muted">Loading…</p>}
       {codes.isError && <StateBlock kind="offline" title="Ship server unreachable. The form cannot be opened now." onRetry={() => void codes.refetch()} />}
       {code && code.length === 0 && (
@@ -152,6 +154,6 @@ function DraftForm({ request }: { request: DraftRequest }) {
           onOpened={(text, warnings = []) => setOpened(warnings.length ? `${text} ${warnings.join(" ")}` : text)}
         />
       )}
-    </Card>
+    </ModalFrame>
   );
 }

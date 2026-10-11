@@ -20,7 +20,7 @@ import { DocIcon } from "./icons";
 import { Panel } from "./Panel";
 import { BOOK_LABEL } from "./PinSignatureModal";
 import { DateTimeFields } from "./DateTimeFields";
-import { buttonPrimary, buttonSecondary, fieldClass, fieldSensorClass, fieldSurface } from "./ui";
+import { ModalFrame, buttonPrimary, buttonSecondary, fieldClass, fieldSensorClass, fieldSurface } from "./ui";
 
 type Notice = { tone: "ok" | "alarm"; text: string };
 
@@ -143,9 +143,11 @@ export function DynamicLogEntryForm({ bookSelect = true }: { bookSelect?: boolea
           )}
           {codes.length === 0 && <p className="text-sm text-muted">No entry codes for this book on the ship server.</p>}
           {open && (
-            // Keyed by book: switching book starts a new form, never carries values across.
-            <EntryForm
+            // A pop-up over the screen, so the page does not scroll to the form. Keyed by book: switching book
+            // starts a new form, never carries values across.
+            <EntryFormDialog
               key={book}
+              title={`New entry: ${BOOK_LABEL[book]}`}
               book={book}
               codes={codes}
               onCancel={() => setOpen(false)}
@@ -174,6 +176,36 @@ interface EntryFormProps {
   /** The draft is open; `text` says so. */
   /** `warnings`: what the rule check found missing or wrong on the saved draft. It is saved either way. */
   onOpened: (text: string, warnings?: string[], late?: string[]) => void;
+}
+
+/** The entry form in a pop-up (Escape or Cancel closes it; nothing is saved until "Open draft"). */
+export function EntryFormDialog({ title, ...props }: EntryFormProps & { title: string }) {
+  const { onCancel } = props;
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => ev.key === "Escape" && onCancel();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+  return (
+    <ModalFrame labelledBy="entry-dialog-title" large>
+      <h2 id="entry-dialog-title" className="text-sm font-semibold uppercase tracking-[0.06em] text-accent">
+        {title}
+      </h2>
+      <EntryForm {...props} />
+    </ModalFrame>
+  );
+}
+
+/** Fields in the order of the book's items: one group per item ("26.2"), in the order the table lists them. */
+export function groupByItem(fields: LogField[]): { item: string; fields: LogField[] }[] {
+  const groups: { item: string; fields: LogField[] }[] = [];
+  for (const f of fields) {
+    const item = f.item ?? "";
+    const g = groups.find((x) => x.item === item);
+    if (g) g.fields.push(f);
+    else groups.push({ item, fields: [f] });
+  }
+  return groups;
 }
 
 export function EntryForm({ book, codes, initialCode, initialValues, onCancel, onOpened }: EntryFormProps) {
@@ -300,7 +332,7 @@ export function EntryForm({ book, codes, initialCode, initialValues, onCancel, o
         void submit();
       }}
     >
-      <Row id="log-code" label="Entry">
+      <Row id="log-code" label={code.code ? `Entry · Code ${code.code}${code.item ? `, item ${code.item}` : ""}` : "Entry"}>
         <select id="log-code" value={code.entry_code} onChange={(ev) => changeCode(ev.target.value)} className={INPUT}>
           {codes.map((c) => (
             <option key={c.entry_code} value={c.entry_code}>
@@ -310,18 +342,20 @@ export function EntryForm({ book, codes, initialCode, initialValues, onCancel, o
         </select>
       </Row>
 
-      <Row id="log-author" label="Entered by">
-        <select id="log-author" value={authorId ?? ""} onChange={(ev) => setAuthorId(ev.target.value || null)} className={INPUT}>
-          <option value="">Choose…</option>
-          {authors.map((m) => (
-            <option key={m.user_id} value={m.user_id}>
-              {m.name}
-            </option>
-          ))}
-        </select>
-      </Row>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Row id="log-author" label="Entered by">
+          <select id="log-author" value={authorId ?? ""} onChange={(ev) => setAuthorId(ev.target.value || null)} className={INPUT}>
+            <option value="">Choose…</option>
+            {authors.map((m) => (
+              <option key={m.user_id} value={m.user_id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        </Row>
 
-      <DateTimeFields id="log-time" label="Date and time (UTC), empty for now" value={time} onChange={setTime} today={utcToday()} />
+        <DateTimeFields id="log-time" label="Date and time (UTC), empty for now" value={time} onChange={setTime} today={utcToday()} />
+      </div>
 
       {optionsQuery.data?.hint && (
         <p role="note" className="rounded border border-info/40 border-l-4 border-l-info bg-info/10 px-3 py-2 text-sm text-ink">
@@ -352,18 +386,24 @@ export function EntryForm({ book, codes, initialCode, initialValues, onCancel, o
         </label>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {code.fields.map((f) => (
-          <FieldInput
-            key={f.name}
-            field={f}
-            value={values[f.name] ?? ""}
-            pick={pickLists?.[f.name]}
-            widen={widen}
-            onChange={(v) => setValues((old) => ({ ...old, [f.name]: v }))}
-          />
-        ))}
-      </div>
+      {groupByItem(code.fields).map((g) => (
+        // One block per book item, as printed in the record: the item number on the left, its fields beside it.
+        <section key={g.item} aria-label={g.item ? `Item ${g.item}` : undefined} className={g.item ? "flex gap-4 border-t border-line pt-3" : ""}>
+          {g.item && <span className="num w-12 shrink-0 pt-6 text-sm font-semibold text-accent">{g.item}</span>}
+          <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
+            {g.fields.map((f) => (
+              <FieldInput
+                key={f.name}
+                field={f}
+                value={values[f.name] ?? ""}
+                pick={pickLists?.[f.name]}
+                widen={widen}
+                onChange={(v) => setValues((old) => ({ ...old, [f.name]: v }))}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
 
       <Row id="log-remarks" label={code.remarks_required ? "Remarks *" : "Remarks"}>
         <textarea

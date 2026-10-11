@@ -116,6 +116,9 @@ export interface QueuedEntry {
   late_entry_reason?: string | null;
   dismissed_by?: string | null;
   dismissed_reason?: string | null;
+  /** Rejected with "Send back": who, and why (core projection.EntryState). Cleared by the next approval. */
+  sent_back_by?: string | null;
+  sent_back_reason?: string | null;
 }
 
 /** core: validation.ValidationIssue. An error blocks approval and signature; a warning needs a written reason. */
@@ -486,6 +489,8 @@ export interface LogField {
   maximum: number | null;
   /** Filled by the ship server from this NMEA value when left empty. */
   nmea: string | null;
+  /** The book's item the value prints under, e.g. "26.2" (record books). */
+  item?: string | null;
 }
 
 /** core: manual_entry.LogCodeView, from GET /v1/log-codes?book=. A Pelorus code, not an IMO code. */
@@ -496,6 +501,9 @@ export interface LogCode {
   source: string;
   remarks_required: boolean;
   fields: LogField[];
+  /** The book's "Code (letter)" and "Item (number)" columns, e.g. "H" and "26". */
+  code?: string | null;
+  item?: string | null;
 }
 
 /**

@@ -1,4 +1,4 @@
-// The dashboard cards. Approve, dismiss and sign go to the ship server when
+// The dashboard cards. Approve, reject and sign go to the ship server when
 // VITE_SHIP_API_URL is set, and so do the checklists (a card opens ./ChecklistDialog.tsx). Quick actions are
 // in ./QuickEventsPanel.tsx.
 
@@ -8,6 +8,7 @@ import {
   useAssignedChecklists,
   useCrew,
   useDismissEntry,
+  useSendBackEntry,
   useEntryValidation,
   useOperationalNotes,
   usePendingEntries,
@@ -22,13 +23,13 @@ import { ValidationRejected } from "../api/client";
 import type { AssignedChecklist, FieldValue, Officer, QueuedEntry, SourceKind } from "../api/types";
 import { formatClock, formatCoordinate, parseCoordinate } from "../lib/format";
 import { ChecklistDialog } from "./ChecklistDialog";
-import { DismissDialog } from "./DismissDialog";
+import { RejectDialog } from "./RejectDialog";
 import { TmsaTagDialog } from "./TmsaTagDialog";
 import { CheckIcon, ClockIcon, DocIcon, InboxIcon, ListIcon, XIcon } from "./icons";
 import { Panel } from "./Panel";
 import { PinSignatureModal, RANK_LABEL } from "./PinSignatureModal";
 import { LATE_REASON_MIN, ValidationAlert } from "./ValidationAlert";
-import { ModalFrame, ProgressRing, Tag, buttonPrimary, buttonSecondary, type Tone, fieldBase } from "./ui";
+import { ModalFrame, ProgressRing, Tag, buttonDanger, buttonPrimary, buttonSecondary, type Tone, fieldBase } from "./ui";
 
 const SOURCE_LABEL: Record<SourceKind, string> = {
   officer: "Officer",
@@ -273,12 +274,12 @@ function PendingCard({
   entry,
   officer,
   onSign,
-  onDismiss,
+  onReject,
 }: {
   entry: QueuedEntry;
   officer: Officer | null;
   onSign: (e: QueuedEntry) => void;
-  onDismiss: (e: QueuedEntry) => void;
+  onReject: (e: QueuedEntry) => void;
 }) {
   const approve = useApproveEntry();
   const e = entry.current;
@@ -353,6 +354,11 @@ function PendingCard({
         {e.remarks && <Row name="Remarks">{e.remarks}</Row>}
       </dl>
 
+      {entry.sent_back_reason && (
+        <p role="note" className="rounded border border-caution/40 border-l-4 border-l-caution bg-caution/10 px-3 py-2 text-sm text-ink">
+          Sent back by {entry.sent_back_by}: {entry.sent_back_reason}
+        </p>
+      )}
       {!pending && <p className="text-xs text-muted">Approved by {entry.approved_by}. Not locked until signed.</p>}
       <ValidationAlert
         issues={issues}
@@ -368,11 +374,11 @@ function PendingCard({
       )}
 
       <div className="flex flex-wrap justify-end gap-3">
+        <button type="button" disabled={!officer} onClick={() => onReject(entry)} className={buttonDanger}>
+          Reject
+        </button>
         {pending && (
           <>
-            <button type="button" disabled={!officer} onClick={() => onDismiss(entry)} className={buttonSecondary}>
-              Dismiss
-            </button>
             <button type="button" disabled={blocked} onClick={() => void approveOnly()} className={buttonSecondary}>
               {approve.isPending ? "Approving…" : "Approve"}
             </button>
@@ -393,7 +399,7 @@ function PendingCard({
   );
 }
 
-/** Who approves and dismisses at this station. The PIN dialog offers them as the signer. */
+/** Who approves and rejects at this station. The PIN dialog offers them as the signer. */
 function WatchOfficerPicker() {
   const crew = useCrew();
   const officerId = useWatchStore((s) => s.officerId);
@@ -425,8 +431,9 @@ export function PendingQueuePanel() {
   // Each officer sees their own lines (the ship server filters); the master sees all. Nobody chosen yet: all.
   const query = usePendingEntries(officer?.officer_id);
   const dismiss = useDismissEntry();
+  const sendBack = useSendBackEntry();
   const [signing, setSigning] = useState<QueuedEntry | null>(null);
-  const [dismissing, setDismissing] = useState<QueuedEntry | null>(null);
+  const [rejecting, setRejecting] = useState<QueuedEntry | null>(null);
 
   return (
     <>
@@ -457,7 +464,7 @@ export function PendingQueuePanel() {
                         {g.title && <h3 className="px-2 pt-2 text-label uppercase text-muted">{g.title}: no officer on record</h3>}
                         <ul className="flex flex-col gap-3">
                           {g.list.map((entry) => (
-                            <PendingCard key={entry.current.entry_id} entry={entry} officer={officer} onSign={setSigning} onDismiss={setDismissing} />
+                            <PendingCard key={entry.current.entry_id} entry={entry} officer={officer} onSign={setSigning} onReject={setRejecting} />
                           ))}
                         </ul>
                       </div>
@@ -478,17 +485,15 @@ export function PendingQueuePanel() {
           onClose={() => setSigning(null)}
         />
       )}
-      {dismissing && officer && (
-        <DismissDialog
-          entry={dismissing}
-          onClose={() => setDismissing(null)}
-          onDismiss={(reason) =>
-            dismiss.mutateAsync({
-              entryId: dismissing.current.entry_id,
-              revision: dismissing.revision,
-              officerId: officer.officer_id,
-              reason,
-            })
+      {rejecting && officer && (
+        <RejectDialog
+          entry={rejecting}
+          onClose={() => setRejecting(null)}
+          onSendBack={(reason) =>
+            sendBack.mutateAsync({ entryId: rejecting.current.entry_id, revision: rejecting.revision, officerId: officer.officer_id, reason })
+          }
+          onTerminate={(reason) =>
+            dismiss.mutateAsync({ entryId: rejecting.current.entry_id, revision: rejecting.revision, officerId: officer.officer_id, reason })
           }
         />
       )}
@@ -498,21 +503,22 @@ export function PendingQueuePanel() {
 
 /**
  * One waiting line in a dialog, opened from the logbook page: the same card as under Pending approvals (type in a
- * missing sensor value, approve, sign with the PIN, dismiss). It closes itself when the line is signed or dismissed.
+ * missing sensor value, approve, sign with the PIN, reject). It closes itself when the line is signed or dismissed.
  */
 export function EntryActionModal({ entryId, onClose }: { entryId: string; onClose: () => void }) {
   const query = usePendingEntries();
   const officer = useWatchOfficer();
   const dismiss = useDismissEntry();
+  const sendBack = useSendBackEntry();
   const [signing, setSigning] = useState<QueuedEntry | null>(null);
-  const [dismissing, setDismissing] = useState<QueuedEntry | null>(null);
+  const [rejecting, setRejecting] = useState<QueuedEntry | null>(null);
   const entry = query.data?.find((e) => e.current.entry_id === entryId);
   const seen = useRef(false);
   useEffect(() => {
     if (entry) seen.current = true;
     // It was waiting here and now is not: signed or dismissed. Nothing left to do in the dialog.
-    else if (seen.current && query.isSuccess && !signing && !dismissing) onClose();
-  }, [entry, query.isSuccess, signing, dismissing, onClose]);
+    else if (seen.current && query.isSuccess && !signing && !rejecting) onClose();
+  }, [entry, query.isSuccess, signing, rejecting, onClose]);
 
   return (
     <>
@@ -528,7 +534,7 @@ export function EntryActionModal({ entryId, onClose }: { entryId: string; onClos
         <WatchOfficerPicker />
         {entry ? (
           <ul>
-            <PendingCard entry={entry} officer={officer} onSign={setSigning} onDismiss={setDismissing} />
+            <PendingCard entry={entry} officer={officer} onSign={setSigning} onReject={setRejecting} />
           </ul>
         ) : (
           <p className="text-sm text-muted">
@@ -545,12 +551,15 @@ export function EntryActionModal({ entryId, onClose }: { entryId: string; onClos
           onClose={() => setSigning(null)}
         />
       )}
-      {dismissing && officer && (
-        <DismissDialog
-          entry={dismissing}
-          onClose={() => setDismissing(null)}
-          onDismiss={(reason) =>
-            dismiss.mutateAsync({ entryId: dismissing.current.entry_id, revision: dismissing.revision, officerId: officer.officer_id, reason })
+      {rejecting && officer && (
+        <RejectDialog
+          entry={rejecting}
+          onClose={() => setRejecting(null)}
+          onSendBack={(reason) =>
+            sendBack.mutateAsync({ entryId: rejecting.current.entry_id, revision: rejecting.revision, officerId: officer.officer_id, reason })
+          }
+          onTerminate={(reason) =>
+            dismiss.mutateAsync({ entryId: rejecting.current.entry_id, revision: rejecting.revision, officerId: officer.officer_id, reason })
           }
         />
       )}

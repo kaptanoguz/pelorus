@@ -630,6 +630,52 @@
       "title": "LogEntry",
       "type": "object"
     },
+    "LogSentBack": {
+      "additionalProperties": false,
+      "description": "The master or officer sent a pending or approved line back for rework. The line goes back to a\npending draft (an approval is withdrawn); the reason stays on record.",
+      "properties": {
+        "event_type": {
+          "const": "LogSentBack",
+          "default": "LogSentBack",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "entry_id": {
+          "format": "uuid",
+          "title": "Entry Id",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "sent_back_by": {
+          "minLength": 1,
+          "title": "Sent Back By",
+          "type": "string"
+        },
+        "sent_back_at": {
+          "format": "date-time",
+          "title": "Sent Back At",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 3,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entry_id",
+        "revision",
+        "sent_back_by",
+        "sent_back_at",
+        "reason"
+      ],
+      "title": "LogSentBack",
+      "type": "object"
+    },
     "LogSigned": {
       "additionalProperties": false,
       "description": "The responsible officer signed a revision. A signed revision is locked.",
@@ -1890,6 +1936,7 @@
           "LogCorrectionRequested": "#/$defs/LogCorrectionRequested",
           "LogCreated": "#/$defs/LogCreated",
           "LogDismissed": "#/$defs/LogDismissed",
+          "LogSentBack": "#/$defs/LogSentBack",
           "LogSigned": "#/$defs/LogSigned",
           "OrderAcknowledged": "#/$defs/OrderAcknowledged",
           "OrderIssued": "#/$defs/OrderIssued",
@@ -1910,6 +1957,9 @@
         },
         {
           "$ref": "#/$defs/LogDismissed"
+        },
+        {
+          "$ref": "#/$defs/LogSentBack"
         },
         {
           "$ref": "#/$defs/LogCorrectionRequested"

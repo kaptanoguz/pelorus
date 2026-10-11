@@ -72,6 +72,7 @@ export type ShipEntriesApi = Pick<
   | "validateEntry"
   | "approveEntry"
   | "dismissEntry"
+  | "sendBackEntry"
   | "signEntry"
   | "getVesselProfile"
   | "saveVesselProfile"
@@ -223,6 +224,8 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
         officer_id: officerId,
         ...(lateEntryReason?.trim() ? { late_entry_reason: lateEntryReason.trim() } : {}),
       }),
+    sendBackEntry: (entryId, revision, officerId, reason) =>
+      call<QueuedEntry>("POST", `/v1/entries/${encodeURIComponent(entryId)}/send-back`, { revision, officer_id: officerId, reason }),
     dismissEntry: (entryId, revision, officerId, reason) =>
       call<QueuedEntry>("POST", `/v1/entries/${encodeURIComponent(entryId)}/dismiss`, { revision, officer_id: officerId, reason }),
     signEntry: ({ entry_id, ...body }: SignRequest) => call<QueuedEntry>("POST", `/v1/entries/${encodeURIComponent(entry_id)}/sign`, body),

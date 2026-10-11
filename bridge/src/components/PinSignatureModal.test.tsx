@@ -174,7 +174,7 @@ async function rowFor(title: string) {
   return row;
 }
 
-describe("approve, sign and dismiss in the pending queue", () => {
+describe("approve, sign and reject in the pending queue", () => {
   it("needs the officer on watch before approving", async () => {
     renderQueue();
     const row = (await screen.findByText("Hourly position")).closest("li")!;
@@ -224,18 +224,34 @@ describe("approve, sign and dismiss in the pending queue", () => {
     await waitFor(() => expect(row.textContent).toContain("Not locked until signed"));
   });
 
-  it("dismiss needs a reason and keeps nothing in the queue afterwards", async () => {
+  it("Reject > Terminate needs a reason and keeps nothing in the queue afterwards", async () => {
     useWatchStore.setState({ officerId: "demo-2o" });
     renderQueue();
     const row = await rowFor("Hourly position");
-    fireEvent.click(within(row).getByRole("button", { name: "Dismiss" }));
-    const dialog = screen.getByRole("dialog", { name: "Dismiss draft" });
-    const submit = within(dialog).getByRole("button", { name: "Dismiss" }) as HTMLButtonElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Reject" }));
+    const dialog = screen.getByRole("dialog", { name: "Reject entry" });
+    const submit = within(dialog).getByRole("button", { name: "Terminate" }) as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
+    expect((within(dialog).getByRole("button", { name: "Send back" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(within(dialog).getByLabelText("Reason"), { target: { value: "Duplicate of 08:00 position" } });
     fireEvent.click(submit);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(screen.queryByText("Hourly position")).toBeNull());
+  });
+
+  it("Reject > Send back returns an approved line to pending with the reason shown", async () => {
+    useWatchStore.setState({ officerId: "demo-2o" });
+    renderQueue();
+    const row = await rowFor("Hourly position");
+    fireEvent.click(within(row).getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(row.textContent).toContain("Approved by demo-2o"));
+    fireEvent.click(within(row).getByRole("button", { name: "Reject" }));
+    const dialog = screen.getByRole("dialog", { name: "Reject entry" });
+    fireEvent.change(within(dialog).getByLabelText("Reason"), { target: { value: "Course does not match" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Send back" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(screen.getByText("Hourly position").closest("li")!.textContent).toContain("Sent back by demo-2o: Course does not match"));
+    expect(within(screen.getByText("Hourly position").closest("li")!).getByRole("button", { name: "Approve" })).toBeTruthy();
   });
 });
 

@@ -593,10 +593,19 @@ export const mockBridgeApi: BridgeApi = {
   dismissEntry: (entryId, revision, officerId, reason) =>
     respond(() =>
       update(entryId, revision, (e) => {
-        if (e.status !== "pending") throw new SignRefused(`Entry is ${e.status}; only a pending draft can be dismissed`);
+        if (e.status !== "pending" && e.status !== "approved") throw new SignRefused(`Entry is ${e.status}; only an unsigned line can be rejected`);
         if (reason.trim().length < 3) throw new SignRefused("Give a reason for dismissing");
         // Kept in the queue state as dismissed; nothing is deleted.
         return { ...e, status: "dismissed", approved_by: null, dismissed_by: officerId, dismissed_reason: reason.trim() };
+      }),
+    ),
+
+  sendBackEntry: (entryId, revision, officerId, reason) =>
+    respond(() =>
+      update(entryId, revision, (e) => {
+        if (e.status !== "pending" && e.status !== "approved") throw new SignRefused(`Entry is ${e.status}; only an unsigned line can be sent back`);
+        if (reason.trim().length < 3) throw new SignRefused("Give a reason for sending it back");
+        return { ...e, status: "pending", approved_by: null, sent_back_by: officerId, sent_back_reason: reason.trim() };
       }),
     ),
 

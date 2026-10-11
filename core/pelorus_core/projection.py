@@ -1,7 +1,8 @@
 """Entry state machine: the current state of a log entry is a fold over its events.
 
     (none) --LogCreated--> PENDING --LogApproved--> APPROVED --LogSigned--> SIGNED
-                           PENDING --LogDismissed--> DISMISSED (terminal)
+                           PENDING --LogDismissed--> DISMISSED (terminal; "Terminate" on the bridge)
+                           PENDING|APPROVED --LogSentBack--> PENDING (one step back; "Send back")
                            SIGNED  --ship correction--> AMENDED --LogSigned--> SIGNED
 
 A ship correction on PENDING or APPROVED makes the next revision and keeps the
@@ -27,6 +28,7 @@ from .events import (
     LogCreated,
     LogDismissed,
     LogEvent,
+    LogSentBack,
     LogSigned,
 )
 from .hashing import signature_hash
@@ -56,6 +58,8 @@ class EntryState(Model):
     approved_by: str | None = None
     late_entry_reason: str | None = None
     dismissed_reason: str | None = None
+    sent_back_by: str | None = None
+    sent_back_reason: str | None = None
 
     @property
     def locked(self) -> bool:
@@ -113,13 +117,30 @@ def apply(state: EntryState | None, event: LogEvent) -> EntryState:
                 "status": EntryStatus.APPROVED,
                 "approved_by": event.approved_by,
                 "late_entry_reason": event.late_entry_reason,
+                "sent_back_by": None,
+                "sent_back_reason": None,
             }
         )
 
     if isinstance(event, LogDismissed):
-        if state.status is not EntryStatus.PENDING:
-            raise InvalidTransition("only a pending entry can be dismissed; correct a signed entry instead")
+        if state.status not in (EntryStatus.PENDING, EntryStatus.APPROVED):
+            raise InvalidTransition("only an unsigned entry can be rejected; correct a signed entry instead")
         return state.model_copy(update={"status": EntryStatus.DISMISSED, "dismissed_reason": event.reason})
+
+    if isinstance(event, LogSentBack):
+        if state.status not in (EntryStatus.PENDING, EntryStatus.APPROVED):
+            raise InvalidTransition("only an unsigned entry can be sent back")
+        if event.revision != state.revision:
+            raise InvalidTransition(f"sent back at revision {event.revision}, current is {state.revision}")
+        return state.model_copy(
+            update={
+                "status": EntryStatus.PENDING,
+                "approved_by": None,
+                "late_entry_reason": None,
+                "sent_back_by": event.sent_back_by,
+                "sent_back_reason": event.reason,
+            }
+        )
 
     if isinstance(event, LogCorrectionRequested):
         c = event.correction
