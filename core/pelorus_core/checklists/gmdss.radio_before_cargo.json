@@ -1,0 +1,47 @@
+{
+  "template_id": "gmdss.radio_before_cargo",
+  "version": 1,
+  "title": "Radio station before cargo operations",
+  "category": "Radio",
+  "description": "Radio station set for cargo operations.",
+  "priority": "medium",
+  "scope": "any",
+  "form_note": "In accordance with SOLAS and STCW. The radio operator with primary responsibility for radio communications during distress incidents carries these out. Each test line goes to the GMDSS radio log.",
+  "master_verifies": false,
+  "logs_under": [],
+  "items": [
+    {
+      "item_id": "1.1",
+      "text": "MF / HF station switched off",
+      "section": "Radio station before cargo operations",
+      "kind": "yes_no",
+      "hint": "Yes = satisfactory"
+    },
+    {
+      "item_id": "1.2",
+      "text": "VHF stations set to 1 W only",
+      "section": "Radio station before cargo operations",
+      "kind": "yes_no",
+      "hint": "Yes = satisfactory"
+    }
+  ],
+  "completion_log": {
+    "book": "gmdss",
+    "entry_code": "GMDSS_TEST",
+    "title": "Radio station before cargo operations",
+    "fields": {
+      "test": {
+        "source": "constant",
+        "value": "Other"
+      },
+      "result": {
+        "source": "run",
+        "key": "satisfactory"
+      },
+      "details": {
+        "source": "run",
+        "key": "exceptions"
+      }
+    }
+  }
+}

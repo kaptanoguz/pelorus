@@ -1,0 +1,68 @@
+{
+  "template_id": "gmdss.radio_monthly",
+  "version": 1,
+  "title": "Radio tests every month",
+  "category": "Radio",
+  "description": "Monthly check of the radio station.",
+  "priority": "medium",
+  "scope": "any",
+  "form_note": "In accordance with SOLAS and STCW. The radio operator with primary responsibility for radio communications during distress incidents carries these out. Each test line goes to the GMDSS radio log.",
+  "master_verifies": false,
+  "logs_under": [],
+  "items": [
+    {
+      "item_id": "1.1",
+      "text": "Each EPIRB and satellite EPIRB tested for correct operation using the means on the device, without using the satellite system",
+      "section": "Radio tests every month",
+      "kind": "yes_no",
+      "hint": "Yes = satisfactory"
+    },
+    {
+      "item_id": "1.2",
+      "text": "Each search and rescue radar transponder checked with its built-in test facility; security and signs of damage",
+      "section": "Radio tests every month",
+      "kind": "yes_no",
+      "hint": "Yes = satisfactory"
+    },
+    {
+      "item_id": "1.3",
+      "text": "Security and condition of all batteries for any part of the radio installation checked; battery connections and compartment",
+      "section": "Radio tests every month",
+      "kind": "yes_no",
+      "hint": "Yes = satisfactory"
+    },
+    {
+      "item_id": "1.4",
+      "text": "Condition of all aerials and insulators checked",
+      "section": "Radio tests every month",
+      "kind": "yes_no",
+      "hint": "Yes = satisfactory"
+    },
+    {
+      "item_id": "1.5",
+      "text": "Each survival craft two-way VHF tested on a frequency other than 156.8 MHz (VHF Ch. 16)",
+      "section": "Radio tests every month",
+      "kind": "yes_no",
+      "hint": "Yes = satisfactory"
+    }
+  ],
+  "completion_log": {
+    "book": "gmdss",
+    "entry_code": "GMDSS_TEST",
+    "title": "Radio tests every month",
+    "fields": {
+      "test": {
+        "source": "constant",
+        "value": "Monthly check: EPIRB"
+      },
+      "result": {
+        "source": "run",
+        "key": "satisfactory"
+      },
+      "details": {
+        "source": "run",
+        "key": "exceptions"
+      }
+    }
+  }
+}

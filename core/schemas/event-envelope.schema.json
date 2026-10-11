@@ -120,6 +120,12 @@
           "default": "",
           "title": "Note",
           "type": "string"
+        },
+        "answer": {
+          "default": "",
+          "description": "The value of a form item: yes/no, a number, a choice or text.",
+          "title": "Answer",
+          "type": "string"
         }
       },
       "required": [

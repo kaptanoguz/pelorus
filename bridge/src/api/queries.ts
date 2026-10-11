@@ -90,7 +90,8 @@ export const useChecklistRun = (runId: string | null) =>
 
 type RunStep =
   | { kind: "start"; templateId: string; officerId: string }
-  | { kind: "complete_item"; runId: string; itemId: string; officerId: string; note: string }
+  | { kind: "complete_item"; runId: string; itemId: string; officerId: string; note: string; answer?: string }
+  | { kind: "complete_items"; runId: string; itemIds: string[]; officerId: string }
   | { kind: "not_applicable"; runId: string; itemId: string; officerId: string; reason: string }
   | { kind: "complete"; runId: string; officerId: string }
   | { kind: "abandon"; runId: string; officerId: string; reason: string };
@@ -100,7 +101,9 @@ function runStep(s: RunStep): Promise<ChecklistRun> {
     case "start":
       return bridgeApi.startChecklist(s.templateId, s.officerId);
     case "complete_item":
-      return bridgeApi.completeChecklistItem(s.runId, s.itemId, s.officerId, s.note);
+      return bridgeApi.completeChecklistItem(s.runId, s.itemId, s.officerId, s.note, s.answer);
+    case "complete_items":
+      return bridgeApi.completeChecklistItems(s.runId, s.itemIds, s.officerId);
     case "not_applicable":
       return bridgeApi.markChecklistItemNotApplicable(s.runId, s.itemId, s.officerId, s.reason);
     case "complete":

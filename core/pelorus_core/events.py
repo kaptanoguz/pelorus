@@ -101,6 +101,15 @@ class ChecklistItemCompleted(Model):
     completed_by: str
     completed_at: AwareDatetime
     note: str = ""
+    answer: str = Field(default="", description="The value of a form item: yes/no, a number, a choice or text.")
+
+    @model_serializer(mode="wrap")
+    def _omit_empty_answer(self, handler: Any) -> Any:
+        # Left out when empty, so items ticked before forms had answers keep their event hash.
+        data = handler(self)
+        if isinstance(data, dict) and data.get("answer") == "":
+            data.pop("answer", None)
+        return data
 
 
 class ChecklistItemNotApplicable(Model):

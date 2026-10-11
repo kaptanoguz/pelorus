@@ -1,0 +1,40 @@
+{
+  "template_id": "gmdss.radio_yearly",
+  "version": 1,
+  "title": "Radio tests every year",
+  "category": "Radio",
+  "description": "Yearly check of the radio station.",
+  "priority": "medium",
+  "scope": "any",
+  "form_note": "In accordance with SOLAS and STCW. The radio operator with primary responsibility for radio communications during distress incidents carries these out. Each test line goes to the GMDSS radio log.",
+  "master_verifies": false,
+  "logs_under": [],
+  "items": [
+    {
+      "item_id": "1.1",
+      "text": "Capacity of the battery or batteries checked by an appropriate method, at intervals not exceeding 12 months, when the ship is not at sea",
+      "section": "Radio tests every year",
+      "kind": "yes_no",
+      "hint": "Yes = satisfactory"
+    }
+  ],
+  "completion_log": {
+    "book": "gmdss",
+    "entry_code": "GMDSS_TEST",
+    "title": "Radio tests every year",
+    "fields": {
+      "test": {
+        "source": "constant",
+        "value": "Other"
+      },
+      "result": {
+        "source": "run",
+        "key": "satisfactory"
+      },
+      "details": {
+        "source": "run",
+        "key": "exceptions"
+      }
+    }
+  }
+}

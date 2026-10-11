@@ -13,7 +13,8 @@ import { ReportDownload } from "./ReportDownload";
 import { NmeaCard } from "./NmeaCard";
 import { VesselProfileCard } from "./VesselProfileCard";
 import { VoyagePlanPanel } from "./VoyagePlanPanel";
-import { OperationalNotesPanel, PendingQueuePanel, RecentActivityPanel, TasksPanel } from "./panels";
+import { FormsLibrary } from "./FormsLibrary";
+import { OperationalNotesPanel, PendingQueuePanel, RecentActivityPanel } from "./panels";
 import { BOOK_LABEL } from "./PinSignatureModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { UpdateCard } from "./UpdateCard";
@@ -74,11 +75,11 @@ export function ManualView() {
   );
 }
 
-/** Tasks: the checklists of this watch and the drafts waiting for approval or signature. */
+/** Tasks: the bridge forms of the ship and the drafts waiting for approval or signature. */
 export function TasksView() {
   return (
-    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
-      <TasksPanel />
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <FormsLibrary />
       <PendingQueuePanel />
     </div>
   );

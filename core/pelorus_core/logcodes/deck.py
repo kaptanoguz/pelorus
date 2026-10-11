@@ -108,6 +108,12 @@ def _nav(required: bool = True) -> dict[str, FieldSpec]:
     }
 
 
+def _form_ref() -> FieldSpec:
+    """The completed company checklist this line cites (see ``form_options``): the watch handover at sea cites
+    Change Of Watch At Sea, at anchor it cites Anchoring And Anchor Watch."""
+    return FieldSpec(label="Form reference (company checklist)", kind=FieldKind.TEXT, required=False)
+
+
 def _course() -> FieldSpec:
     return FieldSpec(label="Course (COG)", kind=FieldKind.QUANTITY, unit="deg", maximum=359.9, nmea="cog_deg")
 
@@ -174,6 +180,7 @@ DECK_LOG: tuple[EntryTemplate, ...] = (
             "speed_kn": _speed(),
             "navigation_equipment": FieldSpec(label="AIS / radar / ARPA status", kind=FieldKind.TEXT, required=False),
             "nav_warnings_checked": FieldSpec(label="NAVTEX / EGC warnings read", kind=FieldKind.FLAG, required=False),
+            "checklist_ref": _form_ref(),
         },
     ),
     EntryTemplate(
@@ -193,6 +200,7 @@ DECK_LOG: tuple[EntryTemplate, ...] = (
             "latitude": _lat(),
             "longitude": _lon(),
             "anchorage": FieldSpec(label="Anchorage", kind=FieldKind.TEXT, required=False),
+            "checklist_ref": _form_ref(),
         },
     ),
     # --- manoeuvring -----------------------------------------------------------------

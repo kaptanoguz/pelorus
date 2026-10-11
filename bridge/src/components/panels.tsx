@@ -15,6 +15,7 @@ import {
   useSetSensorField,
 } from "../api/queries";
 import { useNow } from "../lib/useNow";
+import { useViewStore } from "../state/viewStore";
 import { useWatchStore } from "../state/watchStore";
 import { useWatchOfficer } from "../state/useWatchOfficer";
 import { ValidationRejected } from "../api/client";
@@ -57,7 +58,7 @@ export function dueLabel(dueAt: string | null | undefined, now: Date): { text: s
   return { text: `Due in ${span(min)}`, tone: min <= 60 ? "caution" : "info" };
 }
 
-function TaskCard({ c, onOpen }: { c: AssignedChecklist; onOpen: (c: AssignedChecklist) => void }) {
+export function TaskCard({ c, onOpen }: { c: AssignedChecklist; onOpen: (c: AssignedChecklist) => void }) {
   const now = useNow();
   const due = dueLabel(c.due_at, now);
   const done = c.run ? Object.values(c.run.items).filter((s) => s !== "open").length : 0;
@@ -91,20 +92,34 @@ function TaskCard({ c, onOpen }: { c: AssignedChecklist; onOpen: (c: AssignedChe
   );
 }
 
+const HOME_FORMS = 4;
+
+/** The home card: forms under way first, then the high priority ones. The whole set is under Tasks. */
 export function TasksPanel() {
   const query = useAssignedChecklists();
   const officer = useWatchOfficer();
+  const setView = useViewStore((s) => s.setView);
   const [open, setOpen] = useState<AssignedChecklist | null>(null);
   return (
     <>
-      <Panel title="Watch tasks" icon={<ClockIcon />} query={query} count={(d) => d.length} empty="No watch tasks scheduled.">
-        {(lists) => (
-          <ul className="flex flex-col gap-3">
-            {lists.map((c) => (
-              <TaskCard key={c.template_id} c={c} onOpen={setOpen} />
-            ))}
-          </ul>
-        )}
+      <Panel title="Watch tasks" icon={<ClockIcon />} query={query} count={(d) => d.filter((c) => c.run).length} empty="No bridge forms on this ship.">
+        {(lists) => {
+          const shown = [...lists]
+            .sort((a, b) => Number(!!b.run) - Number(!!a.run) || Number(b.priority === "high") - Number(a.priority === "high"))
+            .slice(0, HOME_FORMS);
+          return (
+            <div className="flex flex-col gap-3">
+              <ul className="flex flex-col gap-3">
+                {shown.map((c) => (
+                  <TaskCard key={c.template_id} c={c} onOpen={setOpen} />
+                ))}
+              </ul>
+              <button type="button" onClick={() => setView("tasks")} className={`${buttonSecondary} w-full`}>
+                All bridge forms ({lists.length})
+              </button>
+            </div>
+          );
+        }}
       </Panel>
       {open && (
         <ChecklistDialog

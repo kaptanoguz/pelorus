@@ -1,0 +1,128 @@
+{
+  "template_id": "deck.narrow_waters",
+  "version": 1,
+  "title": "Navigation in narrow waters",
+  "category": "Navigation",
+  "description": "Procedures before entering and during navigation in narrow channels and straits.",
+  "priority": "high",
+  "scope": "sea",
+  "form_note": "Complete the items separately before and during the passage, as each check requires. The completion is recorded in the deck log.",
+  "master_verifies": false,
+  "logs_under": [],
+  "items": [
+    {
+      "item_id": "1.1",
+      "text": "Bridge watch condition and engine room status appropriate",
+      "section": "Before entering narrow waters / straits"
+    },
+    {
+      "item_id": "1.2",
+      "text": "Master called",
+      "section": "Before entering narrow waters / straits"
+    },
+    {
+      "item_id": "1.3",
+      "text": "Corrections and updates of all charts and warnings to be used checked",
+      "section": "Before entering narrow waters / straits"
+    },
+    {
+      "item_id": "1.4",
+      "text": "ECDIS anti-grounding cone, safety depth and safety contour settings and alarms checked and updated",
+      "section": "Before entering narrow waters / straits"
+    },
+    {
+      "item_id": "1.5",
+      "text": "Largest scale ENCs used, with the following inserted: tracks with true courses in 360 notation; no-go areas; conspicuous points for parallel indexing with reciprocal course lines and distances off; wheel-over positions for large course alterations; abort position; local anomalies of tidal flow; critical points on the passage (converging traffic); positions of holding anchorages; meteorological information and navigational warnings; escape routes and anchorages for emergencies; all relevant navigation marks positively identified",
+      "section": "Before entering narrow waters / straits"
+    },
+    {
+      "item_id": "1.6",
+      "text": "All measures taken to protect the environment from pollution; pollution regulations complied with",
+      "section": "Before entering narrow waters / straits"
+    },
+    {
+      "item_id": "1.7",
+      "text": "Necessary security measures taken and followed",
+      "section": "Before entering narrow waters / straits"
+    },
+    {
+      "item_id": "2.1",
+      "text": "Proper intervals kept for position fixing",
+      "section": "During navigation in narrow waters / straits"
+    },
+    {
+      "item_id": "2.2",
+      "text": "Master called if the CPA of ships in the vicinity is under 2 nm or the TCPA under 10 minutes",
+      "section": "During navigation in narrow waters / straits"
+    },
+    {
+      "item_id": "2.3",
+      "text": "Local / coastal warning broadcasts monitored",
+      "section": "During navigation in narrow waters / straits"
+    },
+    {
+      "item_id": "2.4",
+      "text": "Participation in area reporting systems",
+      "section": "During navigation in narrow waters / straits"
+    },
+    {
+      "item_id": "2.5",
+      "text": "All traffic in the vicinity plotted on radar / ARPA; positions and CPA reported continuously",
+      "section": "During navigation in narrow waters / straits"
+    },
+    {
+      "item_id": "2.6",
+      "text": "Speed adjusted or course altered when required",
+      "section": "During navigation in narrow waters / straits"
+    },
+    {
+      "item_id": "2.7",
+      "text": "Manual steering checked before entering coastal waters if the autopilot has been engaged for a long time",
+      "section": "During navigation in narrow waters / straits"
+    },
+    {
+      "item_id": "2.8",
+      "text": "Radar performance and heading line marker alignment checked",
+      "section": "During navigation in narrow waters / straits"
+    },
+    {
+      "item_id": "2.9",
+      "text": "Echo sounder checked (depth alarm set to the calculated UKC values)",
+      "section": "During navigation in narrow waters / straits"
+    },
+    {
+      "item_id": "2.10",
+      "text": "Gyro and magnetic compass accuracy checked",
+      "section": "During navigation in narrow waters / straits"
+    }
+  ],
+  "completion_log": {
+    "book": "deck",
+    "entry_code": "NARROW_WATERS_CHECKLIST",
+    "title": "Narrow waters checklist completed",
+    "fields": {
+      "latitude": {
+        "source": "nmea",
+        "key": "latitude",
+        "unit": "deg"
+      },
+      "longitude": {
+        "source": "nmea",
+        "key": "longitude",
+        "unit": "deg"
+      },
+      "checklist": {
+        "source": "constant",
+        "value": "deck.narrow_waters v1"
+      },
+      "result": {
+        "source": "run",
+        "key": "summary"
+      },
+      "run_ref": {
+        "source": "run",
+        "key": "run_ref"
+      }
+    }
+  }
+}

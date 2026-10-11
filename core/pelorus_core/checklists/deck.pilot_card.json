@@ -1,0 +1,680 @@
+{
+  "template_id": "deck.pilot_card",
+  "version": 1,
+  "title": "Pilot card",
+  "category": "Pilotage",
+  "description": "Vessel, navigation aids, steering and propulsion data handed to the pilot.",
+  "priority": "high",
+  "scope": "port",
+  "form_note": "Manoeuvring data follows IMO Resolution A.601(15). The main steering gear must put the rudder from 35 degrees on one side to 30 degrees on the other in not more than 28 s (SOLAS II-1 reg. 3.2). Before manoeuvring, the maximum allowable bollard pull is discussed with the pilot and decided with the mooring arrangement plan. Signed by the Master and the pilot.",
+  "master_verifies": true,
+  "logs_under": [],
+  "items": [
+    {
+      "item_id": "1.1",
+      "text": "Port name",
+      "section": "Vessel information",
+      "kind": "text"
+    },
+    {
+      "item_id": "1.2",
+      "text": "Freeboard",
+      "section": "Vessel information",
+      "kind": "number",
+      "unit": "m",
+      "required": false
+    },
+    {
+      "item_id": "1.3",
+      "text": "Air draught",
+      "section": "Vessel information",
+      "kind": "number",
+      "unit": "m",
+      "required": false
+    },
+    {
+      "item_id": "1.4",
+      "text": "Draft forward",
+      "section": "Vessel information",
+      "kind": "number",
+      "unit": "m"
+    },
+    {
+      "item_id": "1.5",
+      "text": "Draft mid",
+      "section": "Vessel information",
+      "kind": "number",
+      "unit": "m",
+      "required": false
+    },
+    {
+      "item_id": "1.6",
+      "text": "Draft aft",
+      "section": "Vessel information",
+      "kind": "number",
+      "unit": "m"
+    },
+    {
+      "item_id": "1.7",
+      "text": "Call sign",
+      "section": "Vessel information",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "1.8",
+      "text": "LOA",
+      "section": "Vessel information",
+      "kind": "number",
+      "unit": "m",
+      "required": false
+    },
+    {
+      "item_id": "1.9",
+      "text": "Breadth",
+      "section": "Vessel information",
+      "kind": "number",
+      "unit": "m",
+      "required": false
+    },
+    {
+      "item_id": "1.10",
+      "text": "GRT",
+      "section": "Vessel information",
+      "kind": "number",
+      "unit": "t",
+      "required": false
+    },
+    {
+      "item_id": "1.11",
+      "text": "NRT",
+      "section": "Vessel information",
+      "kind": "number",
+      "unit": "t",
+      "required": false
+    },
+    {
+      "item_id": "1.12",
+      "text": "Displacement",
+      "section": "Vessel information",
+      "kind": "number",
+      "unit": "t",
+      "required": false
+    },
+    {
+      "item_id": "1.13",
+      "text": "Deadweight",
+      "section": "Vessel information",
+      "kind": "number",
+      "unit": "t",
+      "required": false
+    },
+    {
+      "item_id": "1.14",
+      "text": "Year built",
+      "section": "Vessel information",
+      "kind": "number",
+      "unit": "year",
+      "required": false
+    },
+    {
+      "item_id": "1.15",
+      "text": "Bulbous bow",
+      "section": "Vessel information",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.16",
+      "text": "Anchor, port: shackles out / at",
+      "section": "Vessel information",
+      "kind": "number",
+      "unit": "shackles",
+      "required": false
+    },
+    {
+      "item_id": "1.17",
+      "text": "Anchor, starboard: shackles out / at",
+      "section": "Vessel information",
+      "kind": "number",
+      "unit": "shackles",
+      "required": false
+    },
+    {
+      "item_id": "1.18",
+      "text": "Vessel condition",
+      "section": "Vessel information",
+      "kind": "text",
+      "hint": "Inerted / not inerted / gas free / not gas free / in ballast / loaded with ...",
+      "required": false
+    },
+    {
+      "item_id": "2.1",
+      "text": "Compass system",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.2",
+      "text": "Constant gyro error (+ / -)",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "number",
+      "unit": "deg",
+      "required": false
+    },
+    {
+      "item_id": "2.3",
+      "text": "Electronic position fixing system (GNSS)",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.4",
+      "text": "GNSS type",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "2.5",
+      "text": "Steering gear",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.6",
+      "text": "Number of power units in use",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "number",
+      "unit": "units",
+      "required": false
+    },
+    {
+      "item_id": "2.7",
+      "text": "Echo sounder",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.8",
+      "text": "Speed log",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.9",
+      "text": "Speed log: scale, doppler, transducer fwd / aft, water / ground / dual axis speed",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "2.10",
+      "text": "Radar 3 cm",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.11",
+      "text": "Radar 10 cm",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.12",
+      "text": "ARPA",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.13",
+      "text": "Indicator: RPM / pitch",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.14",
+      "text": "Indicator: rudder angle",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.15",
+      "text": "Indicator: rate of turn",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.16",
+      "text": "Manoeuvring data made available to the pilot",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.17",
+      "text": "VHF operational and ready, including handheld",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.18",
+      "text": "Squat and UKC data and air clearance made available to the pilot (agreed)",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.19",
+      "text": "Whistle(s)",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.20",
+      "text": "Mooring winches and lines",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.21",
+      "text": "Flags hoisted",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.22",
+      "text": "ECDIS (primary means of navigation on board)",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.23",
+      "text": "Navigation lights",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.24",
+      "text": "ECDIS type, make and model",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "2.25",
+      "text": "ENC and updates available and applied to the ECDIS",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "2.26",
+      "text": "Engine telegraphs",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.27",
+      "text": "Anchor(s) cleared",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.28",
+      "text": "Controllable pitch propeller",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.29",
+      "text": "Engines tested ahead and astern",
+      "section": "Navigational aids: equipment checked and ready to use",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "3.1",
+      "text": "Propeller arrangement",
+      "section": "Steering and main propulsion",
+      "kind": "choice",
+      "choices": [
+        "Controllable pitch",
+        "Fixed"
+      ],
+      "required": false
+    },
+    {
+      "item_id": "3.2",
+      "text": "Number of propellers",
+      "section": "Steering and main propulsion",
+      "kind": "number",
+      "unit": "propellers",
+      "required": false
+    },
+    {
+      "item_id": "3.3",
+      "text": "Direction of turn",
+      "section": "Steering and main propulsion",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "3.4",
+      "text": "Maximum rudder angle",
+      "section": "Steering and main propulsion",
+      "kind": "number",
+      "unit": "deg",
+      "required": false
+    },
+    {
+      "item_id": "3.5",
+      "text": "Rudder angle for neutral effect",
+      "section": "Steering and main propulsion",
+      "kind": "number",
+      "unit": "deg",
+      "required": false
+    },
+    {
+      "item_id": "3.6",
+      "text": "Bow thruster",
+      "section": "Steering and main propulsion",
+      "kind": "number",
+      "unit": "kW",
+      "required": false
+    },
+    {
+      "item_id": "3.7",
+      "text": "Stern thruster",
+      "section": "Steering and main propulsion",
+      "kind": "number",
+      "unit": "kW",
+      "required": false
+    },
+    {
+      "item_id": "3.8",
+      "text": "Steering pumps in use",
+      "section": "Steering and main propulsion",
+      "kind": "number",
+      "unit": "pumps",
+      "hint": "1 or 2",
+      "required": false
+    },
+    {
+      "item_id": "3.9",
+      "text": "Rudder 35 port to 35 starboard, in port",
+      "section": "Steering and main propulsion",
+      "kind": "number",
+      "unit": "s",
+      "required": false
+    },
+    {
+      "item_id": "3.10",
+      "text": "Rudder 35 starboard to 35 port, in port",
+      "section": "Steering and main propulsion",
+      "kind": "number",
+      "unit": "s",
+      "required": false
+    },
+    {
+      "item_id": "3.11",
+      "text": "Type of steering",
+      "section": "Steering and main propulsion",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "3.12",
+      "text": "Minimum steering speed",
+      "section": "Steering and main propulsion",
+      "kind": "number",
+      "unit": "kn",
+      "required": false
+    },
+    {
+      "item_id": "3.13",
+      "text": "Main engine type",
+      "section": "Steering and main propulsion",
+      "kind": "choice",
+      "choices": [
+        "Steam turbine",
+        "Motor"
+      ],
+      "required": false
+    },
+    {
+      "item_id": "3.14",
+      "text": "Maximum shaft power",
+      "section": "Steering and main propulsion",
+      "kind": "number",
+      "unit": "kW",
+      "required": false
+    },
+    {
+      "item_id": "3.15",
+      "text": "Full astern power as a share of full ahead power",
+      "section": "Steering and main propulsion",
+      "kind": "number",
+      "unit": "%",
+      "required": false
+    },
+    {
+      "item_id": "3.16",
+      "text": "Time limit astern",
+      "section": "Steering and main propulsion",
+      "kind": "number",
+      "unit": "s",
+      "required": false
+    },
+    {
+      "item_id": "3.17",
+      "text": "Time from full ahead to full astern",
+      "section": "Steering and main propulsion",
+      "kind": "number",
+      "unit": "s",
+      "required": false
+    },
+    {
+      "item_id": "3.18",
+      "text": "Maximum number of consecutive starts",
+      "section": "Steering and main propulsion",
+      "kind": "number",
+      "unit": "starts",
+      "required": false
+    },
+    {
+      "item_id": "3.19",
+      "text": "Critical RPM",
+      "section": "Steering and main propulsion",
+      "kind": "number",
+      "unit": "rpm",
+      "required": false
+    },
+    {
+      "item_id": "3.20",
+      "text": "Minimum RPM",
+      "section": "Steering and main propulsion",
+      "kind": "number",
+      "unit": "rpm",
+      "required": false
+    },
+    {
+      "item_id": "3.21",
+      "text": "Speed at minimum RPM",
+      "section": "Steering and main propulsion",
+      "kind": "number",
+      "unit": "kn",
+      "required": false
+    },
+    {
+      "item_id": "3.22",
+      "text": "Engine order: Full ahead",
+      "section": "Steering and main propulsion",
+      "kind": "text",
+      "hint": "RPM / pitch, speed laden (kn), speed ballast (kn)",
+      "required": false
+    },
+    {
+      "item_id": "3.23",
+      "text": "Engine order: Half ahead",
+      "section": "Steering and main propulsion",
+      "kind": "text",
+      "hint": "RPM / pitch, speed laden (kn), speed ballast (kn)",
+      "required": false
+    },
+    {
+      "item_id": "3.24",
+      "text": "Engine order: Slow ahead",
+      "section": "Steering and main propulsion",
+      "kind": "text",
+      "hint": "RPM / pitch, speed laden (kn), speed ballast (kn)",
+      "required": false
+    },
+    {
+      "item_id": "3.25",
+      "text": "Engine order: Dead slow ahead",
+      "section": "Steering and main propulsion",
+      "kind": "text",
+      "hint": "RPM / pitch, speed laden (kn), speed ballast (kn)",
+      "required": false
+    },
+    {
+      "item_id": "3.26",
+      "text": "Engine order: Dead slow astern",
+      "section": "Steering and main propulsion",
+      "kind": "text",
+      "hint": "RPM / pitch, speed laden (kn), speed ballast (kn)",
+      "required": false
+    },
+    {
+      "item_id": "3.27",
+      "text": "Engine order: Slow astern",
+      "section": "Steering and main propulsion",
+      "kind": "text",
+      "hint": "RPM / pitch, speed laden (kn), speed ballast (kn)",
+      "required": false
+    },
+    {
+      "item_id": "3.28",
+      "text": "Engine order: Half astern",
+      "section": "Steering and main propulsion",
+      "kind": "text",
+      "hint": "RPM / pitch, speed laden (kn), speed ballast (kn)",
+      "required": false
+    },
+    {
+      "item_id": "3.29",
+      "text": "Engine order: Full astern",
+      "section": "Steering and main propulsion",
+      "kind": "text",
+      "hint": "RPM / pitch, speed laden (kn), speed ballast (kn)",
+      "required": false
+    },
+    {
+      "item_id": "4.1",
+      "text": "Completed UKC form for critical locations during pilotage attached to the pilot card and exchanged",
+      "section": "Exchanged with the pilot",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "4.2",
+      "text": "Maximum speed of transit used for the squat calculation agreed with the pilot",
+      "section": "Exchanged with the pilot",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "4.3",
+      "text": "ECDIS unit information and relevant alarm settings attached to the pilot card and exchanged",
+      "section": "Exchanged with the pilot",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "4.4",
+      "text": "ECDIS display orientation, display type, chart scale in use and position verification methods exchanged",
+      "section": "Exchanged with the pilot",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "4.5",
+      "text": "Language to be used on the bridge and with external parties confirmed",
+      "section": "Exchanged with the pilot",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "4.6",
+      "text": "Pilot has reviewed the pilot card",
+      "section": "Exchanged with the pilot",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "4.7",
+      "text": "Tug limitations: maximum permissible bollard pull to be told to the pilot. Tug push / pull points marked on the mooring plan",
+      "section": "Exchanged with the pilot",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "4.8",
+      "text": "Escort tug line connection position",
+      "section": "Exchanged with the pilot",
+      "kind": "text",
+      "hint": "Aft centre bollard, strongest SWL",
+      "required": false
+    },
+    {
+      "item_id": "4.9",
+      "text": "Local warnings held on board",
+      "section": "Exchanged with the pilot",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "4.10",
+      "text": "ECDIS back-up procedures in use",
+      "section": "Exchanged with the pilot",
+      "kind": "text",
+      "hint": "Posted near the port side ECDIS",
+      "required": false
+    },
+    {
+      "item_id": "4.11",
+      "text": "Equipment defects",
+      "section": "Exchanged with the pilot",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "4.12",
+      "text": "Other important details",
+      "section": "Exchanged with the pilot",
+      "kind": "text",
+      "hint": "Windage area, position of the AIS antenna, SWL of bollards",
+      "required": false
+    }
+  ],
+  "completion_log": {
+    "book": "deck",
+    "entry_code": "PILOT_CARD",
+    "title": "Pilot card completed",
+    "fields": {
+      "latitude": {
+        "source": "nmea",
+        "key": "latitude",
+        "unit": "deg"
+      },
+      "longitude": {
+        "source": "nmea",
+        "key": "longitude",
+        "unit": "deg"
+      },
+      "checklist": {
+        "source": "constant",
+        "value": "deck.pilot_card v1"
+      },
+      "result": {
+        "source": "run",
+        "key": "summary"
+      },
+      "run_ref": {
+        "source": "run",
+        "key": "run_ref"
+      }
+    }
+  }
+}

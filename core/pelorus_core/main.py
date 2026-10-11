@@ -285,12 +285,14 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
     )
     app.include_router(hub_router(HubService(services.logbook)))
     app.include_router(emissions_router(WalletService(statusboard, profile), services.auth))
+    checklist_engine = ChecklistEngine(services.logbook, services.checklists, snapshot_provider)
     form_options_service = FormOptionsService(
         services.logbook,
         services.directory,
         voyage_service,
         lambda: services.rob_config,
         lambda: [t.name for t in services.bridge.config.tanks.tanks] if services.bridge else [],
+        checklist_engine,
     )
     app.include_router(
         manual_entry_router(
@@ -303,11 +305,7 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
             validation.check,
         )
     )
-    app.include_router(
-        checklist_router(
-            ChecklistEngine(services.logbook, services.checklists, snapshot_provider), services.directory
-        )
-    )
+    app.include_router(checklist_router(checklist_engine, services.directory))
     if services.bridge is not None:
         app.include_router(engine_deck_router(services.bridge), dependencies=[Depends(require_station)])
     # Report PDFs show record content. The bridge asks with a crew member's PIN (POST); scripts and the office

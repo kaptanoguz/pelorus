@@ -1,0 +1,358 @@
+{
+  "template_id": "deck.pilotage_mooring_risk",
+  "version": 1,
+  "title": "Pilotage, mooring and risk assessment",
+  "category": "Pilotage",
+  "description": "Checkpoints with the pilot, the manoeuvring plan and risk assessment, tugs and mooring arrangement.",
+  "priority": "high",
+  "scope": "port",
+  "form_note": "Complete together with the Master / pilot information exchange. Signed by the Master and the pilot.",
+  "master_verifies": true,
+  "logs_under": [],
+  "items": [
+    {
+      "item_id": "1.1",
+      "text": "Immediately on the pilot's arrival on the bridge: informed of the ship's heading, speed, engine setting and draught",
+      "section": "Checkpoints",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.2",
+      "text": "Pilot informed of the location of the life-saving appliances provided for their use",
+      "section": "Checkpoints",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.3",
+      "text": "Bridge appropriately manned to keep a proper look-out, monitor progress and navigational safety, and carry out the orders of the Master and pilot",
+      "section": "Checkpoints",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.4",
+      "text": "Appropriate scale charts available with the route plotted",
+      "section": "Checkpoints",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.5",
+      "text": "Appropriate flags and navigation lights or shapes displayed",
+      "section": "Checkpoints",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.6",
+      "text": "Master / pilot exchange completed and the pilotage plan agreed by the Master",
+      "section": "Checkpoints",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.7",
+      "text": "ECDIS terminals set up correctly for navigation in pilotage waters",
+      "section": "Checkpoints",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.8",
+      "text": "Completed pilot card reviewed by the pilot",
+      "section": "Checkpoints",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.9",
+      "text": "Berth checklists completed, as applicable",
+      "section": "Checkpoints",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.10",
+      "text": "Language to be used on the bridge with external parties confirmed",
+      "section": "Checkpoints",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.11",
+      "text": "UKC and squat effect during pilotage accounted for and agreed",
+      "section": "Checkpoints",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.12",
+      "text": "Pilot advised of the ship's distinctive characteristics and the wheelhouse poster",
+      "section": "Checkpoints",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.13",
+      "text": "Transit speed for the passage and the notice needed for speed reductions discussed with the pilot",
+      "section": "Checkpoints",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.14",
+      "text": "Bridge watch and crew standby arrangements",
+      "section": "Checkpoints",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.15",
+      "text": "Mooring stations informed of the berthing arrangements",
+      "section": "Checkpoints",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.16",
+      "text": "Engine room and mooring stations kept updated on pilotage progress",
+      "section": "Checkpoints",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.1",
+      "text": "The proposed passage plan",
+      "section": "Discussed with the pilot and agreed by the Master",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.2",
+      "text": "Fender requirements",
+      "section": "Discussed with the pilot and agreed by the Master",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.3",
+      "text": "Weather, tidal conditions, depth of water and the limitations that go with them",
+      "section": "Discussed with the pilot and agreed by the Master",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.4",
+      "text": "Anchoring, berthing, unberthing, mooring and unmooring plans, procedures and locations",
+      "section": "Discussed with the pilot and agreed by the Master",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.5",
+      "text": "Marine traffic expected during the passage",
+      "section": "Discussed with the pilot and agreed by the Master",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.6",
+      "text": "Use of tugs, mooring boats and other external facilities",
+      "section": "Discussed with the pilot and agreed by the Master",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.7",
+      "text": "Position to embark and disembark the mooring master and/or pilot",
+      "section": "Discussed with the pilot and agreed by the Master",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.8",
+      "text": "Contingency plans, including abort points and emergency anchorage for the passage",
+      "section": "Discussed with the pilot and agreed by the Master",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.9",
+      "text": "Mooring / unmooring plan discussed and agreed; mooring team leaders briefed; risk assessment completed and any issues discussed",
+      "section": "Discussed with the pilot and agreed by the Master",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.10",
+      "text": "Escort tug line connection position agreed",
+      "section": "Discussed with the pilot and agreed by the Master",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.11",
+      "text": "Additional anchor / look-out attendance",
+      "section": "Discussed with the pilot and agreed by the Master",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.12",
+      "text": "VTIS reporting and VHF channels to be guarded",
+      "section": "Discussed with the pilot and agreed by the Master",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "3.1",
+      "text": "Navigational equipment",
+      "section": "Deficiencies the pilot has been told of",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "3.2",
+      "text": "Machinery and steering limitations",
+      "section": "Deficiencies the pilot has been told of",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "3.3",
+      "text": "Crew limitations",
+      "section": "Deficiencies the pilot has been told of",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "3.4",
+      "text": "Typical manoeuvring characteristics",
+      "section": "Deficiencies the pilot has been told of",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "3.5",
+      "text": "Other ship-specific items identified by the Master and navigating officers",
+      "section": "Deficiencies the pilot has been told of",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "4.1",
+      "text": "Mooring plan discussed and confirmed in line with the terminal mooring plan and the mooring patterns permitted by the ship's mooring system management plan",
+      "section": "Manoeuvring plan and risk assessment",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "4.2",
+      "text": "Risks identified, if any",
+      "section": "Manoeuvring plan and risk assessment",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "4.3",
+      "text": "Present safeguards",
+      "section": "Manoeuvring plan and risk assessment",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "4.4",
+      "text": "Present safeguards are satisfactory",
+      "section": "Manoeuvring plan and risk assessment",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "4.5",
+      "text": "If not, additional safeguards",
+      "section": "Manoeuvring plan and risk assessment",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "4.6",
+      "text": "Safe to continue without additional safeguards",
+      "section": "Manoeuvring plan and risk assessment",
+      "kind": "yes_no",
+      "hint": "If No, do not proceed. Contact the company immediately."
+    },
+    {
+      "item_id": "5.1",
+      "text": "Tug 1",
+      "section": "Tugs: position and power",
+      "kind": "text",
+      "hint": "Name or code, HP, position, tug's line, ship's line",
+      "required": false
+    },
+    {
+      "item_id": "5.2",
+      "text": "Tug 2",
+      "section": "Tugs: position and power",
+      "kind": "text",
+      "hint": "Name or code, HP, position, tug's line, ship's line",
+      "required": false
+    },
+    {
+      "item_id": "5.3",
+      "text": "Tug 3",
+      "section": "Tugs: position and power",
+      "kind": "text",
+      "hint": "Name or code, HP, position, tug's line, ship's line",
+      "required": false
+    },
+    {
+      "item_id": "6.1",
+      "text": "Number of lines: fore",
+      "section": "Mooring arrangement",
+      "kind": "number",
+      "unit": "lines",
+      "required": false
+    },
+    {
+      "item_id": "6.2",
+      "text": "Number of lines: forward main deck",
+      "section": "Mooring arrangement",
+      "kind": "number",
+      "unit": "lines",
+      "required": false
+    },
+    {
+      "item_id": "6.3",
+      "text": "Number of lines: aft main deck",
+      "section": "Mooring arrangement",
+      "kind": "number",
+      "unit": "lines",
+      "required": false
+    },
+    {
+      "item_id": "6.4",
+      "text": "Number of lines: aft",
+      "section": "Mooring arrangement",
+      "kind": "number",
+      "unit": "lines",
+      "required": false
+    },
+    {
+      "item_id": "6.5",
+      "text": "Sequence of handling lines: fore",
+      "section": "Mooring arrangement",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "6.6",
+      "text": "Sequence of handling lines: forward main deck",
+      "section": "Mooring arrangement",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "6.7",
+      "text": "Sequence of handling lines: aft",
+      "section": "Mooring arrangement",
+      "kind": "text",
+      "required": false
+    }
+  ],
+  "completion_log": {
+    "book": "deck",
+    "entry_code": "PILOTAGE_RISK_CHECKLIST",
+    "title": "Pilotage, mooring and risk assessment completed",
+    "fields": {
+      "latitude": {
+        "source": "nmea",
+        "key": "latitude",
+        "unit": "deg"
+      },
+      "longitude": {
+        "source": "nmea",
+        "key": "longitude",
+        "unit": "deg"
+      },
+      "checklist": {
+        "source": "constant",
+        "value": "deck.pilotage_mooring_risk v1"
+      },
+      "result": {
+        "source": "run",
+        "key": "summary"
+      },
+      "run_ref": {
+        "source": "run",
+        "key": "run_ref"
+      }
+    }
+  }
+}

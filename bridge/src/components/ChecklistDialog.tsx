@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useChecklistRun, useChecklistStep, useCrew } from "../api/queries";
 import type { ChecklistRun, ChecklistRunItem, Officer } from "../api/types";
-import { SmartChecklist } from "./SmartChecklist";
-import { ModalFrame, buttonPrimary, buttonSecondary } from "./ui";
+import { ChecklistFormCard, type TickPayload } from "./ChecklistFormCard";
+import { ModalFrame, Tag, buttonPrimary, buttonSecondary } from "./ui";
 
 interface Props {
   /** The template to start, or the run already open for it. */
@@ -14,11 +14,12 @@ interface Props {
 }
 
 const MIN_REASON = 3;
+const SCOPE_LABEL = { any: "Any time", sea: "At sea", anchor: "At anchor", port: "In port" } as const;
 
 /**
- * A checklist run from the ship server. Each item is ticked on its own and written at once; an item that
- * writes a log line opens a pending draft, which is approved and signed from the queue like any other.
- * Nothing here is queued offline: a step the server does not answer fails and says so.
+ * A company form from the ship server, opened as one big card. Each answer is written at once; an item that writes
+ * a log line opens a pending draft, which is approved and signed from the queue like any other. Nothing here is
+ * queued offline: a step the server does not answer fails and says so.
  */
 export function ChecklistDialog({ templateId, title, runId, officer, onClose }: Props) {
   const step = useChecklistStep();
@@ -27,8 +28,8 @@ export function ChecklistDialog({ templateId, title, runId, officer, onClose }: 
   const crew = useCrew();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [asking, setAsking] = useState<{ item: ChecklistRunItem | null; kind: "note" | "na" | "abandon" } | null>(null);
-  const [text, setText] = useState("");
+  const [stopping, setStopping] = useState(false);
+  const [reason, setReason] = useState("");
 
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => ev.key === "Escape" && !step.isPending && onClose();
@@ -47,8 +48,8 @@ export function ChecklistDialog({ templateId, title, runId, officer, onClose }: 
     try {
       const r = await step.mutateAsync(s);
       setStartedId(r.run_id);
-      setAsking(null);
-      setText("");
+      setStopping(false);
+      setReason("");
       setNotice(r.pending_entry_id ? "A draft was opened in Pending approvals." : (done?.(r) ?? null));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Not saved.");
@@ -57,15 +58,19 @@ export function ChecklistDialog({ templateId, title, runId, officer, onClose }: 
 
   const busy = step.isPending;
   const left = data?.items.filter((i) => i.required && i.status === "open").length ?? 0;
-  const noteValid = text.trim().length >= MIN_REASON;
 
   return (
-    <ModalFrame labelledBy="checklist-title" wide>
+    <ModalFrame labelledBy="checklist-title" xl>
       <div className="flex flex-col gap-1">
-        <h2 id="checklist-title" className="text-sm font-semibold uppercase tracking-[0.06em] text-accent">
-          Checklist
-        </h2>
-        <p className="text-lg font-semibold text-ink">{data?.title ?? title}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 id="checklist-title" className="text-sm font-semibold uppercase tracking-[0.06em] text-accent">
+            Bridge form
+          </h2>
+          {data?.category && <Tag>{data.category}</Tag>}
+          {data?.scope && data.scope !== "any" && <Tag tone="accent">{SCOPE_LABEL[data.scope]}</Tag>}
+        </div>
+        <p className="text-2xl font-bold text-ink">{data?.title ?? title}</p>
+        {data?.description && <p className="text-sm text-muted">{data.description}</p>}
         {data && (
           <p className="text-xs text-muted">
             Started by {nameOf(data.started_by)} · {data.status.replace("_", " ")}
@@ -86,65 +91,55 @@ export function ChecklistDialog({ templateId, title, runId, officer, onClose }: 
           className={buttonPrimary}
           onClick={() => go({ kind: "start", templateId, officerId })}
         >
-          {busy ? "Starting…" : "Start checklist"}
+          {busy ? "Starting…" : "Start form"}
         </button>
       ) : run.isPending ? (
-        <p className="text-sm text-muted">Reading the checklist…</p>
+        <p className="text-sm text-muted">Reading the form…</p>
       ) : run.isError ? (
         <p role="alert" className="text-sm font-medium text-alarm">
-          {run.error instanceof Error ? run.error.message : "The checklist could not be read."}
+          {run.error instanceof Error ? run.error.message : "The form could not be read."}
         </p>
       ) : (
         data && (
-          <SmartChecklist
-            items={data.items}
+          <ChecklistFormCard
+            run={data}
             open={open}
             canAct={!!officer && !busy}
-            onDone={(i) =>
-              i.is_log_trigger
-                ? (setAsking({ item: i, kind: "note" }), setText(""))
-                : void go({ kind: "complete_item", runId: data.run_id, itemId: i.item_id, officerId, note: "" })
+            onTick={(item: ChecklistRunItem, p: TickPayload) =>
+              void go({ kind: "complete_item", runId: data.run_id, itemId: item.item_id, officerId, note: p.note, answer: p.answer })
             }
-            onNotApplicable={(i) => (setAsking({ item: i, kind: "na" }), setText(""))}
+            onNotApplicable={(item, why) => void go({ kind: "not_applicable", runId: data.run_id, itemId: item.item_id, officerId, reason: why })}
+            onTickMany={(items) => void go({ kind: "complete_items", runId: data.run_id, itemIds: items.map((i) => i.item_id), officerId })}
           />
         )
       )}
 
-      {asking && data && (
+      {stopping && data && (
         <form
           className="flex flex-col gap-3 rounded-xl border border-line bg-canvas p-4"
           onSubmit={(ev) => {
             ev.preventDefault();
-            if (!noteValid || busy) return;
-            const reason = text.trim();
-            if (asking.kind === "abandon") return void go({ kind: "abandon", runId: data.run_id, officerId, reason });
-            if (asking.kind === "na")
-              return void go({ kind: "not_applicable", runId: data.run_id, itemId: asking.item!.item_id, officerId, reason });
-            void go({ kind: "complete_item", runId: data.run_id, itemId: asking.item!.item_id, officerId, note: reason });
+            if (reason.trim().length >= MIN_REASON && !busy) void go({ kind: "abandon", runId: data.run_id, officerId, reason: reason.trim() });
           }}
         >
-          <label htmlFor="checklist-text" className="text-xs font-medium uppercase tracking-[0.06em] text-muted">
-            {asking.kind === "note"
-              ? "Result (goes in the log line)"
-              : asking.kind === "na"
-                ? "Reason it does not apply"
-                : "Reason for stopping"}
+          <label htmlFor="checklist-stop" className="text-xs font-medium uppercase tracking-[0.06em] text-muted">
+            Reason for stopping
           </label>
           <textarea
-            id="checklist-text"
+            id="checklist-stop"
             autoFocus
             rows={2}
-            value={text}
+            value={reason}
             disabled={busy}
-            onChange={(ev) => setText(ev.target.value)}
+            onChange={(ev) => setReason(ev.target.value)}
             className="rounded-xl border border-line bg-surface px-4 py-3 text-base text-ink"
           />
           <div className="grid grid-cols-2 gap-3">
-            <button type="button" disabled={busy} className={buttonSecondary} onClick={() => setAsking(null)}>
+            <button type="button" disabled={busy} className={buttonSecondary} onClick={() => setStopping(false)}>
               Back
             </button>
-            <button type="submit" disabled={!noteValid || busy} className={buttonPrimary}>
-              {busy ? "Saving…" : asking.kind === "abandon" ? "Stop checklist" : asking.kind === "na" ? "Mark N/A" : "Done"}
+            <button type="submit" disabled={reason.trim().length < MIN_REASON || busy} className={buttonPrimary}>
+              {busy ? "Saving…" : "Stop form"}
             </button>
           </div>
         </form>
@@ -161,37 +156,32 @@ export function ChecklistDialog({ templateId, title, runId, officer, onClose }: 
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="sticky -bottom-6 -mx-6 -mb-6 flex flex-col gap-2 border-t-2 border-line bg-surface px-6 py-4">
         {open && data ? (
-          <>
-            <button
-              type="button"
-              disabled={!officer || busy}
-              className={buttonSecondary}
-              onClick={() => (setAsking({ item: null, kind: "abandon" }), setText(""))}
-            >
-              Stop checklist
+          <div className="grid grid-cols-2 gap-3">
+            <button type="button" disabled={!officer || busy} className={buttonSecondary} onClick={() => (setStopping(true), setReason(""))}>
+              Stop form
             </button>
             <button
               type="button"
               disabled={!officer || busy || left > 0}
               className={buttonPrimary}
-              onClick={() => go({ kind: "complete", runId: data.run_id, officerId }, () => "Checklist completed.")}
+              onClick={() => go({ kind: "complete", runId: data.run_id, officerId }, () => "Form completed. The log line is in Pending approvals.")}
             >
-              {left > 0 ? `${left} required left` : "Complete checklist"}
+              {left > 0 ? `${left} required left` : "Complete form"}
             </button>
-          </>
+          </div>
         ) : (
-          <button type="button" onClick={onClose} className={`${buttonSecondary} col-span-2`}>
+          <button type="button" onClick={onClose} className={`${buttonSecondary} w-full`}>
             Close
           </button>
         )}
+        {open && (
+          <button type="button" onClick={onClose} disabled={busy} className="text-sm text-muted underline">
+            Close, continue later
+          </button>
+        )}
       </div>
-      {open && (
-        <button type="button" onClick={onClose} disabled={busy} className="text-sm text-muted underline">
-          Close, continue later
-        </button>
-      )}
     </ModalFrame>
   );
 }

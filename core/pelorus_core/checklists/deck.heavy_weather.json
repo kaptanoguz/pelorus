@@ -1,0 +1,98 @@
+{
+  "template_id": "deck.heavy_weather",
+  "version": 1,
+  "title": "Heavy weather and tropical storm areas",
+  "category": "Weather",
+  "description": "Precautions when a heavy weather warning of Beaufort force 7 or above is received.",
+  "priority": "high",
+  "scope": "sea",
+  "form_note": "Complete when a warning of Beaufort force 7 or above is received, or before sailing into heavy weather or a tropical storm area. The Master is informed and all preventive actions are taken before the weather reaches force 7. Signed by the Chief Officer, the Chief Engineer and the Master. The completion is recorded in the deck log.",
+  "master_verifies": true,
+  "logs_under": [],
+  "items": [
+    {
+      "item_id": "1.1",
+      "text": "Master, engine room and crew informed of the conditions",
+      "section": "Precautions taken"
+    },
+    {
+      "item_id": "1.2",
+      "text": "All movable objects secured above and below decks, particularly in the engine room, on deck, galley, anchors and winches, cargo (as appropriate) and storerooms",
+      "section": "Precautions taken"
+    },
+    {
+      "item_id": "1.3",
+      "text": "Accommodation (cabins) secured; all ports and deadlights closed",
+      "section": "Precautions taken"
+    },
+    {
+      "item_id": "1.4",
+      "text": "All weather deck openings secured",
+      "section": "Precautions taken"
+    },
+    {
+      "item_id": "1.5",
+      "text": "Speed and course adjusted as necessary",
+      "section": "Precautions taken"
+    },
+    {
+      "item_id": "1.6",
+      "text": "Ship manoeuvred to minimise the risk of broaching, pooping and synchronous rolling",
+      "section": "Precautions taken"
+    },
+    {
+      "item_id": "1.7",
+      "text": "Crew warned to avoid upper deck areas made dangerous by the weather",
+      "section": "Precautions taken"
+    },
+    {
+      "item_id": "1.8",
+      "text": "Safety lines / hand ropes rigged where necessary",
+      "section": "Precautions taken"
+    },
+    {
+      "item_id": "1.9",
+      "text": "Tightness checks of BW covers, tank hatches and cargo systems completed",
+      "section": "Precautions taken"
+    },
+    {
+      "item_id": "2.1",
+      "text": "Monitoring weather reports",
+      "section": "Instructions issued"
+    },
+    {
+      "item_id": "2.2",
+      "text": "Transmitting weather reports to the appropriate authorities or, for tropical storms, danger messages in accordance with SOLAS",
+      "section": "Instructions issued"
+    }
+  ],
+  "completion_log": {
+    "book": "deck",
+    "entry_code": "HEAVY_WEATHER_CHECKLIST",
+    "title": "Heavy weather checklist completed",
+    "fields": {
+      "latitude": {
+        "source": "nmea",
+        "key": "latitude",
+        "unit": "deg"
+      },
+      "longitude": {
+        "source": "nmea",
+        "key": "longitude",
+        "unit": "deg"
+      },
+      "checklist": {
+        "source": "constant",
+        "value": "deck.heavy_weather v1"
+      },
+      "result": {
+        "source": "run",
+        "key": "summary"
+      },
+      "run_ref": {
+        "source": "run",
+        "key": "run_ref"
+      }
+    }
+  }
+}

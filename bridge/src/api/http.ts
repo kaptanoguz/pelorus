@@ -117,6 +117,7 @@ export type ShipEntriesApi = Pick<
   | "startChecklist"
   | "getChecklistRun"
   | "completeChecklistItem"
+  | "completeChecklistItems"
   | "markChecklistItemNotApplicable"
   | "completeChecklist"
   | "abandonChecklist"
@@ -265,8 +266,10 @@ export function httpEntriesApi(baseUrl: string, fetcher: typeof fetch = (...a) =
     startChecklist: (templateId, officerId) =>
       call<ChecklistRun>("POST", `/v1/checklists/${encodeURIComponent(templateId)}/runs`, { officer_id: officerId }),
     getChecklistRun: (runId) => call<ChecklistRun>("GET", `/v1/checklists/runs/${encodeURIComponent(runId)}`),
-    completeChecklistItem: (runId, itemId, officerId, note) =>
-      call<ChecklistRun>("POST", `${run(runId)}/items/${encodeURIComponent(itemId)}/complete`, { officer_id: officerId, note }),
+    completeChecklistItem: (runId, itemId, officerId, note, answer = "") =>
+      call<ChecklistRun>("POST", `${run(runId)}/items/${encodeURIComponent(itemId)}/complete`, { officer_id: officerId, note, answer }),
+    completeChecklistItems: (runId, itemIds, officerId) =>
+      call<ChecklistRun>("POST", `${run(runId)}/items/complete-many`, { officer_id: officerId, item_ids: itemIds }),
     markChecklistItemNotApplicable: (runId, itemId, officerId, reason) =>
       call<ChecklistRun>("POST", `${run(runId)}/items/${encodeURIComponent(itemId)}/not-applicable`, { officer_id: officerId, reason }),
     completeChecklist: (runId, officerId) => call<ChecklistRun>("POST", `${run(runId)}/complete`, { officer_id: officerId }),

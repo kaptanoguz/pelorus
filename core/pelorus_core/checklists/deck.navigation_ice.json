@@ -1,0 +1,469 @@
+{
+  "template_id": "deck.navigation_ice",
+  "version": 1,
+  "title": "Navigation in ice",
+  "category": "Weather",
+  "description": "Precautions before, during and after navigation in ice and extreme cold.",
+  "priority": "medium",
+  "scope": "sea",
+  "form_note": "Complete before, during and after the cold weather zone and ice field. Signed by the Chief Engineer, the Chief Officer and the Master. All precautions taken before, during and after are recorded in the deck log. The periodic check records (date and time grid) are kept as deck log lines.",
+  "master_verifies": true,
+  "logs_under": [],
+  "items": [
+    {
+      "item_id": "1.1",
+      "text": "Master informed of the proximity of ice",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.2",
+      "text": "Relevant parts of the company manual reviewed and briefed to all crew by the senior officers",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.3",
+      "text": "Precautions in the company manual delegated and monitored",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.4",
+      "text": "Risk assessment done in the light of the company manual",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.5",
+      "text": "Company informed briefly of the precautions taken before entering ice and extreme cold",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.6",
+      "text": "Ballast changing (if necessary) done before entering the cold zone, if suitable",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.7",
+      "text": "All lines not in use drained and purged",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.8",
+      "text": "All deck machinery (mooring winches, cranes, electric motors) kept running",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.9",
+      "text": "Ice formation, ice advisory broadcasts and movements monitored with ice charts",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.10",
+      "text": "Close liaison with the icebreaker and the agent",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.11",
+      "text": "Additional look-out posted if appropriate",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.12",
+      "text": "All watertight doors closed",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.13",
+      "text": "Master ensures all precautions are taken in time with extreme attention",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.14",
+      "text": "Chief Officer ensures all deck precautions are taken one by one",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.15",
+      "text": "Chief Engineer ensures all engine room precautions are taken one by one",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.16",
+      "text": "Chief Engineer informed before entering ice so the ship's speed can be adjusted",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.17",
+      "text": "Drafts suitable for the ice class notation: ice belt and propeller in the water",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.18",
+      "text": "All void spaces, empty tanks, chain lockers and spaces sounded before entering the cold zone; water educted; sounding pipes, vents and remote gauges protected",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.19",
+      "text": "Bridge visibility: window heaters operational and switched on in advance (avoid thermal shock); hand ice scrapers and portable fans ready; window washer fluid suitable for minus 45 C, lines drained and left open; wipers suitable for the conditions",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.20",
+      "text": "Ice removal mallet ready near the survival craft",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.21",
+      "text": "Lifeboat gel coat and fibre sub-structure checked for damage well in advance",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.22",
+      "text": "Free-fall lifeboat to be lowered with the recovery davit rather than free fall, where heavy ice floes are below the launching position",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.23",
+      "text": "All crew trained in practice to start a very cold lifeboat engine; the cold start procedure posted in the lifeboat",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.24",
+      "text": "Oil grade for the cold starting pots checked and added per the manufacturer; this oil in the lifeboat",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.25",
+      "text": "Lifeboat engine heaters used; fuel an appropriate grade of diesel or gas oil; fuel grade checked to prevent waxing",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.26",
+      "text": "Lifeboat cooling system protected with anti-freeze (self-contained type) or natural drainage checked",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.27",
+      "text": "Drinking water stored inside the bridge or near the lifeboats inside the accommodation, against freezing",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.28",
+      "text": "Lifeboat water spray system, including pumps, drained",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.29",
+      "text": "Lifeboat battery capacity checked at low temperatures",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.30",
+      "text": "All immersion suits and thermal protective aids suitable for the expected temperature range; eye wash stations kept operable",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.31",
+      "text": "Fire, foam, fresh water and eye wash lines drained from their lowest point; water curtain and spray system checked and empty",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.32",
+      "text": "Fire extinguishers suitable for the expected temperature; fire and foam hoses and nozzles operable and marked with their operating range",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.33",
+      "text": "Hydraulic motors, including windlasses and cranes, kept running continuously (consider)",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.34",
+      "text": "Ballast water salinity checked and exchanged if necessary; ballast tank heating or bubbling systems operated in time",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.35",
+      "text": "Deck equipment protected with canvas covers (hydraulic cargo and COW valves, COW machines, P/V valves, mast riser vent valve, IG valves, deepwell pump motors, ballast tank vents)",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.36",
+      "text": "Deck valves well greased, gearboxes free of water; deck seal heating operational",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "1.37",
+      "text": "Cargo, COW and tank cleaning lines and valves, tank cleaning heater, heating coils, manifold drip trays, deck air line, ballast system, ODME and pumproom steam lines drained",
+      "section": "Part 1: before",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.1",
+      "text": "Meeting point with the icebreaker made clear and ice movement information obtained",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.2",
+      "text": "Close liaison with the icebreaker; extreme attention during convoy in ice",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.3",
+      "text": "Hand steering selected if appropriate",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.4",
+      "text": "Chief Engineer warned that the main engine must be ready for any manoeuvre in ice",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.5",
+      "text": "Routine checks in ice carried out strictly; sounding of tanks and bilges more frequent",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.6",
+      "text": "Loading operation: thermal shock watched as per the company manual",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.7",
+      "text": "De-ballasting: blockage and icing watched as per the company manual",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.8",
+      "text": "Danger messages transmitted in accordance with SOLAS",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.9",
+      "text": "Bridge visibility and safety: deck and navigation lights cleared of ice regularly; duct heaters on; searchlights kept clear of ice",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.10",
+      "text": "Radar performance checked; one radar on low range, another on long range (X-band short, S-band long); gain adjusted for growlers and bergy bits",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.11",
+      "text": "Ice removed from life rafts, cradles, release pins and launching equipment",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.12",
+      "text": "Ice removed from lifeboats, rescue boats and launching appliances; brake release securing pins checked",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.13",
+      "text": "Doors of enclosed lifeboats not frozen and operate freely",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.14",
+      "text": "Lifeboat batteries tested daily for capacity",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.15",
+      "text": "All lifebuoys free of ice and ready for immediate use; bridge wing lifebuoy / smoke float release pins greased",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.16",
+      "text": "Ice removed from the EPIRB",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.17",
+      "text": "Drained condition of all fire, foam, fresh water and eye wash lines checked by operating the drain valves",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.18",
+      "text": "Hard hats suitable and certified for the operating temperature",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.19",
+      "text": "Fire-fighting systems and equipment protected from freezing, ice and snow, clogging of nozzles, pipes and valves; gas detection outlets protected",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.20",
+      "text": "All escape routes free of snow and ice",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.21",
+      "text": "Fire and foam hoses with nozzles and couplings drained and ready; hose box catches and locks ice-free",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.22",
+      "text": "Foam storage space above zero; air intakes and fire flaps free of snow and ice",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.23",
+      "text": "Engine room / machinery space temperature above zero (heaters if necessary)",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.24",
+      "text": "Integrity of deck lines checked before use",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.25",
+      "text": "Life-saving and fire-fighting equipment operable and ready for immediate use despite freezing, snow or ice",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.26",
+      "text": "Hydraulic cargo, COW and ballast valves activated frequently in sub-freezing temperatures",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.27",
+      "text": "P/V breaker, P/V valves, mast risers, flame arresters and flame screens free of ice before and during cargo operations; canvas covers removed",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.28",
+      "text": "Cargo pump and valve hydraulic systems started in good time; deck seal heating checked during cargo operations",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.29",
+      "text": "Canvas covers removed from ballast tank vents before ballasting / de-ballasting",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.30",
+      "text": "Periodic inspection of deck machinery: suitable hydraulic oil, circulation below 0 C, lubrication, cranes tested, heating arrangements, ladder motors covered, deck air main closed and drained, control boxes and mooring lines covered, winches / windlasses / anchors operational before port arrival",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "2.31",
+      "text": "Void spaces, empty tanks and chain lockers sounded regularly to stay water-free",
+      "section": "Part 2: during (in addition to the above)",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "3.1",
+      "text": "Ship free of the ice field: main engine, steering gear and the like tested and the company informed",
+      "section": "Part 3: after",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "3.2",
+      "text": "Ship free of ice and the cold zone: all items in Parts 1 and 2 tested and the company informed",
+      "section": "Part 3: after",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "3.3",
+      "text": "All precautions taken before, during and after recorded in the deck log",
+      "section": "Part 3: after",
+      "kind": "yes_no"
+    }
+  ],
+  "completion_log": {
+    "book": "deck",
+    "entry_code": "ICE_CHECKLIST",
+    "title": "Navigation in ice checklist completed",
+    "fields": {
+      "latitude": {
+        "source": "nmea",
+        "key": "latitude",
+        "unit": "deg"
+      },
+      "longitude": {
+        "source": "nmea",
+        "key": "longitude",
+        "unit": "deg"
+      },
+      "checklist": {
+        "source": "constant",
+        "value": "deck.navigation_ice v1"
+      },
+      "result": {
+        "source": "run",
+        "key": "summary"
+      },
+      "run_ref": {
+        "source": "run",
+        "key": "run_ref"
+      }
+    }
+  }
+}

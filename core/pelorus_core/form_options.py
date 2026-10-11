@@ -19,11 +19,13 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from .auth.crew import CrewDirectory
+from .checklist import ChecklistEngine, RunState, RunStatus
 from .logbook import Logbook
 from .models import Book
 from .tank_soundings import RobConfig
 from .voyage import COMMENCED, COMPLETED, DISCHARGING, LOADING, VoyageService
 
+REF_FIELD = "checklist_ref"
 PORT_FIELDS = frozenset({"port", "from_port", "to_port", "place_of_loading", "place"})
 TANK_FIELDS = frozenset(
     {
@@ -71,7 +73,7 @@ MULTI_FIELDS = frozenset(
 
 
 class FieldOptions(BaseModel):
-    source: Literal["ports", "tanks", "crew", "choices"]
+    source: Literal["ports", "tanks", "crew", "choices", "checklists"]
     options: list[str]
     multi: bool = False
     all_options: list[str] = Field(
@@ -79,6 +81,10 @@ class FieldOptions(BaseModel):
         description="Wider list to switch to when the planned value is not the one (not in the plan).",
     )
     default: str | None = None
+    templates: list[str] = Field(
+        default_factory=list,
+        description="Checklist templates this field cites (source 'checklists'), the one that fits the ship first.",
+    )
 
 
 class FormOptions(BaseModel):
@@ -105,12 +111,14 @@ class FormOptionsService:
         voyage: VoyageService,
         rob_config: Callable[[], RobConfig],
         tank_names: Callable[[], list[str]] = lambda: [],
+        checklists: ChecklistEngine | None = None,
     ) -> None:
         self.logbook = logbook
         self.directory = directory
         self.voyage = voyage
         self.rob_config = rob_config
         self.tank_names = tank_names
+        self.checklists = checklists
 
     def _history(self, names: frozenset[str]) -> list[str]:
         seen: list[str] = []
@@ -147,7 +155,61 @@ class FormOptionsService:
         hint = None
         if book is Book.DECK and entry_code == "CARGO_OPS":
             hint = self._cargo(out, planned, all_ports)
+        if book is Book.DECK and REF_FIELD in field_names:
+            hint = self._form_refs(entry_code, out)
         return FormOptions(fields=out, hint=hint)
+
+    def vessel_mode(self) -> Literal["sea", "anchor", "port"] | None:
+        """What the last status line says the ship is doing: at sea, at anchor, or alongside. None if unknown."""
+        for s in sorted(self.logbook.entries(), key=lambda s: s.current.occurred_at, reverse=True):
+            e = s.current
+            if e.book is not Book.DECK:
+                continue
+            if e.entry_code == "VESSEL_STATUS":
+                status = e.fields.get("status")
+                value = status.value if status else None
+                return {"At sea": "sea", "At anchor": "anchor", "Alongside": "port"}.get(str(value))
+            if e.entry_code == "ANCHORING":
+                op = e.fields.get("operation")
+                if op and op.value == "Let go":
+                    return "anchor"
+                if op and op.value == "Brought up":
+                    return "sea"
+        return None
+
+    def _form_refs(self, entry_code: str, out: dict[str, FieldOptions]) -> str | None:
+        """The completed company forms this deck line can cite (the form reference), newest first, the ones that
+        fit what the ship is doing first. Seagoing and anchor forms are separate: a watch handed over at sea cites
+        the change-of-watch form, one handed over at anchor cites the anchor watch form."""
+        if self.checklists is None:
+            return None
+        templates = {t.template_id: t for t in self.checklists.templates.values() if entry_code in t.logs_under}
+        if not templates:
+            return None
+        mode = self.vessel_mode()
+        runs: list[tuple[RunState, str]] = [
+            (r, f"{templates[r.template_id].title} · {r.finished_at:%d-%b-%Y %H:%M}Z · {str(r.run_id)[:8]}")
+            for r in self.checklists.runs(status=RunStatus.COMPLETED)
+            if r.template_id in templates and r.finished_at is not None
+        ]
+        runs.sort(key=lambda x: (templates[x[0].template_id].scope != mode, -x[0].finished_at.timestamp()))  # type: ignore[union-attr]
+        fitting = [label for r, label in runs if templates[r.template_id].scope == mode]
+        out[REF_FIELD] = FieldOptions(
+            source="checklists",
+            options=[label for _, label in runs[:12]],
+            default=fitting[0] if fitting else None,
+            templates=[t.template_id for t in sorted(templates.values(), key=lambda t: t.scope != mode)],
+        )
+        wanted = [t for t in templates.values() if mode is None or t.scope == mode]
+        names = " or ".join(t.title for t in wanted)
+        place = {"sea": "at sea", "anchor": "at anchor", "port": "alongside"}.get(mode or "", "")
+        if fitting:
+            return f"Form reference: {fitting[0].split(' · ')[0]} is completed. The ship is {place}." if place else None
+        return (
+            f"The ship is {place}: cite {names}. No completed one yet. Fill it under Tasks, then pick it here."
+            if place
+            else f"Cite the completed form ({names}) as the form reference, or leave it empty."
+        )
 
     def _cargo(self, out: dict[str, FieldOptions], planned: list[str], all_ports: list[str]) -> str:
         view = self.voyage.view()

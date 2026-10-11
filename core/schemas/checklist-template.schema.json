@@ -52,6 +52,52 @@
             }
           ],
           "default": null
+        },
+        "section": {
+          "default": "",
+          "description": "Heading of the group on the form this item sits under.",
+          "title": "Section",
+          "type": "string"
+        },
+        "kind": {
+          "default": "check",
+          "description": "check: done / not applicable. yes_no, number, choice and text carry an answer.",
+          "enum": [
+            "check",
+            "yes_no",
+            "text",
+            "number",
+            "choice"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Unit of a number answer.",
+          "title": "Unit"
+        },
+        "choices": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Choices",
+          "type": "array"
+        },
+        "hint": {
+          "default": "",
+          "description": "A line under the item: what to enter, or the condition it applies in.",
+          "title": "Hint",
+          "type": "string"
         }
       },
       "required": [
@@ -66,7 +112,7 @@
       "description": "Where a field in the pending entry gets its draft value.",
       "properties": {
         "source": {
-          "pattern": "^(nmea|item_note|constant)$",
+          "pattern": "^(nmea|item_note|constant|run)$",
           "title": "Source",
           "type": "string"
         },
@@ -80,7 +126,7 @@
             }
           ],
           "default": null,
-          "description": "NmeaSnapshot attribute when source='nmea'.",
+          "description": "NmeaSnapshot attribute when source='nmea'; one of RUN_KEYS when source='run'.",
           "title": "Key"
         },
         "value": {
@@ -216,6 +262,38 @@
       ],
       "title": "Priority",
       "type": "string"
+    },
+    "scope": {
+      "default": "any",
+      "enum": [
+        "any",
+        "sea",
+        "anchor",
+        "port"
+      ],
+      "title": "Scope",
+      "type": "string"
+    },
+    "form_note": {
+      "default": "",
+      "description": "The note printed at the foot of the company form.",
+      "title": "Form Note",
+      "type": "string"
+    },
+    "master_verifies": {
+      "default": false,
+      "description": "The form is verified by the Master (page countersign).",
+      "title": "Master Verifies",
+      "type": "boolean"
+    },
+    "logs_under": {
+      "default": [],
+      "description": "Deck log codes whose line cites a completed run of this form (the form reference), e.g. WATCH_HANDOVER cites the change-of-watch form.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Logs Under",
+      "type": "array"
     }
   },
   "required": [

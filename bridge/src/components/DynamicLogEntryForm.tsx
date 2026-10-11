@@ -8,10 +8,11 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ShipServerUnreachable } from "../api/client";
-import { useCreateManualEntry, useCrew, useFormOptions, useLogCodes, useSigningPolicy } from "../api/queries";
+import { useAssignedChecklists, useCreateManualEntry, useCrew, useFormOptions, useLogCodes, useSigningPolicy } from "../api/queries";
 import type { FieldOptions, FormBook, LogCode, LogField, Scalar } from "../api/types";
 import { formatClock } from "../lib/format";
 import { newRequestId } from "../lib/requestId";
+import { useFormRequest } from "../state/formStore";
 import { useWatchOfficer } from "../state/useWatchOfficer";
 import { useViewStore } from "../state/viewStore";
 import { BOOKS } from "./CountersignPanel";
@@ -185,6 +186,11 @@ export function EntryForm({ book, codes, initialCode, initialValues, onCancel, o
   const create = useCreateManualEntry();
   const optionsQuery = useFormOptions(book, code?.entry_code ?? "");
   const pickLists = optionsQuery.data?.fields;
+  // The company forms this line cites (the form reference): a button opens each under Tasks.
+  const formList = useAssignedChecklists();
+  const requestForm = useFormRequest((s) => s.request);
+  const setView = useViewStore((s) => s.setView);
+  const citedForms = (pickLists?.checklist_ref?.templates ?? []).flatMap((id) => formList.data?.find((c) => c.template_id === id) ?? []);
   // "Not in the plan": the cargo form offers the planned value first; this widens it to every port and direction.
   const [widen, setWiden] = useState(false);
   // A submit that got no answer keeps its request_id, so submitting again cannot open a second draft.
@@ -315,6 +321,23 @@ export function EntryForm({ book, codes, initialCode, initialValues, onCancel, o
         <p role="note" className="rounded-lg bg-info/10 px-3 py-2 text-sm text-ink">
           {optionsQuery.data.hint}
         </p>
+      )}
+      {citedForms.length > 0 && (
+        <div className="flex flex-wrap gap-2" aria-label="Forms this line cites">
+          {citedForms.map((f) => (
+            <button
+              key={f.template_id}
+              type="button"
+              className={`${buttonSecondary} !min-h-[2.75rem] !px-4 !text-sm`}
+              onClick={() => {
+                requestForm(f.template_id);
+                setView("tasks");
+              }}
+            >
+              Fill in: {f.title}
+            </button>
+          ))}
+        </div>
       )}
       {canWiden && (
         <label className="flex items-center gap-3 text-sm text-ink">
