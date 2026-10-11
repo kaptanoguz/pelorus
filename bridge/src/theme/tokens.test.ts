@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PALETTES, ROLES } from "./tokens.js";
+import { PALETTES, ROLES, SCALE } from "./tokens.js";
 
 const rgb = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
@@ -13,18 +13,25 @@ describe("palettes", () => {
     }
   });
 
-  it("night uses the agreed pitch black, anthracite and amber", () => {
-    expect(PALETTES.night.canvas).toBe("#09090b");
-    expect(PALETTES.night.surface).toBe("#18181b");
+  it("night uses the agreed midnight navy surfaces and amber text", () => {
+    expect(PALETTES.night.canvas).toBe((SCALE.navy as Record<number, string>)[950]);
+    expect(PALETTES.night.surface).toBe((SCALE.navy as Record<number, string>)[900]);
     expect(PALETTES.night.ink).toBe("#e58b44");
+    expect(PALETTES.night.accent).toBe("#e58b44");
   });
 
-  it("night has no white and no blue light", () => {
+  it("night text is warm: blue lives only in dark surfaces and the dim primary", () => {
+    const surfaces = ["canvas", "surface", "raised", "field", "line", "line-strong", "shadow", "on-accent"];
     for (const [role, hex] of Object.entries(PALETTES.night)) {
       const { r, g, b } = rgb(hex);
-      // Greys may carry a trace of blue (#18181b); nothing may lean blue beyond that.
-      expect(b, `${role} ${hex} leans blue`).toBeLessThanOrEqual(Math.max(r, g) + 3);
-      expect(b, `${role} ${hex} has blue light`).toBeLessThanOrEqual(0x50);
+      if (surfaces.includes(role)) {
+        expect(b, `${role} ${hex} is too bright for a surface`).toBeLessThanOrEqual(0x66);
+      } else if (role === "primary") {
+        expect(b, `${role} ${hex} is too bright`).toBeLessThanOrEqual(0xc0);
+      } else {
+        expect(b, `${role} ${hex} has blue light`).toBeLessThanOrEqual(Math.max(r, g) + 3);
+        expect(b, `${role} ${hex} has blue light`).toBeLessThanOrEqual(0x50);
+      }
     }
   });
 
