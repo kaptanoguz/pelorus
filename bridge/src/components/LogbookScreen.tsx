@@ -25,21 +25,21 @@ const SHORT: Record<Book, string> = {
   gmdss: "GMDSS",
 };
 
-/** One button per record book, in a bar like the screen menu. */
+/** One pill per record book, in a floating bar like the side menu. */
 function BookBar() {
   const book = useViewStore((s) => s.book);
   const setBook = useViewStore((s) => s.setBook);
   return (
-    <nav aria-label="Record books" className="overflow-x-auto rounded-lg border border-line bg-surface shadow-card">
-      <ul className="flex min-w-max gap-1 px-2">
+    <nav aria-label="Record books" className="overflow-x-auto rounded-2xl border border-line bg-surface p-1.5 shadow-card">
+      <ul className="flex min-w-max gap-1">
         {BOOKS.map((b) => (
           <li key={b}>
             <button
               type="button"
               onClick={() => setBook(b)}
               aria-current={book === b ? "page" : undefined}
-              className={`flex min-h-[3.25rem] items-center whitespace-nowrap border-b-[3px] px-4 text-sm font-medium transition-colors ${
-                book === b ? "border-accent bg-accent/10 text-accent" : "border-transparent text-ink hover:bg-raised"
+              className={`flex min-h-[2.75rem] items-center whitespace-nowrap rounded-xl border px-4 text-sm font-medium transition-colors ${
+                book === b ? "border-accent/40 bg-accent/10 text-accent" : "border-transparent text-ink hover:bg-raised"
               }`}
             >
               {SHORT[b]}
@@ -74,15 +74,15 @@ function BookDashboard() {
           <StateBlock kind="offline" title="Unable to retrieve this page." detail="Ship server unreachable. Nothing cached yet." onRetry={() => void page.refetch()} />
         )}
         {p && (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            <Metric label="Entries on page">{p.entries.length}</Metric>
-            <Metric label="Not signed">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Metric label="Entries on page" className="rounded-xl border border-line bg-raised/40 px-4 py-3">{p.entries.length}</Metric>
+            <Metric label="Not signed" className="rounded-xl border border-line bg-raised/40 px-4 py-3">
               {p.unsigned.length}
             </Metric>
-            <Metric label="Drafts waiting" sub={waiting !== undefined && unsigned !== undefined ? `${waiting} to approve · ${unsigned} to sign` : undefined}>
+            <Metric label="Drafts waiting" className="rounded-xl border border-line bg-raised/40 px-4 py-3" sub={waiting !== undefined && unsigned !== undefined ? `${waiting} to approve · ${unsigned} to sign` : undefined}>
               {drafts ? drafts.length : "–"}
             </Metric>
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1 rounded-xl border border-line bg-raised/40 px-4 py-3">
               <span className="text-label uppercase text-muted">Master's countersignature</span>
               <span className="pt-1">
                 {p.entries.length === 0 ? (
@@ -143,7 +143,7 @@ export function FillingInstructions() {
 /** Logbook: pick a record book, see its page and state, countersign it, read how to fill it, open a draft. */
 export function LogbookScreen() {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <PageTitle icon={<BookIcon />} sub="Every entry is signed first by the officer in charge, then countersigned by the Master (Chief Engineer for the engine log) on the page.">
         Logbook
       </PageTitle>

@@ -37,7 +37,7 @@ export function Panel<T>({ title, icon, query, count, children, footnote, empty 
       <CardHeader icon={icon} title={title} count={data !== undefined && count ? count(data) : undefined} />
 
       {isError && data !== undefined && (
-        <p role="status" className="mx-5 mb-3 rounded-lg bg-caution/10 px-3 py-2 text-sm text-caution">
+        <p role="status" className="mx-5 mb-3 rounded-xl bg-caution/10 px-3 py-2 text-sm text-caution">
           {`${problem}. Showing data from ${formatClock(new Date(dataUpdatedAt))}Z (${formatAge(dataUpdatedAt, now)} ago).`}
         </p>
       )}
