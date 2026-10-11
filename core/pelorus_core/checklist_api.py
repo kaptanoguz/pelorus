@@ -12,7 +12,9 @@ Routes (officer must be active crew):
 - ``GET /v1/checklists/runs/{run_id}``: one run with its item texts
 - ``POST /v1/checklists/{template_id}/runs``: start; an open run of the same
   template is returned (200) instead of a second one
-- ``POST /v1/checklists/runs/{run_id}/items/{item_id}/complete``
+- ``POST /v1/checklists/runs/{run_id}/items/{item_id}/complete``: ``note`` (remark) and, for a form item, its
+  ``answer`` (yes / no, a number, a choice or text)
+- ``POST /v1/checklists/runs/{run_id}/items/complete-many``: tick several plain checks at once
 - ``POST /v1/checklists/runs/{run_id}/items/{item_id}/not-applicable``
 - ``POST /v1/checklists/runs/{run_id}/complete``
 - ``POST /v1/checklists/runs/{run_id}/abandon``
@@ -91,6 +93,12 @@ class ItemView(BaseModel):
     is_log_trigger: bool
     status: ItemStatus
     note: str = ""
+    section: str = ""
+    kind: str = "check"
+    unit: str | None = None
+    choices: list[str] = Field(default_factory=list)
+    hint: str = ""
+    answer: str = ""
 
 
 class RunView(BaseModel):
@@ -103,6 +111,11 @@ class RunView(BaseModel):
     started_at: AwareDatetime
     items: list[ItemView]
     pending_entry_id: UUID | None = Field(default=None, description="The draft this step opened, if any.")
+    category: str = ""
+    description: str = ""
+    scope: str = "any"
+    form_note: str = ""
+    master_verifies: bool = False
 
 
 class RunSummary(BaseModel):
@@ -121,6 +134,7 @@ class ChecklistSummary(BaseModel):
     category: str
     priority: str
     description: str
+    scope: str = "any"
 
 
 class Officer(BaseModel):
@@ -130,6 +144,11 @@ class Officer(BaseModel):
 
 class ItemBody(Officer):
     note: str = ""
+    answer: str = ""
+
+
+class ManyBody(Officer):
+    item_ids: list[str] = Field(min_length=1, max_length=200)
 
 
 class ReasonBody(Officer):
@@ -153,10 +172,21 @@ def view(t: ChecklistTemplate, s: RunState, pending: UUID | None = None) -> RunV
                 is_log_trigger=i.is_log_trigger,
                 status=s.items[i.item_id],
                 note=s.notes.get(i.item_id, ""),
+                section=i.section,
+                kind=i.kind,
+                unit=i.unit,
+                choices=list(i.choices),
+                hint=i.hint,
+                answer=s.answers.get(i.item_id, ""),
             )
             for i in t.items
         ],
         pending_entry_id=pending,
+        category=t.category,
+        description=t.description,
+        scope=t.scope,
+        form_note=t.form_note,
+        master_verifies=t.master_verifies,
     )
 
 
@@ -212,6 +242,7 @@ def create_router(engine: ChecklistEngine, directory: CrewDirectory) -> Any:
                 category=t.category,
                 priority=t.priority,
                 description=t.description,
+                scope=t.scope,
             )
             for t in engine.templates.values()
         ]
@@ -235,7 +266,18 @@ def create_router(engine: ChecklistEngine, directory: CrewDirectory) -> Any:
     @router.post("/runs/{run_id}/items/{item_id}/complete", response_model=RunView)
     def complete_item(run_id: UUID, item_id: str, body: ItemBody) -> RunView:
         who = officer(body.officer_id)
-        return step(run_id, lambda: engine.complete_item(run_id, item_id, who, body.note.strip()), item_id)
+        return step(
+            run_id, lambda: engine.complete_item(run_id, item_id, who, body.note.strip(), body.answer.strip()), item_id
+        )
+
+    @router.post("/runs/{run_id}/items/complete-many", response_model=RunView)
+    def complete_many(run_id: UUID, body: ManyBody) -> RunView:
+        who = officer(body.officer_id)
+        template, _ = run(run_id)
+        unknown = [i for i in body.item_ids if all(t.item_id != i for t in template.items)]
+        if unknown:
+            raise _err(404, "unknown_item", f"the checklist has no item {unknown[0]}")
+        return step(run_id, lambda: engine.complete_items(run_id, body.item_ids, who))
 
     @router.post("/runs/{run_id}/items/{item_id}/not-applicable", response_model=RunView)
     def not_applicable(run_id: UUID, item_id: str, body: ReasonBody) -> RunView:

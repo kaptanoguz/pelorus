@@ -1,0 +1,103 @@
+{
+  "template_id": "deck.ocean_waters",
+  "version": 1,
+  "title": "Navigation in ocean waters",
+  "category": "Navigation",
+  "description": "Daily check of the factors in an ocean passage.",
+  "priority": "medium",
+  "scope": "sea",
+  "form_note": "Complete this list every day during the voyage in ocean waters. The completion is recorded in the deck log.",
+  "master_verifies": false,
+  "logs_under": [],
+  "items": [
+    {
+      "item_id": "1.1",
+      "text": "Look-out given due priority",
+      "section": "Taken into consideration"
+    },
+    {
+      "item_id": "1.2",
+      "text": "NAVAREA, HYDROLANT and HYDROPAC navigational warnings and other long-range weather reports closely monitored",
+      "section": "Taken into consideration"
+    },
+    {
+      "item_id": "1.3",
+      "text": "Changes in local weather monitored; barometer observed regularly",
+      "section": "Taken into consideration"
+    },
+    {
+      "item_id": "1.4",
+      "text": "Participation in area reporting systems (for example AMVER)",
+      "section": "Taken into consideration"
+    },
+    {
+      "item_id": "1.5",
+      "text": "Charts of appropriate scale available with the route plotted",
+      "section": "Taken into consideration"
+    },
+    {
+      "item_id": "1.6",
+      "text": "ECDIS terminals set up correctly for ocean navigation with the route displayed",
+      "section": "Taken into consideration"
+    },
+    {
+      "item_id": "1.7",
+      "text": "Bridge manning appropriate for a proper look-out",
+      "section": "Taken into consideration"
+    },
+    {
+      "item_id": "1.8",
+      "text": "Ship's position fixed at appropriate intervals",
+      "section": "Taken into consideration"
+    },
+    {
+      "item_id": "1.9",
+      "text": "Celestial navigation techniques practised",
+      "section": "Taken into consideration"
+    },
+    {
+      "item_id": "1.10",
+      "text": "Radar techniques practised (in clear visibility)",
+      "section": "Taken into consideration"
+    },
+    {
+      "item_id": "1.11",
+      "text": "Preparations made for landfall",
+      "section": "Taken into consideration"
+    },
+    {
+      "item_id": "1.12",
+      "text": "Measures taken to protect the environment from pollution by the ship; pollution regulations complied with",
+      "section": "Taken into consideration"
+    }
+  ],
+  "completion_log": {
+    "book": "deck",
+    "entry_code": "OCEAN_WATERS_CHECKLIST",
+    "title": "Ocean waters checklist completed",
+    "fields": {
+      "latitude": {
+        "source": "nmea",
+        "key": "latitude",
+        "unit": "deg"
+      },
+      "longitude": {
+        "source": "nmea",
+        "key": "longitude",
+        "unit": "deg"
+      },
+      "checklist": {
+        "source": "constant",
+        "value": "deck.ocean_waters v1"
+      },
+      "result": {
+        "source": "run",
+        "key": "summary"
+      },
+      "run_ref": {
+        "source": "run",
+        "key": "run_ref"
+      }
+    }
+  }
+}

@@ -1,0 +1,230 @@
+{
+  "template_id": "deck.manoeuvring_plan",
+  "version": 1,
+  "title": "Manoeuvring plan and risk assessment",
+  "category": "Pilotage",
+  "description": "Berthing / unberthing plan and the risk assessment for mooring planning.",
+  "priority": "high",
+  "scope": "port",
+  "form_note": "Manoeuvring must not start until the Master is fully satisfied with the plan. If the risk of the jetty is HIGH, send this form to the company for evaluation.",
+  "master_verifies": true,
+  "logs_under": [],
+  "items": [
+    {
+      "item_id": "1.1",
+      "text": "Port",
+      "section": "Berth",
+      "kind": "text"
+    },
+    {
+      "item_id": "1.2",
+      "text": "Berth",
+      "section": "Berth",
+      "kind": "text"
+    },
+    {
+      "item_id": "1.3",
+      "text": "Brief schedule of manoeuvring",
+      "section": "Berth",
+      "kind": "text",
+      "hint": "The agreed berthing / unberthing plan: rope manoeuvring, tugs, engine orders, bow thruster orders, steering orders, speed"
+    },
+    {
+      "item_id": "2.1",
+      "text": "Important or critical information from the port (guide to port entry, berth and mooring sections)",
+      "section": "Risk assessment for mooring planning",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "2.2",
+      "text": "Information in pilot books / sailing directions",
+      "section": "Risk assessment for mooring planning",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "2.3",
+      "text": "Expected weather, wind speed and direction at the berth",
+      "section": "Risk assessment for mooring planning",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "2.4",
+      "text": "Berth open to the sea or ocean, any high swell effects",
+      "section": "Risk assessment for mooring planning",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "2.5",
+      "text": "Maximum local current and direction",
+      "section": "Risk assessment for mooring planning",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "2.6",
+      "text": "Traffic by other vessels passing near the berth",
+      "section": "Risk assessment for mooring planning",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "2.7",
+      "text": "Maximum tidal height change at the jetty",
+      "section": "Risk assessment for mooring planning",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "2.8",
+      "text": "Additional fender requirements at the jetty",
+      "section": "Risk assessment for mooring planning",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "2.9",
+      "text": "Stand-by tug requirement",
+      "section": "Risk assessment for mooring planning",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "2.10",
+      "text": "Minimum number of mooring ropes per pilot books / guide to port entry",
+      "section": "Risk assessment for mooring planning",
+      "kind": "number",
+      "unit": "ropes",
+      "required": false
+    },
+    {
+      "item_id": "2.11",
+      "text": "Assigned risk of the jetty",
+      "section": "Risk assessment for mooring planning",
+      "kind": "choice",
+      "choices": [
+        "Low",
+        "Medium",
+        "High"
+      ],
+      "hint": "High: the Master contacts the operations manager and sends this form to the company"
+    },
+    {
+      "item_id": "3.1",
+      "text": "Planned mooring",
+      "section": "Planned mooring",
+      "kind": "text",
+      "hint": "Critical details: how to proceed, berthing, use of tugs, bow thruster, astern propulsion",
+      "required": false
+    },
+    {
+      "item_id": "3.2",
+      "text": "Brief summary of manoeuvring",
+      "section": "Planned mooring",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "3.3",
+      "text": "Anchor and tug positions",
+      "section": "Planned mooring",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "3.4",
+      "text": "First lines",
+      "section": "Planned mooring",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "3.5",
+      "text": "How the mooring lines reach the shore",
+      "section": "Planned mooring",
+      "kind": "text",
+      "hint": "Boat or heaving line",
+      "required": false
+    },
+    {
+      "item_id": "3.6",
+      "text": "Number of head lines",
+      "section": "Planned mooring",
+      "kind": "number",
+      "unit": "lines",
+      "required": false
+    },
+    {
+      "item_id": "3.7",
+      "text": "Number of forward breast lines",
+      "section": "Planned mooring",
+      "kind": "number",
+      "unit": "lines",
+      "required": false
+    },
+    {
+      "item_id": "3.8",
+      "text": "Number of forward spring lines",
+      "section": "Planned mooring",
+      "kind": "number",
+      "unit": "lines",
+      "required": false
+    },
+    {
+      "item_id": "3.9",
+      "text": "Number of aft spring lines",
+      "section": "Planned mooring",
+      "kind": "number",
+      "unit": "lines",
+      "required": false
+    },
+    {
+      "item_id": "3.10",
+      "text": "Number of aft breast lines",
+      "section": "Planned mooring",
+      "kind": "number",
+      "unit": "lines",
+      "required": false
+    },
+    {
+      "item_id": "3.11",
+      "text": "Number of aft lines",
+      "section": "Planned mooring",
+      "kind": "number",
+      "unit": "lines",
+      "required": false
+    }
+  ],
+  "completion_log": {
+    "book": "deck",
+    "entry_code": "MANOEUVRING_PLAN",
+    "title": "Manoeuvring plan and risk assessment completed",
+    "fields": {
+      "latitude": {
+        "source": "nmea",
+        "key": "latitude",
+        "unit": "deg"
+      },
+      "longitude": {
+        "source": "nmea",
+        "key": "longitude",
+        "unit": "deg"
+      },
+      "checklist": {
+        "source": "constant",
+        "value": "deck.manoeuvring_plan v1"
+      },
+      "result": {
+        "source": "run",
+        "key": "summary"
+      },
+      "run_ref": {
+        "source": "run",
+        "key": "run_ref"
+      }
+    }
+  }
+}

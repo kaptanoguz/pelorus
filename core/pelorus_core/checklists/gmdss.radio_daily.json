@@ -1,0 +1,54 @@
+{
+  "template_id": "gmdss.radio_daily",
+  "version": 1,
+  "title": "Radio tests every 24 hours",
+  "category": "Radio",
+  "description": "Daily test of the radio station.",
+  "priority": "medium",
+  "scope": "any",
+  "form_note": "In accordance with SOLAS and STCW. The radio operator with primary responsibility for radio communications during distress incidents carries these out. Each test line goes to the GMDSS radio log.",
+  "master_verifies": false,
+  "logs_under": [],
+  "items": [
+    {
+      "item_id": "1.1",
+      "text": "DSC facilities tested without radiation of signals, using the means provided on the equipment",
+      "section": "Radio tests every 24 hours",
+      "kind": "yes_no",
+      "hint": "Yes = satisfactory"
+    },
+    {
+      "item_id": "1.2",
+      "text": "Batteries providing a source of energy for any part of the radio installation tested and, where necessary, brought to full charge",
+      "section": "Radio tests every 24 hours",
+      "kind": "yes_no",
+      "hint": "Yes = satisfactory"
+    },
+    {
+      "item_id": "1.3",
+      "text": "Printer(s) checked: adequate supply of paper",
+      "section": "Radio tests every 24 hours",
+      "kind": "yes_no",
+      "hint": "Yes = satisfactory"
+    }
+  ],
+  "completion_log": {
+    "book": "gmdss",
+    "entry_code": "GMDSS_TEST",
+    "title": "Radio tests every 24 hours",
+    "fields": {
+      "test": {
+        "source": "constant",
+        "value": "Daily test"
+      },
+      "result": {
+        "source": "run",
+        "key": "satisfactory"
+      },
+      "details": {
+        "source": "run",
+        "key": "exceptions"
+      }
+    }
+  }
+}

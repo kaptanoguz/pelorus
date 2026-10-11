@@ -1,0 +1,487 @@
+{
+  "template_id": "deck.stowaway_search",
+  "version": 1,
+  "title": "Stowaway and contraband search",
+  "category": "Security",
+  "description": "Search of the ship's spaces before departure and arrival, space by space.",
+  "priority": "high",
+  "scope": "port",
+  "form_note": "Carried out before departure and arrival as the Master decides, by a responsible officer assisted by crew members. Where possible a searched space is secured afterwards. Put the door number and remarks in the remark of each item. Signed by the Master.",
+  "master_verifies": true,
+  "logs_under": [],
+  "items": [
+    {
+      "item_id": "1.1",
+      "text": "Bow thruster room",
+      "section": "Deck"
+    },
+    {
+      "item_id": "1.2",
+      "text": "Bow thruster bilge",
+      "section": "Deck"
+    },
+    {
+      "item_id": "1.3",
+      "text": "Forecastle",
+      "section": "Deck"
+    },
+    {
+      "item_id": "1.4",
+      "text": "Manifold area",
+      "section": "Deck"
+    },
+    {
+      "item_id": "1.5",
+      "text": "Heating exchange room",
+      "section": "Deck"
+    },
+    {
+      "item_id": "1.6",
+      "text": "Drying fan room",
+      "section": "Deck"
+    },
+    {
+      "item_id": "1.7",
+      "text": "Oil spill locker",
+      "section": "Deck"
+    },
+    {
+      "item_id": "1.8",
+      "text": "Paint locker",
+      "section": "Deck"
+    },
+    {
+      "item_id": "1.9",
+      "text": "Chemical store",
+      "section": "Deck"
+    },
+    {
+      "item_id": "1.10",
+      "text": "Sample store",
+      "section": "Deck"
+    },
+    {
+      "item_id": "1.11",
+      "text": "Deck store",
+      "section": "Deck"
+    },
+    {
+      "item_id": "1.12",
+      "text": "Chain lockers",
+      "section": "Deck"
+    },
+    {
+      "item_id": "1.13",
+      "text": "Catwalk",
+      "section": "Deck"
+    },
+    {
+      "item_id": "1.14",
+      "text": "Deck general appearance",
+      "section": "Deck"
+    },
+    {
+      "item_id": "1.15",
+      "text": "Deck trunk (if fitted)",
+      "section": "Deck"
+    },
+    {
+      "item_id": "1.16",
+      "text": "Ballast pump room",
+      "section": "Deck"
+    },
+    {
+      "item_id": "1.17",
+      "text": "Other space searched",
+      "section": "Deck",
+      "kind": "text",
+      "hint": "Specify",
+      "required": false
+    },
+    {
+      "item_id": "1.18",
+      "text": "Search team members (deck)",
+      "section": "Deck",
+      "kind": "text",
+      "hint": "Names",
+      "required": false
+    },
+    {
+      "item_id": "2.1",
+      "text": "Monkey island",
+      "section": "Accommodation, outside"
+    },
+    {
+      "item_id": "2.2",
+      "text": "Funnel, upper side",
+      "section": "Accommodation, outside"
+    },
+    {
+      "item_id": "2.3",
+      "text": "Cable way space",
+      "section": "Accommodation, outside"
+    },
+    {
+      "item_id": "2.4",
+      "text": "Free-fall lifeboat",
+      "section": "Accommodation, outside"
+    },
+    {
+      "item_id": "2.5",
+      "text": "Emergency generator room",
+      "section": "Accommodation, outside"
+    },
+    {
+      "item_id": "2.6",
+      "text": "Bosun store",
+      "section": "Accommodation, outside"
+    },
+    {
+      "item_id": "2.7",
+      "text": "Electric store",
+      "section": "Accommodation, outside"
+    },
+    {
+      "item_id": "2.8",
+      "text": "Safety and fire store",
+      "section": "Accommodation, outside"
+    },
+    {
+      "item_id": "2.9",
+      "text": "Foam room",
+      "section": "Accommodation, outside"
+    },
+    {
+      "item_id": "2.10",
+      "text": "Poop deck store",
+      "section": "Accommodation, outside"
+    },
+    {
+      "item_id": "2.11",
+      "text": "Acetylene and O2 bottle locker",
+      "section": "Accommodation, outside"
+    },
+    {
+      "item_id": "2.12",
+      "text": "Emergency exits",
+      "section": "Accommodation, outside"
+    },
+    {
+      "item_id": "2.13",
+      "text": "Entry of the funnel",
+      "section": "Accommodation, outside"
+    },
+    {
+      "item_id": "2.14",
+      "text": "CO2 room",
+      "section": "Accommodation, outside"
+    },
+    {
+      "item_id": "2.15",
+      "text": "A/C room (if fitted)",
+      "section": "Accommodation, outside"
+    },
+    {
+      "item_id": "2.16",
+      "text": "Other space searched",
+      "section": "Accommodation, outside",
+      "kind": "text",
+      "hint": "Specify",
+      "required": false
+    },
+    {
+      "item_id": "2.17",
+      "text": "Search team members (accommodation, outside)",
+      "section": "Accommodation, outside",
+      "kind": "text",
+      "hint": "Names",
+      "required": false
+    },
+    {
+      "item_id": "3.1",
+      "text": "Bridge",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.2",
+      "text": "Bonded store",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.3",
+      "text": "Basin / common toilet",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.4",
+      "text": "Pilot cabin",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.5",
+      "text": "Master cabin",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.6",
+      "text": "Chief Engineer cabin",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.7",
+      "text": "Chief Officer cabin",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.8",
+      "text": "2nd Engineer cabin",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.9",
+      "text": "2nd Officer cabin",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.10",
+      "text": "3rd Officer cabin",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.11",
+      "text": "Electric Officer cabin",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.12",
+      "text": "Cadet cabin",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.13",
+      "text": "Deck office",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.14",
+      "text": "Laundry",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.15",
+      "text": "Bosun cabin",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.16",
+      "text": "Donkeyman cabin",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.17",
+      "text": "Empty cabin 1",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.18",
+      "text": "Empty cabin 2",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.19",
+      "text": "Steward cabin",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.20",
+      "text": "Cook cabin",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.21",
+      "text": "Oiler cabin 1",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.22",
+      "text": "Oiler cabin 2",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.23",
+      "text": "Halls",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.24",
+      "text": "Seaman cabin 1",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.25",
+      "text": "Seaman cabin 2",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.26",
+      "text": "Seaman cabin 3",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.27",
+      "text": "Hospital",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.28",
+      "text": "Changing room",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.29",
+      "text": "Officer mess room",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.30",
+      "text": "Crew mess room",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.31",
+      "text": "Pantry",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.32",
+      "text": "Galley",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.33",
+      "text": "Provision store",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.34",
+      "text": "Cargo control room",
+      "section": "Accommodation, inside"
+    },
+    {
+      "item_id": "3.35",
+      "text": "Other space searched",
+      "section": "Accommodation, inside",
+      "kind": "text",
+      "hint": "Specify",
+      "required": false
+    },
+    {
+      "item_id": "3.36",
+      "text": "Search team members (accommodation, inside)",
+      "section": "Accommodation, inside",
+      "kind": "text",
+      "hint": "Names",
+      "required": false
+    },
+    {
+      "item_id": "4.1",
+      "text": "General engine room area",
+      "section": "Engine room"
+    },
+    {
+      "item_id": "4.2",
+      "text": "Engine control room",
+      "section": "Engine room"
+    },
+    {
+      "item_id": "4.3",
+      "text": "Workshop",
+      "section": "Engine room"
+    },
+    {
+      "item_id": "4.4",
+      "text": "Consumable store",
+      "section": "Engine room"
+    },
+    {
+      "item_id": "4.5",
+      "text": "Electric panels",
+      "section": "Engine room"
+    },
+    {
+      "item_id": "4.6",
+      "text": "Boiler room",
+      "section": "Engine room"
+    },
+    {
+      "item_id": "4.7",
+      "text": "Separator room",
+      "section": "Engine room"
+    },
+    {
+      "item_id": "4.8",
+      "text": "Generator floor",
+      "section": "Engine room"
+    },
+    {
+      "item_id": "4.9",
+      "text": "Steering gear room",
+      "section": "Engine room"
+    },
+    {
+      "item_id": "4.10",
+      "text": "Emergency exits",
+      "section": "Engine room"
+    },
+    {
+      "item_id": "4.11",
+      "text": "Engine floor",
+      "section": "Engine room"
+    },
+    {
+      "item_id": "4.12",
+      "text": "Other space searched",
+      "section": "Engine room",
+      "kind": "text",
+      "hint": "Specify",
+      "required": false
+    },
+    {
+      "item_id": "4.13",
+      "text": "Search team members (engine room)",
+      "section": "Engine room",
+      "kind": "text",
+      "hint": "Names",
+      "required": false
+    }
+  ],
+  "completion_log": {
+    "book": "deck",
+    "entry_code": "STOWAWAY_SEARCH",
+    "title": "Stowaway and contraband search completed",
+    "fields": {
+      "latitude": {
+        "source": "nmea",
+        "key": "latitude",
+        "unit": "deg"
+      },
+      "longitude": {
+        "source": "nmea",
+        "key": "longitude",
+        "unit": "deg"
+      },
+      "checklist": {
+        "source": "constant",
+        "value": "deck.stowaway_search v1"
+      },
+      "result": {
+        "source": "run",
+        "key": "summary"
+      },
+      "run_ref": {
+        "source": "run",
+        "key": "run_ref"
+      }
+    }
+  }
+}

@@ -28,6 +28,7 @@ import type {
   ActivityItem,
   AssignedChecklist,
   ChecklistRun,
+  ChecklistRunItem,
   BridgeStatus,
   CrewMember,
   FieldValue,
@@ -237,22 +238,62 @@ interface DemoChecklist {
   priority: AssignedChecklist["priority"];
   description: string;
   due_min: number | null;
-  items: { item_id: string; text: string; is_log_trigger?: boolean }[];
+  scope?: AssignedChecklist["scope"];
+  form_note?: string;
+  master_verifies?: boolean;
+  items: {
+    item_id: string;
+    text: string;
+    is_log_trigger?: boolean;
+    section?: string;
+    kind?: ChecklistRunItem["kind"];
+    unit?: string;
+    choices?: string[];
+    hint?: string;
+    required?: boolean;
+  }[];
 }
 
 const DEMO_CHECKLISTS: DemoChecklist[] = [
   {
     template_id: "deck.pre_arrival",
-    title: "Pre-arrival navigation checklist",
-    category: "Navigation",
+    title: "Preparation for arrival in port",
+    category: "Voyage",
     priority: "high",
-    description: "Steering gear, whistle, pilot card and anchors before arrival.",
+    scope: "sea",
+    description: "Bridge checklist before arrival: passage plan, equipment, mooring, briefing.",
     due_min: 95,
+    master_verifies: true,
+    form_note: "Complete this list 2 hours before arrival, or at a suitable time before arrival.",
     items: [
-      { item_id: "steering_gear_test", text: "Steering gear tested", is_log_trigger: true },
-      { item_id: "whistle_test", text: "Whistle tested", is_log_trigger: true },
-      { item_id: "pilot_card", text: "Pilot card ready" },
-      { item_id: "anchors_ready", text: "Anchors ready for letting go" },
+      { item_id: "1.1", section: "Passage plan", text: "Passage plan updated with information received since departure" },
+      { item_id: "1.2", section: "Passage plan", text: "Passage plan checked and approved by the Master" },
+      { item_id: "1.3", section: "Passage plan", text: "Route displayed on ECDIS and/or other electronic navigation aids" },
+      { item_id: "2.1", section: "Equipment checked, tested and synchronised", text: "Steering gear tested with each power unit singly and together", is_log_trigger: true },
+      { item_id: "2.2", section: "Equipment checked, tested and synchronised", text: "Whistle tested", is_log_trigger: true },
+      { item_id: "2.3", section: "Equipment checked, tested and synchronised", text: "Anchors, cables and winches ready" },
+      { item_id: "3.1", section: "Before arrival", text: "Pilot card prepared" },
+      { item_id: "3.2", section: "Before arrival", text: "Which side to the jetty", kind: "choice", choices: ["Port side", "Starboard side", "Not decided"], required: false },
+      { item_id: "3.3", section: "Before arrival", text: "Size and number of shore connections", kind: "text", required: false },
+      { item_id: "4.1", section: "Other checks", text: "Decision to proceed to the berth", kind: "yes_no" },
+    ],
+  },
+  {
+    template_id: "deck.change_of_watch_sea",
+    title: "Change of watch at sea",
+    category: "Watch",
+    priority: "high",
+    scope: "sea",
+    description: "Checks the relieving officer makes before taking over the watch at sea.",
+    due_min: null,
+    form_note: "All checks are completed before the relieving officer takes over the watch. The deck log line cites this form.",
+    items: [
+      { item_id: "1.1", section: "Relieving officers satisfy themselves personally of", text: "Standing orders and night orders of the Master; present bridge watch composition" },
+      { item_id: "1.2", section: "Relieving officers satisfy themselves personally of", text: "Sufficient time allowed for night vision to be established" },
+      { item_id: "1.3", section: "Relieving officers satisfy themselves personally of", text: "GMDSS and the deck log up to date" },
+      { item_id: "2.1", section: "Navigational situation", text: "GNSS operational condition checked against the position on connected equipment" },
+      { item_id: "2.2", section: "Navigational situation", text: "BNWAS operational (in operation whenever the ship is under way at sea)" },
+      { item_id: "2.3", section: "Navigational situation", text: "Steering gear tested at every manual steering position once per watch" },
     ],
   },
   {
@@ -377,12 +418,23 @@ function newRun(t: DemoChecklist, officerId: string, now: Date): ChecklistRun {
     items: t.items.map((i) => ({
       item_id: i.item_id,
       text: i.text,
-      required: true,
+      required: i.required ?? true,
       is_log_trigger: !!i.is_log_trigger,
       status: "open",
       note: "",
+      section: i.section ?? "",
+      kind: i.kind ?? "check",
+      unit: i.unit ?? null,
+      choices: i.choices ?? [],
+      hint: i.hint ?? "",
+      answer: "",
     })),
     pending_entry_id: null,
+    category: t.category,
+    description: t.description,
+    scope: t.scope ?? "any",
+    form_note: t.form_note ?? "",
+    master_verifies: !!t.master_verifies,
   };
   runs.set(run.run_id, run);
   return run;
@@ -392,10 +444,10 @@ function openRun(templateId: string): ChecklistRun | undefined {
   const t = DEMO_CHECKLISTS.find((c) => c.template_id === templateId)!;
   const existing = [...runs.values()].find((r) => r.template_id === templateId && r.status === "in_progress");
   if (existing || templateId !== "deck.pre_arrival" || demoRunTouched) return existing;
-  // The pre-arrival run is under way from the start, with the steering gear done.
+  // The pre-arrival run is under way from the start, with the passage plan done.
   demoRunTouched = true;
   const run = newRun(t, DEMO_OFFICER.officer_id, new Date(START - 20 * 60_000));
-  run.items[0]!.status = "done";
+  for (const item of run.items.slice(0, 3)) item.status = "done";
   return run;
 }
 let demoRunTouched = false;
@@ -840,6 +892,7 @@ export const mockBridgeApi: BridgeApi = {
           category: t.category,
           priority: t.priority,
           description: t.description,
+          scope: t.scope ?? "any",
         };
       }),
     ),
@@ -854,13 +907,34 @@ export const mockBridgeApi: BridgeApi = {
 
   getChecklistRun: (runId) => respond(() => ({ ...findRun(runId) })),
 
-  completeChecklistItem: (runId, itemId, _officerId, note) =>
+  completeChecklistItem: (runId, itemId, _officerId, note, answer = "") =>
     respond(() => {
       const run = editable(runId, itemId);
       const item = run.items.find((i) => i.item_id === itemId)!;
+      const kind = item.kind ?? "check";
+      if (kind === "check" && answer) throw new SignRefused(`item ${itemId} takes no answer`);
+      if (kind !== "check" && !answer.trim()) throw new SignRefused(`item ${itemId} needs an answer`);
+      if (kind === "yes_no" && !["yes", "no"].includes(answer.toLowerCase())) throw new SignRefused("answer yes or no");
+      if (kind === "number" && Number.isNaN(Number(answer.replace(",", ".")))) throw new SignRefused(`${answer} is not a number`);
+      if (kind === "choice" && !(item.choices ?? []).includes(answer)) throw new SignRefused("choose one of the choices");
       item.status = "done";
       item.note = note;
-      return { ...run, pending_entry_id: item.is_log_trigger ? newRequestId() : null };
+      item.answer = kind === "yes_no" ? answer.toLowerCase() : answer.trim();
+      return { ...run, items: run.items.map((i) => ({ ...i })), pending_entry_id: item.is_log_trigger ? newRequestId() : null };
+    }),
+
+  completeChecklistItems: (runId, itemIds, _officerId) =>
+    respond(() => {
+      const run = editable(runId);
+      const picked = itemIds.map((id) => {
+        const item = run.items.find((i) => i.item_id === id);
+        if (!item) throw new SignRefused(`unknown item ${id}`);
+        if (item.status !== "open") throw new SignRefused(`item ${id} is already ${item.status}`);
+        if ((item.kind ?? "check") !== "check" || item.is_log_trigger) throw new SignRefused(`item ${id} must be ticked on its own`);
+        return item;
+      });
+      for (const item of picked) item.status = "done";
+      return { ...run, items: run.items.map((i) => ({ ...i })), pending_entry_id: null };
     }),
 
   markChecklistItemNotApplicable: (runId, itemId, _officerId, reason) =>
@@ -871,7 +945,7 @@ export const mockBridgeApi: BridgeApi = {
       if (reason.trim().length < 3) throw new SignRefused("a reason is needed");
       item.status = "not_applicable";
       item.note = reason;
-      return { ...run, pending_entry_id: null };
+      return { ...run, items: run.items.map((i) => ({ ...i })), pending_entry_id: null };
     }),
 
   completeChecklist: (runId) =>

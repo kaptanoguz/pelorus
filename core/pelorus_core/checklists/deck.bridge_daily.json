@@ -1,0 +1,133 @@
+{
+  "template_id": "deck.bridge_daily",
+  "version": 1,
+  "title": "Bridge daily check list",
+  "category": "Daily",
+  "description": "Daily tests and checks at noon or another fixed time.",
+  "priority": "high",
+  "scope": "any",
+  "form_note": "Recorded in the deck log by the 2nd Officer after the list is filled in each day. Verified by the Master.",
+  "master_verifies": true,
+  "logs_under": [],
+  "items": [
+    {
+      "item_id": "1.1",
+      "text": "All navigational lights and the control panel",
+      "section": "Equipment tested and checked"
+    },
+    {
+      "item_id": "1.2",
+      "text": "Bridge and engine room telegraphs, including revolution indicators (also before canal transit)",
+      "section": "Equipment tested and checked"
+    },
+    {
+      "item_id": "1.3",
+      "text": "Bridge telephones",
+      "section": "Equipment tested and checked"
+    },
+    {
+      "item_id": "1.4",
+      "text": "Bridge watch MF/HF radiotelephone receiver",
+      "section": "Equipment tested and checked"
+    },
+    {
+      "item_id": "1.5",
+      "text": "Clocks and chronometers",
+      "section": "Equipment tested and checked"
+    },
+    {
+      "item_id": "1.6",
+      "text": "General emergency alarm signal and public address system",
+      "section": "Equipment tested and checked"
+    },
+    {
+      "item_id": "1.7",
+      "text": "GMDSS alarm system",
+      "section": "Equipment tested and checked"
+    },
+    {
+      "item_id": "1.8",
+      "text": "Ship's whistle and sound signal (not in poor visibility or with other vessels nearby)",
+      "section": "Equipment tested and checked"
+    },
+    {
+      "item_id": "1.9",
+      "text": "Magnetic compass on the compass deck and the spare compass: physical and liquid condition",
+      "section": "Equipment tested and checked"
+    },
+    {
+      "item_id": "1.10",
+      "text": "Flag and flag lines on the aft mast",
+      "section": "Equipment tested and checked"
+    },
+    {
+      "item_id": "1.11",
+      "text": "Synchronisation of all gyro repeaters",
+      "section": "Equipment tested and checked"
+    },
+    {
+      "item_id": "1.12",
+      "text": "Steering gear changeover procedure",
+      "section": "Equipment tested and checked"
+    },
+    {
+      "item_id": "1.13",
+      "text": "Autopilot off-course alarm",
+      "section": "Equipment tested and checked"
+    },
+    {
+      "item_id": "1.14",
+      "text": "Aldis lamp and its emergency supply",
+      "section": "Equipment tested and checked"
+    },
+    {
+      "item_id": "1.15",
+      "text": "Deadman alarm / BNWAS alarm",
+      "section": "Equipment tested and checked"
+    },
+    {
+      "item_id": "1.16",
+      "text": "AIS speed input accuracy checked and verified",
+      "section": "Equipment tested and checked"
+    },
+    {
+      "item_id": "1.17",
+      "text": "ARPA / radar speed input accuracy checked and verified",
+      "section": "Equipment tested and checked"
+    },
+    {
+      "item_id": "1.18",
+      "text": "ECDIS speed input accuracy checked and verified",
+      "section": "Equipment tested and checked"
+    }
+  ],
+  "completion_log": {
+    "book": "deck",
+    "entry_code": "BRIDGE_DAILY_CHECK",
+    "title": "Bridge daily checks completed",
+    "fields": {
+      "latitude": {
+        "source": "nmea",
+        "key": "latitude",
+        "unit": "deg"
+      },
+      "longitude": {
+        "source": "nmea",
+        "key": "longitude",
+        "unit": "deg"
+      },
+      "checklist": {
+        "source": "constant",
+        "value": "deck.bridge_daily v1"
+      },
+      "result": {
+        "source": "run",
+        "key": "summary"
+      },
+      "run_ref": {
+        "source": "run",
+        "key": "run_ref"
+      }
+    }
+  }
+}

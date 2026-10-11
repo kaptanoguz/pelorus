@@ -1,0 +1,320 @@
+{
+  "template_id": "deck.anchoring_watch",
+  "version": 1,
+  "title": "Anchoring and anchor watch",
+  "category": "Watch",
+  "description": "Anchoring plan, the OOW's duties at anchor and the actions if the ship drags.",
+  "priority": "high",
+  "scope": "anchor",
+  "form_note": "Complete for the preparations before anchoring and for the checks while at anchor. The completion is recorded in the deck log; the deck log line cites this form.",
+  "master_verifies": false,
+  "logs_under": [
+    "WATCH_HANDOVER",
+    "ANCHORING"
+  ],
+  "items": [
+    {
+      "item_id": "1.1",
+      "text": "Anchoring plan checked and approved by the Master",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.2",
+      "text": "Anchoring position identified, taking into account the points below",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.3",
+      "text": "Space available at the anchorage",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.4",
+      "text": "Suitable seabed type and holding conditions",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.5",
+      "text": "Tidal stream checked, with particular reference to its effect on slow speed manoeuvring",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.6",
+      "text": "Tidal height checked: enough water for the duration of the anchorage",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.7",
+      "text": "Depth of water and the scope of cable required",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.8",
+      "text": "Proximity of navigational hazards, including traffic",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.9",
+      "text": "In accordance with local regulations",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.10",
+      "text": "Clear of underwater cables, pipelines, wrecks or other obstructions",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.11",
+      "text": "Clear of other vessels, taking swinging circles into account",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.12",
+      "text": "Suitable for the size and draught of the ship",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.13",
+      "text": "Not obstructing a fairway or interfering with the safe navigation of other vessels",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.14",
+      "text": "Position selected within the anchorage as far as possible from traffic lanes, separation schemes and drifting areas (collision / contact risk from vessels with engine problems)",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.15",
+      "text": "Approximate anchoring position, method of approach and the anchor to be used agreed",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.16",
+      "text": "Method of anchoring agreed (single or double anchor, let go or controlled paying out)",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.17",
+      "text": "Anchorage expected to be congested or open; ship's anchoring characteristics highlighted",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.18",
+      "text": "Weather and current conditions and available shelter",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.19",
+      "text": "Intended anchor position reported to the port authority",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.20",
+      "text": "Security measures required by the Ship Security Plan taken",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.21",
+      "text": "Engine room and anchor party told the stand-by time for anchoring",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.22",
+      "text": "Anchors, cables, windlasses, stoppers, power system, lights / shapes and sound signalling apparatus in good order and ready for use",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.23",
+      "text": "Anchor swivel shackle working, no twist in the chain, chain lying correctly on the windlass",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.24",
+      "text": "Speed reduced in ample time",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.25",
+      "text": "Plan and information discussed and shared with the anchor party and agreed; anchor party completed its tool-box meeting",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "1.26",
+      "text": "Anchor watch alarm value determined and activated by the Master (drag circle, weather, vessels and hazards around)",
+      "section": "Anchoring plan"
+    },
+    {
+      "item_id": "2.1",
+      "text": "Ship's position determined and plotted on the appropriate chart as soon as practicable",
+      "section": "At anchor: the OOW"
+    },
+    {
+      "item_id": "2.2",
+      "text": "Swinging pattern monitored",
+      "section": "At anchor: the OOW"
+    },
+    {
+      "item_id": "2.3",
+      "text": "AIS status modified",
+      "section": "At anchor: the OOW"
+    },
+    {
+      "item_id": "2.4",
+      "text": "Master notified if visibility deteriorates",
+      "section": "At anchor: the OOW"
+    },
+    {
+      "item_id": "2.5",
+      "text": "Proper look-out maintained",
+      "section": "At anchor: the OOW"
+    },
+    {
+      "item_id": "2.6",
+      "text": "Whether the ship remains securely at anchor checked at sufficiently frequent intervals by bearings of fixed navigation marks or identifiable shore objects",
+      "section": "At anchor: the OOW"
+    },
+    {
+      "item_id": "2.7",
+      "text": "Inspection rounds of the ship made periodically and access control precautions maintained",
+      "section": "At anchor: the OOW"
+    },
+    {
+      "item_id": "2.8",
+      "text": "Meteorological and tidal conditions and the state of the sea observed",
+      "section": "At anchor: the OOW"
+    },
+    {
+      "item_id": "2.9",
+      "text": "Master notified and all necessary measures taken if the ship drags anchor",
+      "section": "At anchor: the OOW"
+    },
+    {
+      "item_id": "2.10",
+      "text": "Main engines and other machinery kept in the state of readiness the Master instructs",
+      "section": "At anchor: the OOW"
+    },
+    {
+      "item_id": "2.11",
+      "text": "Appropriate lights and shapes exhibited and sound signals made as the regulations require",
+      "section": "At anchor: the OOW"
+    },
+    {
+      "item_id": "2.12",
+      "text": "Measures taken to protect the environment from pollution by the ship; pollution regulations complied with",
+      "section": "At anchor: the OOW"
+    },
+    {
+      "item_id": "3.1",
+      "text": "Master informed (call at any hour)",
+      "section": "If the ship drags anchor: the OOW",
+      "required": false
+    },
+    {
+      "item_id": "3.2",
+      "text": "Engine room informed, main engine started with the Master's permission, power given to the windlass, ship made ready to manoeuvre",
+      "section": "If the ship drags anchor: the OOW",
+      "required": false
+    },
+    {
+      "item_id": "3.3",
+      "text": "All cargo operations stopped and the ship prepared to manoeuvre; barges alongside let go",
+      "section": "If the ship drags anchor: the OOW",
+      "required": false
+    },
+    {
+      "item_id": "3.4",
+      "text": "VTS and nearby vessels informed and alerted of the condition and actions taken; permission sought for re-anchoring",
+      "section": "If the ship drags anchor: the OOW",
+      "required": false
+    },
+    {
+      "item_id": "3.5",
+      "text": "Heaving up the anchor started and, once manoeuvrability is restored, anchorage changed to where drifting is safer or ship taken to open sea",
+      "section": "If the ship drags anchor: the OOW",
+      "required": false
+    },
+    {
+      "item_id": "3.6",
+      "text": "More cable paid out or a second anchor dropped (not recommended for big ships) before the dragging speed increases",
+      "section": "If the ship drags anchor: the OOW",
+      "required": false
+    },
+    {
+      "item_id": "3.7",
+      "text": "Bow thrusters, main engine and steering used to manoeuvre; do not override the anchor, especially in shallow water",
+      "section": "If the ship drags anchor: the OOW",
+      "required": false
+    },
+    {
+      "item_id": "3.8",
+      "text": "Controlled dragging, if the situation allows (not in areas of offshore work, pipelines or cables)",
+      "section": "If the ship drags anchor: the OOW",
+      "required": false
+    },
+    {
+      "item_id": "3.9",
+      "text": "Bitter end released and the anchor let go completely when weighing is not possible (a ship without at least 2 anchors is not seaworthy; assess carefully first)",
+      "section": "If the ship drags anchor: the OOW",
+      "required": false
+    },
+    {
+      "item_id": "3.10",
+      "text": "Tugs called for assistance, if the weather permits",
+      "section": "If the ship drags anchor: the OOW",
+      "required": false
+    },
+    {
+      "item_id": "4.1",
+      "text": "Landmark 1",
+      "section": "Bearings of fixed marks",
+      "kind": "text",
+      "hint": "Name of the object, bearing, distance",
+      "required": false
+    },
+    {
+      "item_id": "4.2",
+      "text": "Landmark 2",
+      "section": "Bearings of fixed marks",
+      "kind": "text",
+      "hint": "Name of the object, bearing, distance",
+      "required": false
+    },
+    {
+      "item_id": "4.3",
+      "text": "Landmark 3",
+      "section": "Bearings of fixed marks",
+      "kind": "text",
+      "hint": "Name of the object, bearing, distance",
+      "required": false
+    }
+  ],
+  "completion_log": {
+    "book": "deck",
+    "entry_code": "ANCHOR_WATCH_CHECKLIST",
+    "title": "Anchoring and anchor watch checklist completed",
+    "fields": {
+      "latitude": {
+        "source": "nmea",
+        "key": "latitude",
+        "unit": "deg"
+      },
+      "longitude": {
+        "source": "nmea",
+        "key": "longitude",
+        "unit": "deg"
+      },
+      "checklist": {
+        "source": "constant",
+        "value": "deck.anchoring_watch v1"
+      },
+      "result": {
+        "source": "run",
+        "key": "summary"
+      },
+      "run_ref": {
+        "source": "run",
+        "key": "run_ref"
+      }
+    }
+  }
+}

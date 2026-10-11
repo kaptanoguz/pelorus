@@ -1,0 +1,121 @@
+{
+  "template_id": "deck.pilotage",
+  "version": 1,
+  "title": "Pilotage",
+  "category": "Pilotage",
+  "description": "Bridge checklist while a pilot is on board.",
+  "priority": "high",
+  "scope": "port",
+  "form_note": "Signed by the officer of the watch and the Master.",
+  "master_verifies": true,
+  "logs_under": [],
+  "items": [
+    {
+      "item_id": "1.1",
+      "text": "Appropriate scale charts available with the route plotted",
+      "section": "Pilotage actions"
+    },
+    {
+      "item_id": "1.2",
+      "text": "Appropriate flags and navigation lights or shapes displayed",
+      "section": "Pilotage actions"
+    },
+    {
+      "item_id": "1.3",
+      "text": "Bridge appropriately manned to keep a proper look-out, monitor the progress of the ship and navigational safety, monitor communications between pilot, shore, tugs and mooring craft, and carry out the orders of the Master and pilot",
+      "section": "Pilotage actions"
+    },
+    {
+      "item_id": "1.4",
+      "text": "Bridge watch and crew standby arrangements",
+      "section": "Pilotage actions"
+    },
+    {
+      "item_id": "1.5",
+      "text": "ECDIS terminals set up correctly for navigation in pilotage waters with the route displayed",
+      "section": "Pilotage actions"
+    },
+    {
+      "item_id": "1.6",
+      "text": "Engine room and mooring stations regularly updated on pilotage progress",
+      "section": "Pilotage actions"
+    },
+    {
+      "item_id": "1.7",
+      "text": "Master / pilot exchange completed and the pilotage plan agreed by the Master",
+      "section": "Pilotage actions"
+    },
+    {
+      "item_id": "1.8",
+      "text": "Pilot briefed on the pilot card and the wheelhouse poster (manoeuvring characteristics)",
+      "section": "Pilotage actions"
+    },
+    {
+      "item_id": "1.9",
+      "text": "Mooring stations informed of the berthing arrangements",
+      "section": "Pilotage actions"
+    },
+    {
+      "item_id": "1.10",
+      "text": "Pilot informed of any propulsion or steering gear defects or limitations",
+      "section": "Pilotage actions"
+    },
+    {
+      "item_id": "1.11",
+      "text": "Pilot informed of the ship's heading, speed, engine setting and draught on arrival on the bridge",
+      "section": "Pilotage actions"
+    },
+    {
+      "item_id": "1.12",
+      "text": "Pilot informed of the location of the life-saving appliances provided for their use",
+      "section": "Pilotage actions"
+    },
+    {
+      "item_id": "1.13",
+      "text": "Preparation for departure or arrival checks complete",
+      "section": "Pilotage actions"
+    },
+    {
+      "item_id": "1.14",
+      "text": "Working language agreed",
+      "section": "Pilotage actions"
+    },
+    {
+      "item_id": "1.15",
+      "text": "Other",
+      "section": "Pilotage actions",
+      "kind": "text",
+      "hint": "Anything else done or agreed",
+      "required": false
+    }
+  ],
+  "completion_log": {
+    "book": "deck",
+    "entry_code": "PILOTAGE_CHECKLIST",
+    "title": "Pilotage checklist completed",
+    "fields": {
+      "latitude": {
+        "source": "nmea",
+        "key": "latitude",
+        "unit": "deg"
+      },
+      "longitude": {
+        "source": "nmea",
+        "key": "longitude",
+        "unit": "deg"
+      },
+      "checklist": {
+        "source": "constant",
+        "value": "deck.pilotage v1"
+      },
+      "result": {
+        "source": "run",
+        "key": "summary"
+      },
+      "run_ref": {
+        "source": "run",
+        "key": "run_ref"
+      }
+    }
+  }
+}

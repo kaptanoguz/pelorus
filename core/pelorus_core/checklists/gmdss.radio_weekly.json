@@ -1,0 +1,47 @@
+{
+  "template_id": "gmdss.radio_weekly",
+  "version": 1,
+  "title": "Radio tests every week",
+  "category": "Radio",
+  "description": "Weekly test of the radio station.",
+  "priority": "medium",
+  "scope": "any",
+  "form_note": "In accordance with SOLAS and STCW. The radio operator with primary responsibility for radio communications during distress incidents carries these out. Each test line goes to the GMDSS radio log.",
+  "master_verifies": false,
+  "logs_under": [],
+  "items": [
+    {
+      "item_id": "1.1",
+      "text": "DSC facilities tested by a test call when within range of a coast station fitted with DSC (if out of range for a week, at the first opportunity)",
+      "section": "Radio tests every week",
+      "kind": "yes_no",
+      "hint": "Yes = satisfactory"
+    },
+    {
+      "item_id": "1.2",
+      "text": "Reserve source of energy tested, where it is not a battery (for example a motor generator)",
+      "section": "Radio tests every week",
+      "kind": "yes_no",
+      "hint": "Yes = satisfactory"
+    }
+  ],
+  "completion_log": {
+    "book": "gmdss",
+    "entry_code": "GMDSS_TEST",
+    "title": "Radio tests every week",
+    "fields": {
+      "test": {
+        "source": "constant",
+        "value": "Weekly test: DSC"
+      },
+      "result": {
+        "source": "run",
+        "key": "satisfactory"
+      },
+      "details": {
+        "source": "run",
+        "key": "exceptions"
+      }
+    }
+  }
+}

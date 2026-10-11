@@ -260,7 +260,11 @@ export interface AssignedChecklist {
   category: string;
   priority: "high" | "medium" | "low";
   description: string;
+  /** When the form is used: any time, at sea, at anchor or in port. */
+  scope: ChecklistScope;
 }
+
+export type ChecklistScope = "any" | "sea" | "anchor" | "port";
 
 /** core: checklist_api.RunView. One run with the item texts; `pending_entry_id` is the draft the last step opened. */
 export interface ChecklistRun {
@@ -273,7 +277,17 @@ export interface ChecklistRun {
   started_at: string;
   items: ChecklistRunItem[];
   pending_entry_id: string | null;
+  category?: string;
+  description?: string;
+  scope?: ChecklistScope;
+  /** The note printed at the foot of the company form. */
+  form_note?: string;
+  /** The Master verifies the form (page countersign). */
+  master_verifies?: boolean;
 }
+
+/** check: done / not applicable. The others carry an answer (yes or no, a number, a choice, text). */
+export type ChecklistItemKind = "check" | "yes_no" | "text" | "number" | "choice";
 
 export interface ChecklistRunItem {
   item_id: string;
@@ -282,7 +296,15 @@ export interface ChecklistRunItem {
   /** Completing it opens a pending log entry; the note becomes its text. */
   is_log_trigger: boolean;
   status: ItemStatus;
+  /** The remark of a ticked item, or the reason an item is not applicable. */
   note: string;
+  /** Heading of the group on the company form. */
+  section?: string;
+  kind?: ChecklistItemKind;
+  unit?: string | null;
+  choices?: string[];
+  hint?: string;
+  answer?: string;
 }
 
 /**
@@ -703,13 +725,15 @@ export interface SensorFieldRequest {
 
 /** GET /v1/form-options: a pick list for one field of a manual entry form (core form_options.py). */
 export interface FieldOptions {
-  source: "ports" | "tanks" | "crew" | "choices";
+  source: "ports" | "tanks" | "crew" | "choices" | "checklists";
   options: string[];
   /** Several values may be picked; they are sent joined by ", ". */
   multi: boolean;
   /** Wider list for "not in the plan" (the cargo form only). */
   all_options: string[];
   default: string | null;
+  /** Checklist templates a "checklists" field cites, the one that fits the ship first. */
+  templates?: string[];
 }
 
 export interface FormOptions {

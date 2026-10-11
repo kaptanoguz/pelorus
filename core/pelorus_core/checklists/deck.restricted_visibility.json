@@ -1,0 +1,120 @@
+{
+  "template_id": "deck.restricted_visibility",
+  "version": 1,
+  "title": "Restricted visibility",
+  "category": "Navigation",
+  "description": "Checks while the ship navigates in restricted visibility.",
+  "priority": "high",
+  "scope": "sea",
+  "form_note": "Complete this list during the voyage in restricted visibility. The completion is recorded in the deck log.",
+  "master_verifies": false,
+  "logs_under": [],
+  "items": [
+    {
+      "item_id": "1.1",
+      "text": "Radar, ARPA or other plotting facilities",
+      "section": "Equipment checked and fully operational"
+    },
+    {
+      "item_id": "1.2",
+      "text": "VHF",
+      "section": "Equipment checked and fully operational"
+    },
+    {
+      "item_id": "1.3",
+      "text": "AIS",
+      "section": "Equipment checked and fully operational"
+    },
+    {
+      "item_id": "1.4",
+      "text": "Fog signalling apparatus",
+      "section": "Equipment checked and fully operational"
+    },
+    {
+      "item_id": "1.5",
+      "text": "Navigation lights",
+      "section": "Equipment checked and fully operational"
+    },
+    {
+      "item_id": "1.6",
+      "text": "Echo sounder, if in shallow waters",
+      "section": "Equipment checked and fully operational"
+    },
+    {
+      "item_id": "1.7",
+      "text": "Watertight doors, if fitted",
+      "section": "Equipment checked and fully operational"
+    },
+    {
+      "item_id": "2.1",
+      "text": "Master informed of reduced visibility as required in the Master's standing orders and the SMS",
+      "section": "Actions"
+    },
+    {
+      "item_id": "2.2",
+      "text": "Engine room informed and the engines put on standby for immediate manoeuvres",
+      "section": "Actions"
+    },
+    {
+      "item_id": "2.3",
+      "text": "Look-out(s) posted and a helmsman on standby",
+      "section": "Actions"
+    },
+    {
+      "item_id": "2.4",
+      "text": "Hand steering selected (if applicable)",
+      "section": "Actions"
+    },
+    {
+      "item_id": "2.5",
+      "text": "Bridge manning levels increased, as necessary",
+      "section": "Actions"
+    },
+    {
+      "item_id": "2.6",
+      "text": "If the ship's position is in doubt, the possibility of anchoring considered",
+      "section": "Actions"
+    },
+    {
+      "item_id": "2.7",
+      "text": "COLREGS complied with, particularly rules 19, 35, 5 and 6, and proceeding at a safe speed",
+      "section": "Actions"
+    },
+    {
+      "item_id": "2.8",
+      "text": "Other checks",
+      "section": "Actions",
+      "kind": "text",
+      "required": false
+    }
+  ],
+  "completion_log": {
+    "book": "deck",
+    "entry_code": "RESTRICTED_VISIBILITY_CHECKLIST",
+    "title": "Restricted visibility checklist completed",
+    "fields": {
+      "latitude": {
+        "source": "nmea",
+        "key": "latitude",
+        "unit": "deg"
+      },
+      "longitude": {
+        "source": "nmea",
+        "key": "longitude",
+        "unit": "deg"
+      },
+      "checklist": {
+        "source": "constant",
+        "value": "deck.restricted_visibility v1"
+      },
+      "result": {
+        "source": "run",
+        "key": "summary"
+      },
+      "run_ref": {
+        "source": "run",
+        "key": "run_ref"
+      }
+    }
+  }
+}

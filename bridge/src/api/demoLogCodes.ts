@@ -290,6 +290,17 @@ export const DEMO_LOG_CODES: LogCode[] = [
         "minimum": null,
         "maximum": null,
         "nmea": null
+      },
+      {
+        "name": "checklist_ref",
+        "label": "Form reference (company checklist)",
+        "kind": "text",
+        "unit": null,
+        "choices": [],
+        "required": false,
+        "minimum": null,
+        "maximum": null,
+        "nmea": null
       }
     ]
   },
@@ -377,6 +388,17 @@ export const DEMO_LOG_CODES: LogCode[] = [
       {
         "name": "anchorage",
         "label": "Anchorage",
+        "kind": "text",
+        "unit": null,
+        "choices": [],
+        "required": false,
+        "minimum": null,
+        "maximum": null,
+        "nmea": null
+      },
+      {
+        "name": "checklist_ref",
+        "label": "Form reference (company checklist)",
         "kind": "text",
         "unit": null,
         "choices": [],
@@ -861,6 +883,31 @@ export const DEMO_LOG_CODES: LogCode[] = [
     "source": "Pelorus deck log code (not an IMO code)",
     "remarks_required": false,
     "fields": [
+      {
+        "name": "direction",
+        "label": "Loading or discharging",
+        "kind": "choice",
+        "unit": null,
+        "choices": [
+          "Loading",
+          "Discharging"
+        ],
+        "required": false,
+        "minimum": null,
+        "maximum": null,
+        "nmea": null
+      },
+      {
+        "name": "port",
+        "label": "Port",
+        "kind": "location",
+        "unit": null,
+        "choices": [],
+        "required": false,
+        "minimum": null,
+        "maximum": null,
+        "nmea": null
+      },
       {
         "name": "operation",
         "label": "Event",
@@ -2058,4 +2105,5 @@ export const DEMO_LOG_CODES: LogCode[] = [
       }
     ]
   }
-];
+]
+;

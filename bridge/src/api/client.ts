@@ -97,7 +97,10 @@ export interface BridgeApi {
   startChecklist(templateId: string, officerId: string): Promise<ChecklistRun>;
   getChecklistRun(runId: string): Promise<ChecklistRun>;
   /** Tick an item. A trigger item opens a PENDING log entry (`pending_entry_id`); `note` is its text. */
-  completeChecklistItem(runId: string, itemId: string, officerId: string, note: string): Promise<ChecklistRun>;
+  /** `answer`: the value of a form item (yes / no, a number, a choice or text); empty for a plain check. */
+  completeChecklistItem(runId: string, itemId: string, officerId: string, note: string, answer?: string): Promise<ChecklistRun>;
+  /** Tick several plain checks at once ("everything in this section is in order"). */
+  completeChecklistItems(runId: string, itemIds: string[], officerId: string): Promise<ChecklistRun>;
   markChecklistItemNotApplicable(runId: string, itemId: string, officerId: string, reason: string): Promise<ChecklistRun>;
   /** Needs every required item done. May open the completion log draft. */
   completeChecklist(runId: string, officerId: string): Promise<ChecklistRun>;

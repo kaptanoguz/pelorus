@@ -1,0 +1,275 @@
+{
+  "template_id": "deck.change_of_watch_sea",
+  "version": 1,
+  "title": "Change of watch at sea",
+  "category": "Watch",
+  "description": "Checks the relieving officer makes before taking over the watch at sea.",
+  "priority": "high",
+  "scope": "sea",
+  "form_note": "All checks are completed before the relieving officer takes over the watch, then the handover is recorded and signed in the deck log. The deck log line cites this form.",
+  "master_verifies": false,
+  "logs_under": [
+    "WATCH_HANDOVER"
+  ],
+  "items": [
+    {
+      "item_id": "1.1",
+      "text": "Standing orders and other special instructions of the Master (night orders) on navigation of the ship; present bridge watch composition",
+      "section": "Relieving officers satisfy themselves personally of"
+    },
+    {
+      "item_id": "1.2",
+      "text": "Sufficient time allowed for night vision to be established",
+      "section": "Relieving officers satisfy themselves personally of"
+    },
+    {
+      "item_id": "1.3",
+      "text": "GMDSS and the deck log up to date",
+      "section": "Relieving officers satisfy themselves personally of"
+    },
+    {
+      "item_id": "1.4",
+      "text": "Passage monitoring status: position, course, speed and draught of the ship",
+      "section": "Relieving officers satisfy themselves personally of"
+    },
+    {
+      "item_id": "1.5",
+      "text": "Air draught and UKC conditions",
+      "section": "Relieving officers satisfy themselves personally of"
+    },
+    {
+      "item_id": "1.6",
+      "text": "Prevailing and predicted tides, currents, weather and visibility, and their effect on course and speed",
+      "section": "Relieving officers satisfy themselves personally of"
+    },
+    {
+      "item_id": "1.7",
+      "text": "Procedures for using the main engines to manoeuvre when on bridge control; status of the engine room watchkeeping arrangements",
+      "section": "Relieving officers satisfy themselves personally of"
+    },
+    {
+      "item_id": "2.1",
+      "text": "Operational condition of all navigational, safety and communication equipment in use or likely to be used during the watch; engine status",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.2",
+      "text": "Course and engine recorders: operational condition checked during the watch",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.3",
+      "text": "AIS: operational condition and status / dynamic information checked during the watch",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.4",
+      "text": "Autopilot and hand steering: operational condition checked during the watch",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.5",
+      "text": "GNSS: operational condition checked during the watch, including against the position on connected equipment (ECDIS, GMDSS, ARPA) for discrepancies",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.6",
+      "text": "Navigation lights, shapes and signals: operational condition checked during the watch",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.7",
+      "text": "Radar and ARPA: operational condition checked during the watch",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.8",
+      "text": "VDR / S-VDR: operational condition checked during the watch",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.9",
+      "text": "Communication equipment (EPIRB, NAVTEX, DSC, VHF, MF-HF): status checked during the watch",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.10",
+      "text": "Propulsion and steering equipment (engine room watch, main engines, generators): status checked during the watch",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.11",
+      "text": "Daylight signalling lamp switch checked at 'off' to prevent heating and deformation",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.12",
+      "text": "Gyro and magnetic compass errors and condition; gyro heading checked against other receivers for discrepancies",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.13",
+      "text": "Presence and movements of ships in sight or known to be in the vicinity; traffic condition",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.14",
+      "text": "Conditions and hazards likely to be met during the watch",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.15",
+      "text": "Effects of heel, trim, water density and squat on under keel clearance",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.16",
+      "text": "Visual check of the voyage plan on the ECDIS (or the backup ECDIS)",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.17",
+      "text": "Alarms likely to be met (from the voyage plan log)",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.18",
+      "text": "Proximity of navigation marks and buoyage",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.19",
+      "text": "Fixing procedures and instructions",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.20",
+      "text": "Current revision of the voyage plan confirmed",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.21",
+      "text": "Any change fully reviewed and authorised in line with the company's navigation policy",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.22",
+      "text": "Upcoming leg of the voyage plan reviewed; automatic scan considered for the part about to be sailed",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.23",
+      "text": "OOW completes the ECDIS setting checks",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.24",
+      "text": "ECDIS display and safety settings and alarm management: leg details for each leg including XTD, anti-grounding look-ahead, shallow contour, safety contour, safety depth",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.25",
+      "text": "Sensor input and alignment on the ECDIS display (GNSS, heading, speed); all available sensors used, no over-reliance on one",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.26",
+      "text": "Appropriate display scale for navigation",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.27",
+      "text": "Display palette set correctly for the watch period",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.28",
+      "text": "Settings the OOW is authorised to change and those to be maintained",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.29",
+      "text": "Procedures for logging changes to settings",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.30",
+      "text": "Criteria for alerting the Master during the watch",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.31",
+      "text": "Backup ECDIS display checked first, then the settings in use on the main ECDIS confirmed",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.32",
+      "text": "Steering gear tested at every manual steering position on the bridge once per watch, with each power unit singly and together",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.33",
+      "text": "BNWAS operational (in operation whenever the ship is under way at sea)",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.34",
+      "text": "Navigational warnings (EGC, NAVTEX) relevant to the passage received, checked, verified, implemented, recorded and exchanged between officers; all warnings acknowledged by every bridge team member",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.35",
+      "text": "Echo sounder tested on all ranges and scales against the depths shown on the chart",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.36",
+      "text": "Status of watertight doors, fire detection system and zones",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.37",
+      "text": "Special deck work in progress and ongoing permits",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.38",
+      "text": "Speed data (log or GNSS) compared with other receivers for discrepancies",
+      "section": "Navigational situation"
+    },
+    {
+      "item_id": "2.39",
+      "text": "MOB safety line arranged so it can be deployed without tangling or snagging",
+      "section": "Navigational situation"
+    }
+  ],
+  "completion_log": {
+    "book": "deck",
+    "entry_code": "WATCH_CHANGE_SEA_CHECKLIST",
+    "title": "Change of watch at sea checklist completed",
+    "fields": {
+      "latitude": {
+        "source": "nmea",
+        "key": "latitude",
+        "unit": "deg"
+      },
+      "longitude": {
+        "source": "nmea",
+        "key": "longitude",
+        "unit": "deg"
+      },
+      "checklist": {
+        "source": "constant",
+        "value": "deck.change_of_watch_sea v1"
+      },
+      "result": {
+        "source": "run",
+        "key": "summary"
+      },
+      "run_ref": {
+        "source": "run",
+        "key": "run_ref"
+      }
+    }
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "template_id": "deck.ecdis_predeparture",
+  "version": 1,
+  "title": "Pre-departure ECDIS sensor and setting checks",
+  "category": "Voyage",
+  "description": "Sensors and settings of the ECDIS checked before departure.",
+  "priority": "high",
+  "scope": "port",
+  "form_note": "Completed before departure. The points are recommendations only: amend the list to the manufacturer's operating manuals and company procedures. Signed by the officer of the watch and the Master.",
+  "master_verifies": true,
+  "logs_under": [],
+  "items": [
+    {
+      "item_id": "1.1",
+      "text": "GPS connected and its data correct",
+      "section": "Sensors"
+    },
+    {
+      "item_id": "1.2",
+      "text": "Gyro compass connected and heading data correct",
+      "section": "Sensors"
+    },
+    {
+      "item_id": "1.3",
+      "text": "AIS connected and AIS data of targets available on screen",
+      "section": "Sensors"
+    },
+    {
+      "item_id": "1.4",
+      "text": "Speed log connected and speed log data correct",
+      "section": "Sensors"
+    },
+    {
+      "item_id": "2.1",
+      "text": "Primary position fixing system set up correctly; ECDIS proven correct by inputting a manual fix",
+      "section": "Settings"
+    },
+    {
+      "item_id": "2.2",
+      "text": "Best available sensor selected as the primary position source",
+      "section": "Settings"
+    },
+    {
+      "item_id": "2.3",
+      "text": "Best available secondary position source selected",
+      "section": "Settings"
+    },
+    {
+      "item_id": "2.4",
+      "text": "Heading reading checked against the ECDIS readout",
+      "section": "Settings"
+    },
+    {
+      "item_id": "2.5",
+      "text": "Log reading checked against the ECDIS readout",
+      "section": "Settings"
+    },
+    {
+      "item_id": "2.6",
+      "text": "SOG or STW set as the speed source",
+      "section": "Settings"
+    },
+    {
+      "item_id": "2.7",
+      "text": "Radar information overlay (RIO) available and ECDIS proven correct",
+      "section": "Settings"
+    },
+    {
+      "item_id": "2.8",
+      "text": "System time configured correctly; correct time zone applied",
+      "section": "Settings"
+    },
+    {
+      "item_id": "2.9",
+      "text": "ECDIS setup replicated on all ECDIS units",
+      "section": "Settings"
+    },
+    {
+      "item_id": "2.10",
+      "text": "System units configured correctly: large distance",
+      "section": "Settings"
+    },
+    {
+      "item_id": "2.11",
+      "text": "System units: small distance",
+      "section": "Settings"
+    },
+    {
+      "item_id": "2.12",
+      "text": "System units: speed",
+      "section": "Settings"
+    },
+    {
+      "item_id": "2.13",
+      "text": "System units: depth",
+      "section": "Settings"
+    },
+    {
+      "item_id": "2.14",
+      "text": "All relevant overlays loaded",
+      "section": "Settings"
+    },
+    {
+      "item_id": "2.15",
+      "text": "Area alerts configured correctly (if the system allows alarm configuration)",
+      "section": "Settings"
+    },
+    {
+      "item_id": "2.16",
+      "text": "Display of layers configured appropriately: Display Category Standard + or Custom (or equivalent)",
+      "section": "Settings"
+    },
+    {
+      "item_id": "2.17",
+      "text": "Docking mode configured correctly",
+      "section": "Settings"
+    },
+    {
+      "item_id": "2.18",
+      "text": "Targets configured correctly",
+      "section": "Settings"
+    },
+    {
+      "item_id": "2.19",
+      "text": "Preferred radar selected",
+      "section": "Settings"
+    },
+    {
+      "item_id": "2.20",
+      "text": "Audible alarm working correctly",
+      "section": "Settings"
+    }
+  ],
+  "completion_log": {
+    "book": "deck",
+    "entry_code": "ECDIS_PREDEPARTURE_CHECK",
+    "title": "Pre-departure ECDIS sensor and setting checks completed",
+    "fields": {
+      "latitude": {
+        "source": "nmea",
+        "key": "latitude",
+        "unit": "deg"
+      },
+      "longitude": {
+        "source": "nmea",
+        "key": "longitude",
+        "unit": "deg"
+      },
+      "checklist": {
+        "source": "constant",
+        "value": "deck.ecdis_predeparture v1"
+      },
+      "result": {
+        "source": "run",
+        "key": "summary"
+      },
+      "run_ref": {
+        "source": "run",
+        "key": "run_ref"
+      }
+    }
+  }
+}

@@ -1,0 +1,153 @@
+{
+  "template_id": "deck.coastal_waters",
+  "version": 1,
+  "title": "Navigation in coastal waters",
+  "category": "Navigation",
+  "description": "Factors taken into account when preparing and keeping a passage in coastal waters.",
+  "priority": "medium",
+  "scope": "sea",
+  "form_note": "Complete the items separately before and during the passage, as each check requires. The completion is recorded in the deck log.",
+  "master_verifies": false,
+  "logs_under": [],
+  "items": [
+    {
+      "item_id": "1.1",
+      "text": "Advice and recommendations in the sailing directions",
+      "section": "Taken into consideration in the passage plan"
+    },
+    {
+      "item_id": "1.2",
+      "text": "Ship's draught in relation to the available water depths",
+      "section": "Taken into consideration in the passage plan"
+    },
+    {
+      "item_id": "1.3",
+      "text": "Effect of squat on under-keel clearance in shallow water",
+      "section": "Taken into consideration in the passage plan"
+    },
+    {
+      "item_id": "1.4",
+      "text": "Tides and currents",
+      "section": "Taken into consideration in the passage plan"
+    },
+    {
+      "item_id": "1.5",
+      "text": "Weather monitored, particularly in areas prone to poor visibility",
+      "section": "Taken into consideration in the passage plan"
+    },
+    {
+      "item_id": "1.6",
+      "text": "Available navigational aids and their accuracy",
+      "section": "Taken into consideration in the passage plan"
+    },
+    {
+      "item_id": "1.7",
+      "text": "Largest scale ENCs used, with no-go areas, conspicuous points for parallel indexing (reciprocal course lines and distances), wheel-over positions, abort position, critical points and escape routes / anchorages inserted",
+      "section": "Taken into consideration in the passage plan"
+    },
+    {
+      "item_id": "1.8",
+      "text": "Position-fixing methods to be used",
+      "section": "Taken into consideration in the passage plan"
+    },
+    {
+      "item_id": "1.9",
+      "text": "Bridge watch condition and engine room status appropriate",
+      "section": "Taken into consideration in the passage plan"
+    },
+    {
+      "item_id": "1.10",
+      "text": "MSI monitored and plotted as appropriate",
+      "section": "Taken into consideration in the passage plan"
+    },
+    {
+      "item_id": "1.11",
+      "text": "Ship's position fixed regularly and cross-referenced at appropriate intervals",
+      "section": "Taken into consideration in the passage plan"
+    },
+    {
+      "item_id": "1.12",
+      "text": "ECDIS anti-grounding cone, safety depth and safety contour settings and alarms checked and updated",
+      "section": "Taken into consideration in the passage plan"
+    },
+    {
+      "item_id": "1.13",
+      "text": "Daylight / night-time passing of danger points",
+      "section": "Taken into consideration in the passage plan"
+    },
+    {
+      "item_id": "1.14",
+      "text": "Traffic likely to be encountered: flow, type, volume",
+      "section": "Taken into consideration in the passage plan"
+    },
+    {
+      "item_id": "1.15",
+      "text": "Requirements of traffic separation and routeing schemes",
+      "section": "Taken into consideration in the passage plan"
+    },
+    {
+      "item_id": "1.16",
+      "text": "Ship security considerations regarding piracy or armed attack",
+      "section": "Taken into consideration in the passage plan"
+    },
+    {
+      "item_id": "1.17",
+      "text": "Local / coastal warning broadcasts monitored",
+      "section": "Taken into consideration in the passage plan"
+    },
+    {
+      "item_id": "1.18",
+      "text": "Participation in area reporting systems, including VTS",
+      "section": "Taken into consideration in the passage plan"
+    },
+    {
+      "item_id": "1.19",
+      "text": "Courses laid well clear of obstructions",
+      "section": "Taken into consideration in the passage plan"
+    },
+    {
+      "item_id": "1.20",
+      "text": "Ship's position plotted at regular intervals",
+      "section": "Taken into consideration in the passage plan"
+    },
+    {
+      "item_id": "1.21",
+      "text": "All traffic in the vicinity plotted on radar / ARPA; positions and CPA reported continuously",
+      "section": "Taken into consideration in the passage plan"
+    },
+    {
+      "item_id": "1.22",
+      "text": "Radar performance and heading line, echo sounder (depth alarm set to UKC) and gyro / magnetic compass accuracy checked regularly",
+      "section": "Taken into consideration in the passage plan"
+    }
+  ],
+  "completion_log": {
+    "book": "deck",
+    "entry_code": "COASTAL_WATERS_CHECKLIST",
+    "title": "Coastal waters checklist completed",
+    "fields": {
+      "latitude": {
+        "source": "nmea",
+        "key": "latitude",
+        "unit": "deg"
+      },
+      "longitude": {
+        "source": "nmea",
+        "key": "longitude",
+        "unit": "deg"
+      },
+      "checklist": {
+        "source": "constant",
+        "value": "deck.coastal_waters v1"
+      },
+      "result": {
+        "source": "run",
+        "key": "summary"
+      },
+      "run_ref": {
+        "source": "run",
+        "key": "run_ref"
+      }
+    }
+  }
+}

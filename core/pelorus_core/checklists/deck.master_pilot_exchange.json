@@ -1,0 +1,453 @@
+{
+  "template_id": "deck.master_pilot_exchange",
+  "version": 1,
+  "title": "Master / pilot information exchange",
+  "category": "Pilotage",
+  "description": "Ship identity, pilot boarding, ship particulars, berth and tug details, UKC and passage plan exchanged with the pilot.",
+  "priority": "high",
+  "scope": "port",
+  "form_note": "Any amendment to the passage plan discussed with the pilot is agreed and verified by the Master. POB and Master / pilot exchange times are recorded from the actual time of completion. Signed by the pilot and the Master.",
+  "master_verifies": true,
+  "logs_under": [],
+  "items": [
+    {
+      "item_id": "1.1",
+      "text": "Name of ship",
+      "section": "Ship identity",
+      "kind": "text"
+    },
+    {
+      "item_id": "1.2",
+      "text": "Call sign",
+      "section": "Ship identity",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "1.3",
+      "text": "Flag",
+      "section": "Ship identity",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "1.4",
+      "text": "Ship's agent",
+      "section": "Ship identity",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "1.5",
+      "text": "Year built",
+      "section": "Ship identity",
+      "kind": "number",
+      "unit": "year",
+      "required": false
+    },
+    {
+      "item_id": "1.6",
+      "text": "IMO number",
+      "section": "Ship identity",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "1.7",
+      "text": "Cargo type",
+      "section": "Ship identity",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "1.8",
+      "text": "Ship type",
+      "section": "Ship identity",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "1.9",
+      "text": "Last port",
+      "section": "Ship identity",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "1.10",
+      "text": "Additional communication information",
+      "section": "Ship identity",
+      "kind": "text",
+      "hint": "Mobile, telephone, e-mail, other",
+      "required": false
+    },
+    {
+      "item_id": "2.1",
+      "text": "ETA to the pilot station",
+      "section": "Pilot boarding",
+      "kind": "text",
+      "hint": "UTC / LT",
+      "required": false
+    },
+    {
+      "item_id": "2.2",
+      "text": "Pilot's ETA to the boarding station",
+      "section": "Pilot boarding",
+      "kind": "text",
+      "hint": "UTC / LT",
+      "required": false
+    },
+    {
+      "item_id": "2.3",
+      "text": "Embarkation side",
+      "section": "Pilot boarding",
+      "kind": "choice",
+      "choices": [
+        "Port",
+        "Starboard",
+        "To be advised"
+      ],
+      "required": false
+    },
+    {
+      "item_id": "2.4",
+      "text": "Approach course and speed",
+      "section": "Pilot boarding",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "2.5",
+      "text": "Requested boarding arrangement",
+      "section": "Pilot boarding",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "2.6",
+      "text": "Position where the pilot will board",
+      "section": "Pilot boarding",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "3.1",
+      "text": "Air draft",
+      "section": "Ship particulars",
+      "kind": "number",
+      "unit": "m",
+      "required": false
+    },
+    {
+      "item_id": "3.2",
+      "text": "Draft forward (SW)",
+      "section": "Ship particulars",
+      "kind": "number",
+      "unit": "m",
+      "required": false
+    },
+    {
+      "item_id": "3.3",
+      "text": "Draft aft",
+      "section": "Ship particulars",
+      "kind": "number",
+      "unit": "m",
+      "required": false
+    },
+    {
+      "item_id": "3.4",
+      "text": "Draft mid",
+      "section": "Ship particulars",
+      "kind": "number",
+      "unit": "m",
+      "required": false
+    },
+    {
+      "item_id": "3.5",
+      "text": "Displacement",
+      "section": "Ship particulars",
+      "kind": "number",
+      "unit": "t",
+      "required": false
+    },
+    {
+      "item_id": "3.6",
+      "text": "Deadweight",
+      "section": "Ship particulars",
+      "kind": "number",
+      "unit": "t",
+      "required": false
+    },
+    {
+      "item_id": "3.7",
+      "text": "Gross tonnage",
+      "section": "Ship particulars",
+      "kind": "number",
+      "unit": "t",
+      "required": false
+    },
+    {
+      "item_id": "3.8",
+      "text": "Net tonnage",
+      "section": "Ship particulars",
+      "kind": "number",
+      "unit": "t",
+      "required": false
+    },
+    {
+      "item_id": "3.9",
+      "text": "LOA",
+      "section": "Ship particulars",
+      "kind": "number",
+      "unit": "m",
+      "required": false
+    },
+    {
+      "item_id": "3.10",
+      "text": "Beam",
+      "section": "Ship particulars",
+      "kind": "number",
+      "unit": "m",
+      "required": false
+    },
+    {
+      "item_id": "3.11",
+      "text": "Bulbous bow",
+      "section": "Ship particulars",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "3.12",
+      "text": "Anchor, port: shackles",
+      "section": "Ship particulars",
+      "kind": "number",
+      "unit": "shackles",
+      "required": false
+    },
+    {
+      "item_id": "3.13",
+      "text": "Anchor, starboard: shackles",
+      "section": "Ship particulars",
+      "kind": "number",
+      "unit": "shackles",
+      "required": false
+    },
+    {
+      "item_id": "3.14",
+      "text": "Anchors ready to use",
+      "section": "Ship particulars",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "3.15",
+      "text": "Steering and main propulsion details are given on the pilot card",
+      "section": "Ship particulars"
+    },
+    {
+      "item_id": "4.1",
+      "text": "Intended berth and berthing prospects",
+      "section": "Berth and tug details",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "4.2",
+      "text": "Side alongside",
+      "section": "Berth and tug details",
+      "kind": "choice",
+      "choices": [
+        "Port",
+        "Starboard"
+      ],
+      "required": false
+    },
+    {
+      "item_id": "4.3",
+      "text": "Estimated transit time to the berth",
+      "section": "Berth and tug details",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "4.4",
+      "text": "Tug rendezvous position",
+      "section": "Berth and tug details",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "4.5",
+      "text": "Number of tugs",
+      "section": "Berth and tug details",
+      "kind": "number",
+      "unit": "tugs",
+      "required": false
+    },
+    {
+      "item_id": "4.6",
+      "text": "Tug arrangement",
+      "section": "Berth and tug details",
+      "kind": "text",
+      "hint": "SWL of the tugs' lines, if applicable",
+      "required": false
+    },
+    {
+      "item_id": "4.7",
+      "text": "Total bollard pull",
+      "section": "Berth and tug details",
+      "kind": "number",
+      "unit": "t",
+      "required": false
+    },
+    {
+      "item_id": "4.8",
+      "text": "Mooring boat details",
+      "section": "Berth and tug details",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "4.9",
+      "text": "Tug push points and/or strong points to be used",
+      "section": "Berth and tug details",
+      "kind": "text",
+      "hint": "Discuss and agree the places",
+      "required": false
+    },
+    {
+      "item_id": "4.10",
+      "text": "Local weather and sea condition at the pilot boarding station on arrival",
+      "section": "Berth and tug details",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "4.11",
+      "text": "Tidal information: heights and times",
+      "section": "Berth and tug details",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "4.12",
+      "text": "Expected currents",
+      "section": "Berth and tug details",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "4.13",
+      "text": "Forecast weather",
+      "section": "Berth and tug details",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "5.1",
+      "text": "A. Ocean passages and open seas: calculated UKC (minimum 50% of the maximum current static draft)",
+      "section": "Under keel clearance",
+      "kind": "number",
+      "unit": "m",
+      "required": false
+    },
+    {
+      "item_id": "5.2",
+      "text": "B. At sea other than A, at open sea terminals, at anchor, on SPM / CBM: calculated UKC (minimum 10% of the maximum current static draft)",
+      "section": "Under keel clearance",
+      "kind": "number",
+      "unit": "m",
+      "required": false
+    },
+    {
+      "item_id": "5.3",
+      "text": "C. Moored: calculated UKC (beam under 20 m: minimum 0.3 m at low tide; 20 m or more: minimum 1.5% of the extreme breadth)",
+      "section": "Under keel clearance",
+      "kind": "number",
+      "unit": "m",
+      "required": false
+    },
+    {
+      "item_id": "6.1",
+      "text": "Details of the passage plan, including abort points and emergency plans",
+      "section": "Passage plan and regulations",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "6.2",
+      "text": "Regulations: VTS reporting, anchor and look-out attendance, maximum allowable draught",
+      "section": "Passage plan and regulations",
+      "kind": "text",
+      "required": false
+    },
+    {
+      "item_id": "6.3",
+      "text": "Other important details",
+      "section": "Passage plan and regulations",
+      "kind": "text",
+      "hint": "Navigation hazards, ship movements, berthing restrictions, manoeuvring peculiarities",
+      "required": false
+    },
+    {
+      "item_id": "7.1",
+      "text": "Mooring operation details and plan agreed and completed on the pilot card",
+      "section": "Confirmed",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "7.2",
+      "text": "ECDIS safety parameters attached to the pilot card",
+      "section": "Confirmed",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "7.3",
+      "text": "Completed UKC form for critical locations attached to the pilot card and exchanged with the pilot",
+      "section": "Confirmed",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "7.4",
+      "text": "Pilot on board (POB) time",
+      "section": "Confirmed",
+      "kind": "text",
+      "hint": "Actual time"
+    },
+    {
+      "item_id": "7.5",
+      "text": "Master / pilot exchange completed at",
+      "section": "Confirmed",
+      "kind": "text",
+      "hint": "Actual time of completion"
+    }
+  ],
+  "completion_log": {
+    "book": "deck",
+    "entry_code": "MASTER_PILOT_EXCHANGE",
+    "title": "Master / pilot information exchange completed",
+    "fields": {
+      "latitude": {
+        "source": "nmea",
+        "key": "latitude",
+        "unit": "deg"
+      },
+      "longitude": {
+        "source": "nmea",
+        "key": "longitude",
+        "unit": "deg"
+      },
+      "checklist": {
+        "source": "constant",
+        "value": "deck.master_pilot_exchange v1"
+      },
+      "result": {
+        "source": "run",
+        "key": "summary"
+      },
+      "run_ref": {
+        "source": "run",
+        "key": "run_ref"
+      }
+    }
+  }
+}

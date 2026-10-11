@@ -1,43 +1,155 @@
 {
   "template_id": "deck.pre_departure",
-  "version": 1,
-  "title": "Pre-departure navigation checklist",
-  "category": "Navigation",
+  "version": 2,
+  "title": "Preparation for sea",
+  "category": "Voyage",
+  "description": "Bridge checklist before sailing: passage plan, equipment, steering gear, ship secure, departure decision.",
   "priority": "high",
-  "description": "Steering gear, engines, bridge equipment and passage plan before sailing. Items are Pelorus's own; not checked against SOLAS or company procedure.",
+  "scope": "port",
+  "form_note": "Complete this list 6 hours before departure, or at a suitable time before departure.",
+  "master_verifies": true,
+  "logs_under": [],
   "items": [
     {
-      "item_id": "passage_plan",
-      "text": "Passage plan approved by the master and briefed to the bridge team"
+      "item_id": "1.1",
+      "text": "Berth-to-berth passage plan for the intended passage prepared and on the bridge, route plotted on up-to-date charts of suitable scale (paper or electronic)",
+      "section": "Passage plan"
     },
     {
-      "item_id": "charts_ecdis",
-      "text": "ECDIS route checked, safety settings set, charts and notices up to date"
+      "item_id": "1.2",
+      "text": "Passage plan checked and approved by the Master",
+      "section": "Passage plan"
     },
     {
-      "item_id": "clocks",
-      "text": "Bridge clocks and ECDIS time agree with GNSS UTC"
+      "item_id": "1.3",
+      "text": "Passage plan briefed to the bridge team",
+      "section": "Passage plan"
     },
     {
-      "item_id": "compass_error",
-      "text": "Gyro and magnetic compass compared, error entered in the compass book"
+      "item_id": "1.4",
+      "text": "Route displayed on ECDIS and/or other electronic navigation aids",
+      "section": "Passage plan"
     },
     {
-      "item_id": "bridge_equipment",
-      "text": "Radar, AIS, echo sounder, VHF and bridge alarms working"
+      "item_id": "1.5",
+      "text": "Up-to-date charts and nautical publications available",
+      "section": "Passage plan"
     },
     {
-      "item_id": "navigation_lights",
-      "text": "Navigation lights and shapes correct for the condition"
+      "item_id": "1.6",
+      "text": "Latest Notices to Mariners, week number",
+      "section": "Passage plan",
+      "kind": "text",
+      "hint": "e.g. 41/2026",
+      "required": false
     },
     {
-      "item_id": "whistle_test",
-      "text": "Whistle tested",
+      "item_id": "1.7",
+      "text": "Corrections applied to",
+      "section": "Passage plan",
+      "kind": "text",
+      "hint": "AVCS, ADP, paper charts and publications, eNP",
+      "required": false
+    },
+    {
+      "item_id": "2.1",
+      "text": "Gyro and magnetic compasses and repeaters, including the repeater in the steering gear room",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.2",
+      "text": "Engines, including the ahead and astern test (pitch astern where fitted)",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.3",
+      "text": "Bridge equipment (binoculars, parallel rulers and the like)",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.4",
+      "text": "RPM and rate-of-turn indicators",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.5",
+      "text": "Traffic likely to be encountered",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.6",
+      "text": "Thruster controls and indicators, if fitted",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.7",
+      "text": "Bridge movement book, course and engine movement recorders and GMDSS log book",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.8",
+      "text": "Controllable pitch propeller controls and indicators, if fitted",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.9",
+      "text": "Anchors, cables and winches. Safety features of a mooring winch (emergency stop, overload protection, limit switches, guards) tested before use",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.10",
+      "text": "Emergency engine stops",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.11",
+      "text": "Electronic position fixing systems",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.12",
+      "text": "Bridge to engine room and bridge to mooring station communications (portable radios)",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.13",
+      "text": "ECDIS and other electronic navigation aids",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.14",
+      "text": "Sensor input and alignment on the ECDIS display (GNSS, heading, speed); all available sensors used, no over-reliance on one",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.15",
+      "text": "Echo sounder (switched on, zero adjustment checked)",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.16",
+      "text": "Deck power",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.17",
+      "text": "AIS, voyage data updated and correct",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.18",
+      "text": "VHF radio communications with the port authority",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.19",
+      "text": "Navigation lights (searchlights, signalling lamp, morse light), shapes, sound signals (whistle, fog bell, gong) and flags",
+      "section": "Equipment checked, tested and synchronised",
       "is_log_trigger": true,
       "log_template": {
         "book": "deck",
         "entry_code": "WHISTLE_TEST",
-        "title": "Whistle tested",
+        "title": "Whistle and signals tested",
         "fields": {
           "result": {
             "source": "item_note"
@@ -46,14 +158,146 @@
       }
     },
     {
-      "item_id": "steering_gear_test",
-      "text": "Steering gear tested: both pumps, full movement, emergency steering communication",
+      "item_id": "2.20",
+      "text": "Radar(s) and ARPA",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.21",
+      "text": "Speed and distance recorder",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.22",
+      "text": "Clocks synchronised with the engine room",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.23",
+      "text": "Window wipers and clear view screens",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.24",
+      "text": "VDR / S-VDR",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.25",
+      "text": "BNWAS and LRIT",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "2.26",
+      "text": "Sound reception system",
+      "section": "Equipment checked, tested and synchronised"
+    },
+    {
+      "item_id": "3.1",
+      "text": "Bridge to steering gear compartment communications checked",
+      "section": "Steering gear (recorded in the log book)"
+    },
+    {
+      "item_id": "3.2",
+      "text": "Steering gear and linkages visually inspected for damage",
+      "section": "Steering gear (recorded in the log book)"
+    },
+    {
+      "item_id": "3.3",
+      "text": "Main steering gear tested and working",
+      "section": "Steering gear (recorded in the log book)"
+    },
+    {
+      "item_id": "3.4",
+      "text": "Auxiliary steering gear tested and working",
+      "section": "Steering gear (recorded in the log book)"
+    },
+    {
+      "item_id": "3.5",
+      "text": "Remote steering gear control systems tested and working",
+      "section": "Steering gear (recorded in the log book)"
+    },
+    {
+      "item_id": "3.6",
+      "text": "Steering positions on the bridge tested and working",
+      "section": "Steering gear (recorded in the log book)"
+    },
+    {
+      "item_id": "3.7",
+      "text": "Automatic isolating arrangements and other automatic equipment",
+      "section": "Steering gear (recorded in the log book)"
+    },
+    {
+      "item_id": "3.8",
+      "text": "All rudder angle indicator repeaters show the correct rudder position",
+      "section": "Steering gear (recorded in the log book)"
+    },
+    {
+      "item_id": "3.9",
+      "text": "Remote steering control system power failure alarms",
+      "section": "Steering gear (recorded in the log book)"
+    },
+    {
+      "item_id": "3.10",
+      "text": "Steering gear power unit failure alarms",
+      "section": "Steering gear (recorded in the log book)"
+    },
+    {
+      "item_id": "3.11",
+      "text": "Emergency power supply",
+      "section": "Steering gear (recorded in the log book)"
+    },
+    {
+      "item_id": "3.12",
+      "text": "Full rudder movement according to the required capability of the steering gear",
+      "section": "Steering gear (recorded in the log book)"
+    },
+    {
+      "item_id": "3.13",
+      "text": "Pump 1: hard over to hard over, port to starboard",
+      "section": "Steering gear (recorded in the log book)",
+      "kind": "number",
+      "unit": "s",
+      "required": false
+    },
+    {
+      "item_id": "3.14",
+      "text": "Pump 1: hard over to hard over, starboard to port",
+      "section": "Steering gear (recorded in the log book)",
+      "kind": "number",
+      "unit": "s",
+      "required": false
+    },
+    {
+      "item_id": "3.15",
+      "text": "Pump 2: hard over to hard over, port to starboard",
+      "section": "Steering gear (recorded in the log book)",
+      "kind": "number",
+      "unit": "s",
+      "required": false
+    },
+    {
+      "item_id": "3.16",
+      "text": "Pump 2: hard over to hard over, starboard to port",
+      "section": "Steering gear (recorded in the log book)",
+      "kind": "number",
+      "unit": "s",
+      "required": false
+    },
+    {
+      "item_id": "3.17",
+      "text": "Hard-over to hard-over timing checked with each power unit singly and together, consistent with previous tests (write the result)",
+      "section": "Steering gear (recorded in the log book)",
+      "hint": "Writes a deck log line (steering gear test).",
       "is_log_trigger": true,
       "log_template": {
         "book": "deck",
         "entry_code": "STEERING_GEAR_TEST",
-        "title": "Steering gear tested before departure",
+        "title": "Steering gear tested",
         "fields": {
+          "result": {
+            "source": "item_note"
+          },
           "latitude": {
             "source": "nmea",
             "key": "latitude",
@@ -63,31 +307,160 @@
             "source": "nmea",
             "key": "longitude",
             "unit": "deg"
-          },
-          "result": {
-            "source": "item_note"
           }
         }
       }
     },
     {
-      "item_id": "engine_test",
-      "text": "Main engine tested ahead and astern with the engine room"
+      "item_id": "4.1",
+      "text": "Cargo and cargo handling equipment secure",
+      "section": "Ship secure for sea"
     },
     {
-      "item_id": "drafts_entered",
-      "text": "Departure drafts read and entered"
+      "item_id": "4.2",
+      "text": "All hull openings secure and watertight",
+      "section": "Ship secure for sea"
     },
     {
-      "item_id": "anchors_secured",
-      "text": "Anchors secured for sea",
+      "item_id": "4.3",
+      "text": "Cargo and passenger details available",
+      "section": "Ship secure for sea"
+    },
+    {
+      "item_id": "4.4",
+      "text": "Watertight doors closed",
+      "section": "Ship secure for sea"
+    },
+    {
+      "item_id": "4.5",
+      "text": "Stability and draught information available",
+      "section": "Ship secure for sea"
+    },
+    {
+      "item_id": "5.1",
+      "text": "All crew on board and all shore personnel ashore",
+      "section": "Before sailing"
+    },
+    {
+      "item_id": "5.2",
+      "text": "Security and stowaway searches carried out (Stowaway and contraband search record)",
+      "section": "Before sailing"
+    },
+    {
+      "item_id": "5.3",
+      "text": "Necessary personnel sufficiently rested",
+      "section": "Before sailing"
+    },
+    {
+      "item_id": "5.4",
+      "text": "Bridge team fit for duty",
+      "section": "Before sailing"
+    },
+    {
+      "item_id": "5.5",
+      "text": "Anchors cleared away",
+      "section": "Before sailing"
+    },
+    {
+      "item_id": "5.6",
+      "text": "Engine room ready",
+      "section": "Before sailing"
+    },
+    {
+      "item_id": "5.7",
+      "text": "Mooring stations manned and ready",
+      "section": "Before sailing"
+    },
+    {
+      "item_id": "5.8",
+      "text": "MSI checked and communicated to the bridge team",
+      "section": "Before sailing"
+    },
+    {
+      "item_id": "5.9",
+      "text": "Pressure on the fire main",
+      "section": "Before sailing"
+    },
+    {
+      "item_id": "5.10",
+      "text": "Pilot card prepared",
+      "section": "Before sailing"
+    },
+    {
+      "item_id": "5.11",
+      "text": "Master / pilot information exchange form completed",
+      "section": "Before sailing"
+    },
+    {
+      "item_id": "5.12",
+      "text": "Pilot embarkation and disembarkation arrangements in place",
+      "section": "Before sailing"
+    },
+    {
+      "item_id": "5.13",
+      "text": "Pilot boarding time confirmed",
+      "section": "Before sailing"
+    },
+    {
+      "item_id": "5.14",
+      "text": "Port and VTS channels monitored",
+      "section": "Before sailing"
+    },
+    {
+      "item_id": "5.15",
+      "text": "Port, VTS and pilot advised of any special requirements",
+      "section": "Before sailing"
+    },
+    {
+      "item_id": "5.16",
+      "text": "Preparations for pilotage complete",
+      "section": "Before sailing"
+    },
+    {
+      "item_id": "5.17",
+      "text": "River, canal or similar waters: bridge team aware of the hazards (mud and foreign objects can block the sea chest filters, causing an engine slowdown or shutdown and loss of steering). Hazards and contingency actions discussed. Engine room remote alarms on the bridge are the early warning; on a rising cooling water temperature reduce speed or slow the engine",
+      "section": "Before sailing"
+    },
+    {
+      "item_id": "5.18",
+      "text": "Pre-unmooring tool-box talk completed; snap-back zones identified and reviewed for the mooring configuration with all the team",
+      "section": "Before sailing"
+    },
+    {
+      "item_id": "5.19",
+      "text": "Pre-departure briefing attendance",
+      "section": "Before sailing",
+      "kind": "text",
+      "hint": "Names",
+      "required": false
+    },
+    {
+      "item_id": "6.1",
+      "text": "Decision to depart from port",
+      "section": "Other checks",
+      "kind": "yes_no"
+    },
+    {
+      "item_id": "6.2",
+      "text": "Unmooring debriefing attendance",
+      "section": "Other checks",
+      "kind": "text",
+      "hint": "Names",
+      "required": false
+    },
+    {
+      "item_id": "6.3",
+      "text": "Issues or lessons learnt during unmooring",
+      "section": "Other checks",
+      "kind": "text",
+      "hint": "Record them in the company's reporting system",
       "required": false
     }
   ],
   "completion_log": {
     "book": "deck",
     "entry_code": "PRE_DEPARTURE_CHECKLIST",
-    "title": "Pre-departure checklist completed",
+    "title": "Preparation for sea checklist completed",
     "fields": {
       "latitude": {
         "source": "nmea",
@@ -99,14 +472,17 @@
         "key": "longitude",
         "unit": "deg"
       },
-      "sog": {
-        "source": "nmea",
-        "key": "sog_kn",
-        "unit": "kn"
-      },
       "checklist": {
         "source": "constant",
-        "value": "deck.pre_departure v1"
+        "value": "deck.pre_departure v2"
+      },
+      "result": {
+        "source": "run",
+        "key": "summary"
+      },
+      "run_ref": {
+        "source": "run",
+        "key": "run_ref"
       }
     }
   }

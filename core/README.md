@@ -83,6 +83,21 @@ already has an open run returns that run. Templates are
 server refuses to start if a log template names a field its deck or engine
 code does not have, since the draft would fail at approval.
 
+Items can be `check`, `yes_no`, `text`, `number` or `choice` and are grouped
+in sections; the answer is stored in the item event. `POST
+/v1/checklists/runs/{id}/items/complete-many` ticks plain checks in one
+transaction. Templates carry `scope` (any/sea/anchor/port), `logs_under` (deck
+codes that cite the form), `form_note` and `master_verifies`. A completed run
+writes one Pending deck/GMDSS entry (summary, satisfactory, exceptions); the
+officer's PIN signs it at approval. Deck `WATCH_HANDOVER` and `ANCHORING` have
+a `checklist_ref` field fed by `/v1/form-options` (source `checklists`), with
+the default picked from the vessel status (at sea: `deck.change_of_watch_sea`,
+at anchor: `deck.anchoring_watch`).
+
+The bridge forms (`deck.*`, `gmdss.*`) are derived from the company's own
+bridge checklists. They are not official IMO forms and the form content is not
+printed in the inspector PDF yet.
+
 Built-in: `deck.pre_arrival`, `deck.pre_departure`, `safety.lsa_monthly`,
 `safety.ffa_monthly`. They are Pelorus's own drafts, built from the deck log
 comparison table and the engine; the item lists are not checked against SOLAS
