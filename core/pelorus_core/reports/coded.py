@@ -180,7 +180,7 @@ class CodedBookLayout(BookLayout):
             out.append(f"{esc(label(v.key))}: {value_html(current, shown)}")
         for item in dict.fromkeys([*by_item, *corrected]):
             if item in by_item:
-                rows.append(["", "", para(esc(item)), para("; ".join(by_item[item]))])
+                rows.append(["", "", para(esc(item)), para("<br/>".join(by_item[item]))])
             for n, text in enumerate(corrected.get(item, ())):
                 rows.append(["", "", para(esc(item)) if n == 0 and item not in by_item else "", para(text)])
 
@@ -194,22 +194,26 @@ class CodedBookLayout(BookLayout):
         )
         for n in footnotes(others, data, label):
             rows.append(["", "", "", para(n, NOTE)])
+        # Item rows each get a hairline; the signature(s) close the entry in a full-width row.
+        item_rows = len(rows)
+        sign_rows = []
         for s in line.signatures:
             word = "Signed" if s is line.signatures[0] else "Re-signed"
-            rows.append(["", "", "", para(f"{word}: {signature_text(s, tz)}", SMALL)])
+            sign_rows.append(len(rows))
+            rows.append([para(f"{word}: {signature_text(s, tz)}", SMALL), "", "", ""])
 
+        style = [
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("LINEBEFORE", (1, 0), (-1, item_rows - 1), 0.4, RULE),
+            ("BOX", (0, 0), (-1, -1), 0.4, RULE),
+            ("TOPPADDING", (0, 0), (-1, -1), 0.8),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 0.8),
+            ("LINEABOVE", (0, 1), (-1, item_rows - 1), 0.2, RULE),
+        ]
+        for r in sign_rows:
+            style += [("SPAN", (0, r), (-1, r)), ("LINEABOVE", (0, r), (-1, r), 0.4, RULE)]
         t = Table(rows, colWidths=self.col_widths)
-        t.setStyle(
-            TableStyle(
-                [
-                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                    ("LINEBEFORE", (1, 0), (-1, -1), 0.4, RULE),
-                    ("BOX", (0, 0), (-1, -1), 0.4, RULE),
-                    ("TOPPADDING", (0, 0), (-1, -1), 0.8),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 0.8),
-                ]
-            )
-        )
+        t.setStyle(TableStyle(style))
         return t
 
     def ordered(self, lines: Sequence[ReportLine]) -> Sequence[ReportLine]:

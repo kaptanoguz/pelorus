@@ -358,7 +358,8 @@ def test_orb_prints_each_item_number_with_its_label(store, orb):
         ("15.1", "Position at start"),
     ):
         assert f"{item} {label}" in text, item
-    assert "Start: 10:00; Stop: 11:30" in text
+    assert "Start: 10:00" in text and "Stop: 11:30" in text
+    assert "Start: 10:00; Stop" not in text  # every field on its own line
 
 
 def test_sensor_values_carry_their_source_tag(store, deck):
