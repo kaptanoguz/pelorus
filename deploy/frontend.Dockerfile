@@ -1,9 +1,11 @@
 # syntax=docker/dockerfile:1
 # Bridge UI: Vite build served as static files. Build context: bridge/
+# Order: package files + npm ci first (cached by the lock file, npm cache mount), source and build last.
 FROM node:22-alpine AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --no-audit --no-fund --prefer-offline
 COPY . .
 # Same origin as the page: Caddy routes /v1, /engine-deck and /health to the ship server.
 ARG VITE_SHIP_API_URL=/
