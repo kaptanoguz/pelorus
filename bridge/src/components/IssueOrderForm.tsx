@@ -68,7 +68,7 @@ export function IssueOrderForm({ current, tonight }: { current: OrderStatus[]; t
           void submit();
         }}
       >
-        <h2 className="text-xs font-medium uppercase tracking-[0.06em] text-muted">New order (Master)</h2>
+        <h2 className="text-label uppercase text-muted">New order (Master)</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-xs font-medium text-muted">
             Kind

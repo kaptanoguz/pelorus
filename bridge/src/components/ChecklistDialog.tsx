@@ -122,7 +122,7 @@ export function ChecklistDialog({ templateId, title, runId, officer, onClose }: 
             if (reason.trim().length >= MIN_REASON && !busy) void go({ kind: "abandon", runId: data.run_id, officerId, reason: reason.trim() });
           }}
         >
-          <label htmlFor="checklist-stop" className="text-xs font-medium uppercase tracking-[0.06em] text-muted">
+          <label htmlFor="checklist-stop" className="text-label uppercase text-muted">
             Reason for stopping
           </label>
           <textarea

@@ -14,13 +14,14 @@ import { useDraftStore } from "../state/draftStore";
 import { useViewStore, VIEWS, type View } from "../state/viewStore";
 import { CheckIcon, ChevronIcon, ClockIcon, GearIcon } from "./icons";
 import { Panel } from "./Panel";
+import { StatusDot } from "./ui";
 import { TodoScheduleDialog } from "./TodoScheduleDialog";
 
 const STATE_STYLE: Record<TodoState, { box: string; time: string; word: string }> = {
-  overdue: { box: "border-alarm/60 bg-alarm/10", time: "text-alarm", word: "text-alarm" },
-  due: { box: "border-caution/60 bg-caution/10", time: "text-caution", word: "text-caution" },
-  upcoming: { box: "border-line bg-surface", time: "text-ink", word: "text-muted" },
-  done: { box: "border-line bg-transparent opacity-70", time: "text-muted", word: "text-ok" },
+  overdue: { box: "border-alarm/50 border-l-alarm bg-alarm/10", time: "text-alarm", word: "text-alarm" },
+  due: { box: "border-caution/50 border-l-caution bg-caution/10", time: "text-caution", word: "text-caution" },
+  upcoming: { box: "border-line border-l-line-strong bg-surface", time: "text-ink", word: "text-muted" },
+  done: { box: "border-line border-l-ok bg-transparent opacity-70", time: "text-muted", word: "text-ok" },
 };
 
 /** "in 12 min", "due now", "35 min late", "done 08:12". */
@@ -105,19 +106,19 @@ export function ToDoSidebar() {
                   type="button"
                   onClick={() => setSchedule(true)}
                   aria-label="Reminder times"
-                  className="flex min-h-[2.75rem] items-center gap-1.5 rounded-lg px-2 text-muted hover:bg-raised hover:text-ink"
+                  className="flex min-h-[2.75rem] items-center gap-1.5 rounded px-2 text-muted hover:bg-raised hover:text-ink focus-visible:shadow-focus focus-visible:outline-none"
                 >
                   <GearIcon size={16} />
                   Times
                 </button>
               </div>
               {notice && (
-                <p role={notice.tone === "alarm" ? "alert" : "status"} className={`rounded-lg px-3 py-2 text-sm ${notice.tone === "alarm" ? "bg-alarm/10 text-alarm" : "bg-ok/10 text-ok"}`}>
+                <p role={notice.tone === "alarm" ? "alert" : "status"} className={`rounded border px-3 py-2 text-sm ${notice.tone === "alarm" ? "border-alarm/50 bg-alarm/10 text-alarm" : "border-ok/50 bg-ok/10 text-ok"}`}>
                   {notice.text}
                 </p>
               )}
               {open.length === 0 && done.length === 0 && (
-                <p className="rounded-xl border border-dashed border-line px-4 py-4 text-sm text-muted">
+                <p className="rounded-lg border border-dashed border-line-strong px-4 py-4 text-sm text-muted">
                   No reminders. Every rule is switched off, or the master has not set a schedule yet.
                 </p>
               )}
@@ -128,7 +129,7 @@ export function ToDoSidebar() {
               </ul>
               {done.length > 0 && (
                 <>
-                  <p className="mt-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">Done</p>
+                  <p className="mt-1 text-label uppercase text-muted">Done</p>
                   <ul className="flex flex-col gap-2">
                     {done.map((item) => (
                       <TodoRow key={item.todo_id} item={item} now={now} offset={data.ship_time_offset_min} onPress={press} />
@@ -154,14 +155,17 @@ function TodoRow({ item, now, offset, onPress }: { item: TodoItem; now: Date; of
         data-state={item.state}
         onClick={() => onPress(item)}
         title={`${hint}. ${item.detail}`}
-        className={`flex min-h-touch w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left ${st.box}`}
+        className={`flex min-h-touch w-full items-center gap-3 rounded border border-l-4 px-3 py-2.5 text-left transition-colors duration-100 hover:bg-raised focus-visible:shadow-focus focus-visible:outline-none ${st.box}`}
       >
-        <span className={`w-12 shrink-0 font-mono text-base font-semibold tabular-nums ${st.time}`}>
+        <span className={`num w-12 shrink-0 text-base font-semibold ${st.time}`}>
           {item.state === "done" ? <CheckIcon size={20} className="text-ok" /> : formatClock(new Date(item.due_at), offset).slice(0, 5)}
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className={`font-semibold leading-tight ${item.state === "done" ? "text-muted line-through" : "text-ink"}`}>{item.label}</span>
           <span className={`truncate text-xs ${st.word}`}>
+            {(item.state === "overdue" || item.state === "due") && (
+              <StatusDot health={item.state === "overdue" ? "alarm" : "caution"} className="mr-1.5 align-middle" />
+            )}
             {whenText(item, now, offset)}
             {item.detail ? <span className="text-muted"> · {item.detail}</span> : null}
           </span>

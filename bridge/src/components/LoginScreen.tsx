@@ -255,7 +255,7 @@ function ChooseOwnPin({
         }}
       >
         {temporaryPin === null && (
-          <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+          <label className="flex flex-col gap-1 text-label uppercase text-muted">
             PIN from the office
             <input
               type="password"
@@ -268,7 +268,7 @@ function ChooseOwnPin({
             />
           </label>
         )}
-        <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+        <label className="flex flex-col gap-1 text-label uppercase text-muted">
           New PIN ({PIN_MIN}–{PIN_MAX} digits, not 1111 or 1234)
           <input
             type="password"
@@ -280,7 +280,7 @@ function ChooseOwnPin({
             className={`${INPUT} font-mono`}
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+        <label className="flex flex-col gap-1 text-label uppercase text-muted">
           Repeat new PIN
           <input
             type="password"
@@ -370,7 +370,7 @@ function FirstMaster() {
           if (valid) void submit();
         }}
       >
-        <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+        <label className="flex flex-col gap-1 text-label uppercase text-muted">
           Name (printed with the signature)
           <input
             value={name}
@@ -380,7 +380,7 @@ function FirstMaster() {
             placeholder="Capt. A. Demir"
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+        <label className="flex flex-col gap-1 text-label uppercase text-muted">
           User id (letters, digits, dot, dash; fixed)
           <input
             value={userId}
@@ -390,7 +390,7 @@ function FirstMaster() {
           />
         </label>
         <div className="grid grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+          <label className="flex flex-col gap-1 text-label uppercase text-muted">
             PIN ({PIN_MIN}–{PIN_MAX} digits)
             <input
               type="password"
@@ -402,7 +402,7 @@ function FirstMaster() {
               className={`${INPUT} font-mono`}
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+          <label className="flex flex-col gap-1 text-label uppercase text-muted">
             Repeat PIN
             <input
               type="password"

@@ -23,6 +23,8 @@ import { Card, CardHeader, PageTitle, Tag } from "./ui";
 import { ChartIcon, CompassIcon, EditIcon, GearIcon } from "./icons";
 import type { Book } from "../api/types";
 
+const NUM_ROWS = new Set(["IMO", "Call sign", "Ship's time"]);
+
 /** Voyage: where the ship is now (the ship server's navigation snapshot), vessel and recent events. */
 export function VoyageView() {
   const now = useNow();
@@ -34,7 +36,7 @@ export function VoyageView() {
       <PageTitle icon={<CompassIcon />} sub="Navigation now, the vessel and the voyage plan. Values come from the NMEA feed; nothing old is shown as current.">Voyage</PageTitle>
       <TopStatusBar now={now} status={q.data} statusAt={q.dataUpdatedAt} serverReachable={q.isSuccess && !q.isError} navStaleMs={NAV_STALE_MS} voyage={voyage.data} />
       {v && (
-        <Card className="p-5">
+        <Card className="p-4">
           <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
             {[
               ["Vessel", v.name],
@@ -46,8 +48,8 @@ export function VoyageView() {
               ["Office sync", q.data!.sync.state + (q.data!.sync.detail ? `: ${q.data!.sync.detail}` : "")],
             ].map(([k, val]) => (
               <div key={k} className="flex flex-col">
-                <dt className="text-xs uppercase tracking-[0.06em] text-muted">{k}</dt>
-                <dd className="text-ink">{val}</dd>
+                <dt className="text-label uppercase text-muted">{k}</dt>
+                <dd className={NUM_ROWS.has(k as string) ? "num" : "text-ink"}>{val}</dd>
               </div>
             ))}
           </dl>
@@ -126,7 +128,7 @@ export function ReportsView() {
         <CardHeader icon={<ChartIcon />} title={`Books on ${formatLogDate(date)}`} />
         <div className="overflow-x-auto px-5 pb-4">
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase tracking-[0.06em] text-muted">
+            <thead className="text-label uppercase text-muted">
               <tr>
                 <th className="py-2 pr-4 font-medium">Book</th>
                 <th className="py-2 pr-4 font-medium">Entries</th>

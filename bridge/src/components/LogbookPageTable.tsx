@@ -64,7 +64,7 @@ export function LogbookPageTable({ withControls = false, bookSelect = true }: { 
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="text-xs uppercase tracking-[0.06em] text-muted">
+                <thead className="text-label uppercase text-muted">
                   <tr>
                     <th className="py-2 pr-4 font-medium">Time</th>
                     <th className="py-2 pr-4 font-medium">Entry</th>

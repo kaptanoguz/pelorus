@@ -77,11 +77,11 @@ export function ManualFixCard() {
       <div className="flex flex-col gap-4 px-5 pb-5">
         <p className="text-sm text-muted">
           No feed connected? Type the position, course and speed. They show on the status bar and fill new drafts, always marked{" "}
-          <span className="font-mono">manual</span>, for {Math.round((fixQ.data?.max_age_min ?? 180) / 60)} hours.
+          <span className="num">manual</span>, for {Math.round((fixQ.data?.max_age_min ?? 180) / 60)} hours.
           {feedWorks && " A working NMEA feed is delivering now and takes precedence."}
         </p>
         {fix && (
-          <div className="flex flex-wrap items-center gap-3 rounded-lg bg-raised px-3 py-2 text-sm">
+          <div className="flex flex-wrap items-center gap-3 rounded border border-line bg-surface px-3 py-2 text-sm">
             <Tag tone="accent">Manual</Tag>
             <span className="num">
               {formatLat(fix.latitude)} {formatLon(fix.longitude)}
@@ -105,10 +105,10 @@ export function ManualFixCard() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="grid grid-cols-[1fr_1fr_5rem] gap-2">
               <Field label="Latitude °">
-                <input inputMode="decimal" value={latD} onChange={(ev) => setLatD(ev.target.value)} placeholder="40" className={INPUT} />
+                <input inputMode="decimal" value={latD} onChange={(ev) => setLatD(ev.target.value)} placeholder="40" className={`${INPUT} font-mono`} />
               </Field>
               <Field label="Minutes ′">
-                <input inputMode="decimal" value={latM} onChange={(ev) => setLatM(ev.target.value)} placeholder="30.500" className={INPUT} />
+                <input inputMode="decimal" value={latM} onChange={(ev) => setLatM(ev.target.value)} placeholder="30.500" className={`${INPUT} font-mono`} />
               </Field>
               <Field label="N / S">
                 <select value={south ? "S" : "N"} onChange={(ev) => setSouth(ev.target.value === "S")} className={INPUT}>
@@ -119,10 +119,10 @@ export function ManualFixCard() {
             </div>
             <div className="grid grid-cols-[1fr_1fr_5rem] gap-2">
               <Field label="Longitude °">
-                <input inputMode="decimal" value={lonD} onChange={(ev) => setLonD(ev.target.value)} placeholder="029" className={INPUT} />
+                <input inputMode="decimal" value={lonD} onChange={(ev) => setLonD(ev.target.value)} placeholder="029" className={`${INPUT} font-mono`} />
               </Field>
               <Field label="Minutes ′">
-                <input inputMode="decimal" value={lonM} onChange={(ev) => setLonM(ev.target.value)} placeholder="15.000" className={INPUT} />
+                <input inputMode="decimal" value={lonM} onChange={(ev) => setLonM(ev.target.value)} placeholder="15.000" className={`${INPUT} font-mono`} />
               </Field>
               <Field label="E / W">
                 <select value={west ? "W" : "E"} onChange={(ev) => setWest(ev.target.value === "W")} className={INPUT}>
@@ -134,13 +134,13 @@ export function ManualFixCard() {
           </div>
           <div className="grid grid-cols-3 gap-3">
             <Field label="COG °">
-              <input inputMode="decimal" value={cog} onChange={(ev) => setCog(ev.target.value)} className={INPUT} />
+              <input inputMode="decimal" value={cog} onChange={(ev) => setCog(ev.target.value)} className={`${INPUT} font-mono`} />
             </Field>
             <Field label="Heading °">
-              <input inputMode="decimal" value={hdg} onChange={(ev) => setHdg(ev.target.value)} className={INPUT} />
+              <input inputMode="decimal" value={hdg} onChange={(ev) => setHdg(ev.target.value)} className={`${INPUT} font-mono`} />
             </Field>
             <Field label="SOG kn">
-              <input inputMode="decimal" value={sog} onChange={(ev) => setSog(ev.target.value)} className={INPUT} />
+              <input inputMode="decimal" value={sog} onChange={(ev) => setSog(ev.target.value)} className={`${INPUT} font-mono`} />
             </Field>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

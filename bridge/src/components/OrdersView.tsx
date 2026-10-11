@@ -17,7 +17,7 @@ const at = (iso: string, offset: number) =>
 function ReadList({ status, offset }: { status: OrderStatus; offset: number }) {
   return (
     <div className="flex flex-col gap-2">
-      <h4 className="text-xs font-medium uppercase tracking-[0.06em] text-muted">
+      <h4 className="text-label uppercase text-muted">
         Read {status.acknowledgements.length} of {status.acknowledgements.length + status.pending.length}
       </h4>
       <ul className="flex flex-col gap-1">
@@ -115,7 +115,7 @@ export function OrdersView() {
         <>
           <IssueOrderForm current={current} tonight={shipDate(now, offset)} />
           <section aria-label="Night orders" className="flex flex-col gap-3">
-            <h2 className="text-xs font-medium uppercase tracking-[0.06em] text-muted">Tonight</h2>
+            <h2 className="text-label uppercase text-muted">Tonight</h2>
             {nights.length === 0 ? (
               <Card className="p-5 text-sm text-muted">No night order issued for tonight.</Card>
             ) : (
@@ -124,7 +124,7 @@ export function OrdersView() {
           </section>
 
           <section aria-label="Master's standing orders" className="flex flex-col gap-3">
-            <h2 className="text-xs font-medium uppercase tracking-[0.06em] text-muted">In force</h2>
+            <h2 className="text-label uppercase text-muted">In force</h2>
             {standing.length === 0 ? (
               <Card className="p-5 text-sm text-muted">No standing order issued.</Card>
             ) : (

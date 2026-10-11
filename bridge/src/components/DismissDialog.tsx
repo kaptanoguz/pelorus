@@ -54,7 +54,7 @@ export function DismissDialog({ entry, onDismiss, onClose }: Props) {
           }
         }}
       >
-        <label htmlFor="dismiss-reason" className="text-xs font-medium uppercase tracking-[0.06em] text-muted">
+        <label htmlFor="dismiss-reason" className="text-label uppercase text-muted">
           Reason
         </label>
         <textarea

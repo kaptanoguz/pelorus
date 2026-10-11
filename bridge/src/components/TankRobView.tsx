@@ -211,7 +211,7 @@ export function TankRobView() {
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {data.products.map((p) => (
             <Card key={p.product} className="flex flex-col gap-1 p-4">
-              <span className="text-xs font-medium uppercase tracking-[0.06em] text-muted">{PRODUCT_LABEL[p.product]} total</span>
+              <span className="text-label uppercase text-muted">{PRODUCT_LABEL[p.product]} total</span>
               <span className="num text-xl">{m3(p.rob_m3)}</span>
               <span className="font-mono text-xs text-muted">
                 {p.rob_t !== null ? `${p.rob_t.toFixed(1)} t · ` : ""}of {m3(p.capacity_m3)}
@@ -225,7 +225,7 @@ export function TankRobView() {
 
       {groups.map((g) => (
         <section key={g.product} aria-label={PRODUCT_LABEL[g.product]} className="flex flex-col gap-2">
-          <h2 className="text-xs font-medium uppercase tracking-[0.06em] text-muted">{PRODUCT_LABEL[g.product]}</h2>
+          <h2 className="text-label uppercase text-muted">{PRODUCT_LABEL[g.product]}</h2>
           <Card>
             <ul className="divide-y divide-line">
               {g.tanks.map((t) => (

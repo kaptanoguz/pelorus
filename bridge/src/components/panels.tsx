@@ -69,7 +69,7 @@ export function TaskCard({ c, onOpen }: { c: AssignedChecklist; onOpen: (c: Assi
         type="button"
         onClick={() => onOpen(c)}
         aria-label={`${c.run ? "Continue" : "Start"} ${c.title}`}
-        className="flex w-full gap-4 rounded-xl border border-line p-4 text-left hover:bg-raised"
+        className="flex w-full gap-4 rounded-lg border border-line p-4 text-left hover:bg-raised"
       >
         <ProgressRing percent={percent} />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -139,7 +139,7 @@ export function TasksPanel() {
 function Row({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-3 border-b border-line py-2.5 text-sm last:border-b-0">
-      <dt className="text-muted">{name}</dt>
+      <dt className="text-label uppercase text-muted">{name}</dt>
       <dd className="min-w-0 text-ink">{children}</dd>
     </div>
   );
@@ -184,7 +184,7 @@ function ManualSensorInput({ entry, name, unit, officer }: { entry: QueuedEntry;
         type="button"
         onClick={() => setOpen(true)}
         title="No value from the NMEA feed. Click to enter it by hand."
-        className="rounded-lg border border-dashed border-accent px-3 py-1 font-mono text-accent hover:bg-accent/10"
+        className="rounded border border-dashed border-accent px-3 py-1 font-mono text-accent hover:bg-accent/10"
       >
         --
       </button>
@@ -248,7 +248,7 @@ function FieldRow({ name, field, entry, officer }: { name: string; field: FieldV
         {manual ? (
           <ManualSensorInput entry={entry} name={name} unit={field.unit} officer={officer} />
         ) : (
-          <span className="font-mono">
+          <span className="num">
             {String(field.value ?? "—")}
             {field.unit ? ` ${field.unit}` : ""}
           </span>
@@ -313,7 +313,7 @@ function PendingCard({
   };
 
   return (
-    <li className="flex flex-col gap-4 rounded-xl border border-line p-5">
+    <li className={`flex flex-col gap-4 rounded-lg border border-l-4 border-line bg-surface p-4 shadow-card ${pending ? "border-l-accent" : "border-l-ok"}`}>
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-2">
           <span className="text-lg font-semibold text-ink">{e.title}</span>
@@ -393,7 +393,7 @@ function WatchOfficerPicker() {
   const active = (crew.data ?? []).filter((m) => m.active);
   return (
     <label className="mb-3 flex flex-wrap items-center gap-3 px-2 text-sm">
-      <span className="text-xs font-medium uppercase tracking-[0.06em] text-muted">Officer on watch</span>
+      <span className="text-label uppercase text-muted">Officer on watch</span>
       <select
         value={active.some((m) => m.user_id === officerId) ? (officerId ?? "") : ""}
         onChange={(ev) => setOfficerId(ev.target.value || null)}
@@ -446,7 +446,7 @@ export function PendingQueuePanel() {
                   (g) =>
                     g.list.length > 0 && (
                       <div key={g.title} className="flex flex-col gap-3">
-                        {g.title && <h3 className="px-2 pt-2 text-xs font-medium uppercase tracking-[0.06em] text-muted">{g.title}: no officer on record</h3>}
+                        {g.title && <h3 className="px-2 pt-2 text-label uppercase text-muted">{g.title}: no officer on record</h3>}
                         <ul className="flex flex-col gap-3">
                           {g.list.map((entry) => (
                             <PendingCard key={entry.current.entry_id} entry={entry} officer={officer} onSign={setSigning} onDismiss={setDismissing} />
@@ -581,7 +581,7 @@ export function RecentActivityPanel() {
           {items.map((a) => (
             <li key={a.id} className="flex min-h-[2.75rem] items-center gap-4 border-b border-line px-2 last:border-b-0">
               <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT_TONE[a.tone]}`} aria-hidden="true" />
-              <span className="w-12 shrink-0 font-mono text-sm text-muted">{hhmm(a.at)}</span>
+              <span className="num w-12 shrink-0 text-sm">{hhmm(a.at)}</span>
               <span className="min-w-0 flex-1 text-sm text-ink">{a.text}</span>
               <Tag>{a.tag}</Tag>
               {a.target_kind && a.target_id && (
@@ -606,7 +606,7 @@ export function OperationalNotesPanel() {
       {(notes) => (
         <ul className="flex flex-col gap-3">
           {notes.map((n) => (
-            <li key={n.id} className="flex gap-4 rounded-xl border border-line p-4">
+            <li key={n.id} className="flex gap-4 rounded-lg border border-line p-4">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-raised text-muted">
                 <DocIcon size={20} />
               </span>

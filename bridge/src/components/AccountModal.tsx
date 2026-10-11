@@ -14,7 +14,7 @@ const ROLE_LABEL = { master: "Master", oow: "Officer of the watch", chief_engine
 function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-xs font-medium uppercase tracking-[0.06em] text-muted">
+      <label htmlFor={id} className="text-label uppercase text-muted">
         {label}
       </label>
       {children}

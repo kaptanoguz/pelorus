@@ -228,7 +228,7 @@ export function PinSignatureModal(props: Props) {
       </div>
 
       <fieldset className="flex flex-col gap-2" disabled={busy}>
-        <legend className="mb-2 text-xs font-medium uppercase tracking-[0.06em] text-muted">
+        <legend className="mb-2 text-label uppercase text-muted">
           {page ? (book === "engine" ? "Master or chief engineer" : "Master") : "Signing officer"}
         </legend>
         {crew.isPending || policy.isPending ? (
@@ -277,7 +277,7 @@ export function PinSignatureModal(props: Props) {
         }}
         className="flex flex-col gap-4"
       >
-        <label htmlFor="sign-pin" className="text-xs font-medium uppercase tracking-[0.06em] text-muted">
+        <label htmlFor="sign-pin" className="text-label uppercase text-muted">
           PIN ({PIN_MIN}–{PIN_MAX} digits)
         </label>
         <input

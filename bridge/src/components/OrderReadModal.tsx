@@ -104,7 +104,7 @@ export function OrderReadModal({
       </div>
 
       <fieldset className="flex flex-col gap-2" disabled={busy}>
-        <legend className="mb-2 text-xs font-medium uppercase tracking-[0.06em] text-muted">Officer of the watch</legend>
+        <legend className="mb-2 text-label uppercase text-muted">Officer of the watch</legend>
         {crew.isPending ? (
           <p className="text-sm text-muted">Loading crew…</p>
         ) : crew.isError ? (
@@ -146,7 +146,7 @@ export function OrderReadModal({
         }}
         className="flex flex-col gap-4"
       >
-        <label htmlFor="read-pin" className="text-xs font-medium uppercase tracking-[0.06em] text-muted">
+        <label htmlFor="read-pin" className="text-label uppercase text-muted">
           PIN ({PIN_MIN}–{PIN_MAX} digits)
         </label>
         <input

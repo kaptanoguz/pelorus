@@ -35,7 +35,7 @@ function feedLabel(feed: string | null | undefined): string {
 function Metric({ icon, label, children, sub, title, className = "" }: { icon: ReactNode; label: string; children: ReactNode; sub?: ReactNode; title?: string; className?: string }) {
   return (
     <div title={title} className={`flex min-w-0 flex-col gap-2 px-5 py-4 ${className}`}>
-      <span className="flex items-center gap-2 whitespace-nowrap text-xs font-medium uppercase tracking-[0.06em] text-muted">
+      <span className="flex items-center gap-2 whitespace-nowrap text-label uppercase tracking-wider text-muted">
         <span className="text-accent">{icon}</span>
         {label}
       </span>

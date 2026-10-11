@@ -25,9 +25,9 @@ export function SmartHub() {
   const hub = q.data;
   const [primary, ...rest] = hub?.suggestions ?? [];
   return (
-    <section aria-label="Suggested workflows" className="shrink-0 border-2 border-line bg-surface p-4">
-            <header className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="text-sm font-semibold uppercase tracking-[0.06em] text-ink">Suggested workflows</h2>
+    <section aria-label="Suggested workflows" className="shrink-0 rounded-lg border border-line-strong bg-surface p-4 shadow-card">
+            <header className="-mx-4 -mt-4 mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-t-lg border-b border-line bg-raised/60 px-4 py-3">
+        <h2 className="text-label uppercase text-ink">Suggested workflows</h2>
         {hub && (
           <p className="font-mono text-xs text-muted">
             {hub.bunkering_open ? "Bunkering open" : hub.status ? hub.status : "No vessel status entered"}
@@ -66,14 +66,14 @@ function HubCard({ s, big = false, onRun }: { s: HubSuggestion; big?: boolean; o
       type="button"
       data-suggestion={s.suggestion_id}
       onClick={() => onRun(s)}
-      className={`flex w-full items-center gap-4 border-2 text-left ${
+      className={`flex w-full items-center gap-4 rounded border text-left transition-colors duration-100 focus-visible:shadow-focus focus-visible:outline-none ${
         big
-          ? "min-h-[6rem] border-accent bg-accent px-5 py-4 text-on-accent active:bg-ink"
-          : "min-h-touch-lg border-line bg-raised px-4 py-3 text-ink hover:border-accent active:bg-accent active:text-on-accent"
+          ? "min-h-[6rem] border-accent bg-accent px-5 py-4 text-on-accent hover:brightness-110 active:bg-ink"
+          : "min-h-touch-lg border-line-strong bg-raised px-4 py-3 text-ink hover:border-accent active:bg-accent active:text-on-accent"
       }`}
     >
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className={`text-xs font-bold uppercase tracking-[0.1em] ${big ? "text-on-accent" : "text-muted"}`}>{book}</span>
+        <span className={`text-label uppercase ${big ? "text-on-accent" : "text-muted"}`}>{book}</span>
         <span className={`font-bold leading-tight ${big ? "text-3xl" : "text-lg"}`}>{s.title}</span>
         <span className={`text-sm ${big ? "text-on-accent" : "text-muted"}`}>{s.reason}</span>
       </span>

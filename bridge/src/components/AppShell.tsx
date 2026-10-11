@@ -127,7 +127,7 @@ function MoreSheet({ view, onSelect, onClose }: { view: View; onSelect: (v: View
           ))}
         </ul>
         <div className="flex flex-col gap-2 border-t border-line pt-3">
-          <span className="text-xs font-medium uppercase tracking-[0.06em] text-muted">Display mode</span>
+          <span className="text-label uppercase text-muted">Display mode</span>
           <SegmentedControl label="Display mode" value={theme} onChange={setTheme} options={THEMES.map((t) => ({ value: t, label: THEME_LABEL[t] }))} />
         </div>
       </div>

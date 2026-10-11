@@ -83,7 +83,7 @@ function BookDashboard() {
               {drafts ? drafts.length : "–"}
             </Metric>
             <div className="flex flex-col gap-1">
-              <span className="text-xs font-medium uppercase tracking-[0.06em] text-muted">Master's countersignature</span>
+              <span className="text-label uppercase text-muted">Master's countersignature</span>
               <span className="pt-1">
                 {p.entries.length === 0 ? (
                   <Tag>No entries</Tag>
