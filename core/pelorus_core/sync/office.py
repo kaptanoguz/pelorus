@@ -25,7 +25,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
 from itertools import islice
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID, uuid4
 
 from ..api_docs import api_docs_off
@@ -288,7 +288,7 @@ class RateLimiter:
 def create_app(
     data_dir: Path,
     vessel_tokens: Mapping[str, str],
-    office_token: str,
+    office_token: Any,
     clock: Callable[[], datetime] = _utcnow,
     verify_limiter: RateLimiter | None = None,
 ):
@@ -339,9 +339,13 @@ def create_app(
             raise HTTPException(403, "bad vessel token")
         return v
 
+    from ..office_login import credential
+
+    office_cred = credential(office_token)
+
     def office_auth(imo: str, authorization: str | None = Header(default=None)) -> OfficeVessel:
         v = vessel(imo)
-        if not hmac.compare_digest(_bearer(authorization), office_token):
+        if not office_cred.accepts(_bearer(authorization)):
             raise HTTPException(403, "bad office token")
         return v
 

@@ -15,6 +15,8 @@ Run in the office::
 Settings (environment):
 
 - ``PELORUS_OFFICE_DATA``: directory holding one folder per vessel (``pelorus-office``)
+- ``PELORUS_OFFICE_PIN`` (optional, 6 to 12 digits): the office dashboard then signs in with this PIN instead of the
+  token (``office_login``); the token keeps working for scripts.
 - ``PELORUS_OFFICE_TOKEN`` (required, at least 16 characters): bearer token for office staff
 - ``PELORUS_FLEET`` (required): JSON file, a list of
   ``{"imo": "9000001", "name": "MV Example", "token": "<the ship's sync token>"}``. Instead:
@@ -45,6 +47,8 @@ from typing import Any
 from .crew_assign import create_router as crew_router
 from .fleet import create_router as fleet_router
 from .mailer import Mailer, mailer_from_env
+from .office_login import PIN_PATTERN, OfficeCredential
+from .office_login import create_router as office_login_router
 from .reports.model import VesselParticulars
 from .sync.office import create_app as sync_app
 
@@ -85,6 +89,7 @@ class OfficeSettings:
     title: str = "Pelorus office server"
     public_url: str | None = None
     mailer: Mailer | None = None
+    pin: str | None = None
 
     def __post_init__(self) -> None:
         for origin in self.cors_origins:
@@ -92,6 +97,8 @@ class OfficeSettings:
                 raise ValueError("CORS origins must be listed one by one; '*' is not allowed")
         if len(self.office_token) < 16:
             raise ValueError("the office token must be at least 16 characters")
+        if self.pin is not None and not PIN_PATTERN.fullmatch(self.pin):
+            raise ValueError("PELORUS_OFFICE_PIN must be 6 to 12 digits")
         imos = [v.imo for v in self.fleet]
         if len(set(imos)) != len(imos):
             raise ValueError("a vessel is listed twice in the fleet")
@@ -108,7 +115,9 @@ class OfficeSettings:
 def create_office_app(settings: OfficeSettings, clock: Callable[[], datetime] = lambda: datetime.now(UTC)) -> Any:
     from fastapi.middleware.cors import CORSMiddleware
 
-    app = sync_app(settings.data_dir, settings.vessel_tokens, settings.office_token, clock=clock)
+    cred = OfficeCredential(settings.office_token, settings.pin, clock=clock)
+    app = sync_app(settings.data_dir, settings.vessel_tokens, cred, clock=clock)
+    app.include_router(office_login_router(cred))
     app.title = settings.title
     app.add_middleware(
         CORSMiddleware,
@@ -127,7 +136,7 @@ def create_office_app(settings: OfficeSettings, clock: Callable[[], datetime] = 
     }
     app.include_router(
         fleet_router(
-            settings.data_dir, settings.vessel_names, settings.office_token, clock, particulars, settings.public_url
+            settings.data_dir, settings.vessel_names, cred, clock, particulars, settings.public_url
         )
     )
     app.include_router(
@@ -136,7 +145,7 @@ def create_office_app(settings: OfficeSettings, clock: Callable[[], datetime] = 
             settings.vessel_names,
             settings.vessel_tokens,
             {v.imo: v.email for v in settings.fleet if v.email},
-            settings.office_token,
+            cred,
             settings.mailer,
             clock,
         )
@@ -186,6 +195,7 @@ def settings_from_env(env: dict[str, str] | None = None) -> OfficeSettings:
         cors_origins=tuple(o.strip() for o in origins.split(",") if o.strip()) if origins else OFFICE_DEV_ORIGINS,
         public_url=env.get("PELORUS_OFFICE_PUBLIC_URL") or env.get("PELORUS_VERIFY_URL") or None,
         mailer=mailer_from_env(env),
+        pin=env.get("PELORUS_OFFICE_PIN") or None,
     )
 
 
