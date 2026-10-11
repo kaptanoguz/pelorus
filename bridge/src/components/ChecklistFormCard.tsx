@@ -27,11 +27,15 @@ const NO_SECTION = "Items";
 /** Plain checks that "all in order" may tick together: no answer, no log line. */
 const isBulk = (i: ChecklistRunItem) => i.status === "open" && (i.kind ?? "check") === "check" && !i.is_log_trigger;
 
-function Node({ item }: { item: ChecklistRunItem }) {
+function Node({ item, active }: { item: ChecklistRunItem; active: boolean }) {
   const base = "flex h-9 min-w-[2.75rem] shrink-0 items-center justify-center border-2 px-1 font-mono text-sm font-bold";
   if (item.status === "done") return <span aria-hidden="true" className={`${base} border-ok bg-ok text-on-accent`}>✓</span>;
   if (item.status === "not_applicable") return <span aria-hidden="true" className={`${base} border-caution bg-caution text-on-accent`}>–</span>;
-  return <span aria-hidden="true" className={`${base} border-line bg-raised text-muted`}>{item.item_id}</span>;
+  return (
+    <span aria-hidden="true" className={`${base} ${active ? "border-accent bg-accent text-on-accent" : "border-line bg-raised text-muted"}`}>
+      {item.item_id}
+    </span>
+  );
 }
 
 /** The recorded answer of a ticked item, as a short word or value. */
@@ -76,6 +80,12 @@ export function ChecklistFormCard({ run, open, canAct, onTick, onNotApplicable, 
   const [remarks, setRemarks] = useState<Record<string, string>>({});
   const [remarkOpen, setRemarkOpen] = useState<Set<string>>(new Set());
 
+  // One step is in focus, as on the stepper checklist: the first open one unless the officer picked another.
+  const [picked, setPicked] = useState<string | null>(null);
+  const firstOpen = run.items.find((i) => i.status === "open")?.item_id ?? null;
+  const pickedStillOpen = picked !== null && run.items.some((i) => i.item_id === picked && i.status === "open");
+  const focus = open ? (pickedStillOpen ? picked : firstOpen) : null;
+
   const total = run.items.length;
   const finished = run.items.filter((i) => i.status !== "open").length;
   const left = run.items.filter((i) => i.required && i.status === "open").length;
@@ -101,7 +111,7 @@ export function ChecklistFormCard({ run, open, canAct, onTick, onNotApplicable, 
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
           <span className="font-sans text-5xl font-bold tabular-nums text-ink">
-            {finished}
+            {focus ? `Step ${run.items.findIndex((i) => i.item_id === focus) + 1}` : finished}
             <span className="text-2xl text-muted"> / {total}</span>
           </span>
           <span className="text-sm font-bold uppercase tracking-[0.06em] text-muted">
@@ -150,19 +160,28 @@ export function ChecklistFormCard({ run, open, canAct, onTick, onNotApplicable, 
                   const canTick = open && item.status === "open";
                   const value = values[item.item_id] ?? "";
                   const asked = asking?.id === item.item_id ? asking.kind : null;
+                  const active = item.item_id === focus;
                   const block =
                     item.status === "done"
                       ? "border-ok bg-surface"
                       : item.status === "not_applicable"
                         ? "border-caution bg-surface"
-                        : "border-line bg-surface";
+                        : active
+                          ? "border-accent bg-raised"
+                          : "border-line bg-surface";
                   return (
                     <li key={item.item_id} data-item={item.item_id} className={`flex gap-3 border-2 border-l-8 p-3 ${block}`}>
-                      <Node item={item} />
+                      <Node item={item} active={active} />
                       <div className="flex min-w-0 flex-1 flex-col gap-2">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <span className="font-medium text-ink">{item.text}</span>
+                            {canTick && !active ? (
+                              <button type="button" onClick={() => setPicked(item.item_id)} className="min-h-[2.25rem] text-left font-medium text-muted">
+                                {item.text}
+                              </button>
+                            ) : (
+                              <span className={active ? "text-xl font-bold text-ink" : "font-medium text-ink"}>{item.text}</span>
+                            )}
                             {item.hint && <span className="text-sm text-muted">{item.hint}</span>}
                             {!item.required && item.status === "open" && <span className="text-xs font-bold uppercase tracking-[0.06em] text-muted">Optional</span>}
                           </div>
@@ -176,7 +195,7 @@ export function ChecklistFormCard({ run, open, canAct, onTick, onNotApplicable, 
                         )}
 
                         {canTick && (
-                          <div className="flex flex-col gap-2">
+                          <div className={`flex flex-col gap-2 ${active ? "" : "hidden"}`}>
                             {(kind === "text" || kind === "number") && (
                               <div className="flex flex-wrap items-center gap-2">
                                 <input
