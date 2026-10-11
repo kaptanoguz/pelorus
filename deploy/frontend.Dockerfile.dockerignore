@@ -1,4 +1,17 @@
+.git
+.gitignore
+.env
+.env.*
 node_modules
 dist
 dev-dist
 coverage
+*.log
+*.db
+*.sqlite
+*.sqlite3
+*.pdf
+*.zip
+*.tar
+*.tgz
+backups

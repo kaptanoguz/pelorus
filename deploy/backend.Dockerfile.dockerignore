@@ -1,4 +1,11 @@
+# Only the package metadata and source enter the build; tests, examples, schemas, data and backups stay out.
 *
 !pyproject.toml
 !pelorus_core/**
 **/__pycache__
+**/*.py[cod]
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+**/*.pdf
+**/.env*

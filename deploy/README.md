@@ -24,6 +24,31 @@ Windows clients (as administrator):
 certutil -addstore -f Root pelorus-root-ca.crt
 ```
 
+## Updating from git (test machine)
+
+```bash
+cd deploy
+./update.sh --office     # ship + office; plain ./update.sh for the ship only
+```
+
+The script does `git pull --ff-only` and `docker compose ... up -d --build`. If the working tree has local changes it
+stops before pulling and lists them: it does not stash, reset or clean anything. Do not use `git stash -u` for this:
+it moves every untracked file that is not git-ignored (a licence copy, notes, a sample database) out of the folder
+into a stash that is easy to forget. `.env` and `.update.env` are git-ignored and stay where they are in any case.
+Run it with both compose files (the script does), never with `--remove-orphans`.
+
+How much is downloaded. The Dockerfiles install dependencies before the source is copied, with BuildKit cache mounts
+for pip and npm:
+
+- Source-only change (the usual update): Python images re-install only `pelorus_core` (no network); the two UIs
+  re-run `npm run build` only (no network). Base images and installed packages come from the local cache.
+- `package-lock.json` or `core/pyproject.toml` dependencies change: only that image re-installs, and pip/npm take the
+  packages they already hold from the cache mount; only new or changed versions are downloaded.
+- Base image tags (`python:3.12-slim`, `node:22-alpine`, `nginx`, `caddy`) are pulled once and reused until the tag is
+  changed in a Dockerfile. `docker builder prune` or `docker system prune -a` throws the cache away: the next build
+  then downloads everything again, so do not run them on a ship.
+- The first build on a machine still needs internet.
+
 ## Office on the same machine (test setup)
 
 Runs the office server and the Fleet Dashboard next to the ship server, so a test installation can see what the office
