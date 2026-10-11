@@ -1,4 +1,4 @@
-"""Logbook commands: create, approve, dismiss, correct and sign entries.
+"""Logbook commands: create, approve, reject (send back / terminate), correct and sign entries.
 
 Each command reads the entry's stream, checks the new event against the
 entry state machine (``projection.apply``) and only then appends it.
@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID, uuid4
 
-from .events import LogApproved, LogCorrectionRequested, LogCreated, LogDismissed, LogEvent, LogSigned, NewEvent
+from .events import LogApproved, LogCorrectionRequested, LogCreated, LogDismissed, LogEvent, LogSentBack, LogSigned, NewEvent
 from .hashing import signature_hash
 from .marpol import MARPOL_CODES, CodeTable
 from .models import Book, CorrectionEvent, LogEntry, Officer, Origin, Rank, Scalar, Signature, SignerRole
@@ -123,6 +123,22 @@ class Logbook:
         return self._append(
             entry_id,
             LogDismissed(entry_id=entry_id, dismissed_by=officer.officer_id, dismissed_at=self.clock(), reason=reason),
+            officer.officer_id,
+        )
+
+    def send_back(self, entry_id: UUID, officer: Officer, reason: str) -> EntryState:
+        """One step back: the line returns to a pending draft, any approval is withdrawn."""
+        self._require_ship("sent back")
+        state = self.state(entry_id)
+        return self._append(
+            entry_id,
+            LogSentBack(
+                entry_id=entry_id,
+                revision=state.revision,
+                sent_back_by=officer.officer_id,
+                sent_back_at=self.clock(),
+                reason=reason,
+            ),
             officer.officer_id,
         )
 

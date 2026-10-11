@@ -1,5 +1,5 @@
 """HTTP routes the bridge UI needs around signing: the queue of entries
-waiting for approval or signature, and the one-tap approve and dismiss.
+waiting for approval or signature, and the one-tap approve and reject (send back, or dismiss = terminate).
 
 Signing itself is ``auth.api`` (``POST /v1/entries/{id}/sign``, PIN checked).
 Approving and dismissing take no PIN (approving does not lock the entry),
@@ -149,8 +149,15 @@ def create_router(logbook: Logbook, directory: CrewDirectory, validation: Valida
 
     @router.post("/{entry_id}/dismiss", response_model=EntryState)
     def dismiss(entry_id: UUID, body: DismissBody) -> EntryState:
+        """Reject, terminate ("Terminate" on the bridge): the flow ends, the line stays on record as dismissed."""
         who = officer(body.officer_id)
         return act(entry_id, body.revision, lambda: logbook.dismiss(entry_id, who, body.reason))
+
+    @router.post("/{entry_id}/send-back", response_model=EntryState)
+    def send_back(entry_id: UUID, body: DismissBody) -> EntryState:
+        """Reject, one step back: the line returns to a pending draft with the reason on record."""
+        who = officer(body.officer_id)
+        return act(entry_id, body.revision, lambda: logbook.send_back(entry_id, who, body.reason))
 
     @router.patch("/{entry_id}/fields/{name}", response_model=EntryState)
     def set_sensor_field(entry_id: UUID, name: str, body: SensorFieldBody) -> EntryState:

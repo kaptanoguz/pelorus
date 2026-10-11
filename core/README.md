@@ -411,7 +411,10 @@ PELORUS_VESSEL_IMO=9000001 PELORUS_STATION_TOKEN=<16+ chars> \
 
 - `/v1/auth/*` and `POST /v1/entries/{id}/sign`: as above.
 - `GET /v1/entries/queue` (pending and approved entries), `POST
-  /v1/entries/{id}/approve` and `/dismiss` (`{revision, officer_id, reason?}`).
+  /v1/entries/{id}/approve`, `/send-back` and `/dismiss` (`{revision, officer_id, reason?}`).
+  Reject has two exits, both with a required reason: `send-back` (`LogSentBack`) returns a pending or approved
+  line to a pending draft and withdraws the approval; `dismiss` terminates it. Both stay in the chain and the
+  office sync.
   No PIN, but the officer must be an active enrolled crew member and the
   revision must match (409 `stale_revision`).
 - `GET /v1/quick-events` and `POST /v1/entries`

@@ -32,6 +32,7 @@ from .events import (
     LogCorrectionRequested,
     LogCreated,
     LogDismissed,
+    LogSentBack,
     LogSigned,
     PageCountersigned,
 )
@@ -65,7 +66,7 @@ class TrailItem(Model):
     """One chain event on an entry, as the office mirror holds it."""
 
     sequence: int
-    kind: str = Field(description="created | approved | dismissed | corrected | office_correction | signed")
+    kind: str = Field(description="created | approved | dismissed | sent_back | corrected | office_correction | signed")
     recorded_at: AwareDatetime
     origin: Origin
     actor_id: str
@@ -182,7 +183,9 @@ def _describe(env: EventEnvelope) -> tuple[str, str]:
         late = f", late entry: {p.late_entry_reason}" if p.late_entry_reason else ""
         return "approved", f"Approved revision {p.revision}{late}"
     if isinstance(p, LogDismissed):
-        return "dismissed", f"Draft dismissed: {p.reason}"
+        return "dismissed", f"Rejected, terminated: {p.reason}"
+    if isinstance(p, LogSentBack):
+        return "sent_back", f"Rejected, sent back for rework: {p.reason}"
     if isinstance(p, LogCorrectionRequested):
         c = p.correction
         kind = "office_correction" if c.origin is Origin.OFFICE else "corrected"
@@ -266,7 +269,7 @@ def build_inspection(
     pages_raw: dict[UUID, list[PageCountersigned]] = defaultdict(list)
     for env in events:
         p = env.payload
-        if isinstance(p, (LogCreated, LogApproved, LogDismissed, LogCorrectionRequested, LogSigned)):
+        if isinstance(p, (LogCreated, LogApproved, LogDismissed, LogSentBack, LogCorrectionRequested, LogSigned)):
             streams[env.stream_id].append(env)
         elif isinstance(p, PageCountersigned):
             pages_raw[env.stream_id].append(p)

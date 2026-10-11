@@ -327,6 +327,15 @@ export function useDismissEntry() {
   });
 }
 
+export function useSendBackEntry() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { entryId: string; revision: number; officerId: string; reason: string }) =>
+      bridgeApi.sendBackEntry(v.entryId, v.revision, v.officerId, v.reason),
+    onSuccess: () => client.invalidateQueries({ queryKey: pendingKey }),
+  });
+}
+
 export const useRecentActivity = () =>
   useQuery({ queryKey: ["activity", "recent"], queryFn: () => bridgeApi.getRecentActivity(), refetchInterval: 15_000 });
 

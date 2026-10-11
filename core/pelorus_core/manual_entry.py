@@ -55,6 +55,7 @@ class LogFieldView(BaseModel):
     minimum: float | None
     maximum: float | None
     nmea: str | None = Field(description="Filled from this NMEA value when left empty.")
+    item: str | None = Field(default=None, description="Form item the value prints under, e.g. '26.2'.")
 
 
 class LogCodeView(BaseModel):
@@ -64,6 +65,8 @@ class LogCodeView(BaseModel):
     source: str
     remarks_required: bool
     fields: list[LogFieldView]
+    code: str | None = Field(default=None, description="The book's 'Code (letter)' column, e.g. 'H'.")
+    item: str | None = Field(default=None, description="The book's 'Item (number)' column, e.g. '26'.")
 
 
 def code_view(t: EntryTemplate) -> LogCodeView:
@@ -73,6 +76,8 @@ def code_view(t: EntryTemplate) -> LogCodeView:
         title=t.title,
         source=t.source,
         remarks_required=t.remarks_required,
+        code=t.code,
+        item=t.item,
         fields=[
             LogFieldView(
                 name=n,
@@ -84,6 +89,7 @@ def code_view(t: EntryTemplate) -> LogCodeView:
                 minimum=s.minimum,
                 maximum=s.maximum,
                 nmea=s.nmea,
+                item=s.item,
             )
             for n, s in t.fields.items()
         ],
