@@ -246,11 +246,11 @@ function FieldRow({ name, field, entry, officer }: { name: string; field: FieldV
   const axis = SENSOR_FIELDS[name]?.axis;
   return (
     <Row name={label(name)}>
-      <span className="flex flex-wrap items-center gap-3">
+      <span className="flex items-center justify-between gap-3">
         {manual ? (
           <ManualSensorInput entry={entry} name={name} unit={field.unit} officer={officer} />
         ) : (
-          <span className="num">
+          <span className="num min-w-0 break-words">
             {typeof field.value === "number" && axis ? (
               formatCoordinate(field.value, axis)
             ) : (
@@ -261,7 +261,7 @@ function FieldRow({ name, field, entry, officer }: { name: string; field: FieldV
             )}
           </span>
         )}
-        <span title={field.source_ref ?? undefined}>
+        <span className="ml-auto shrink-0" title={field.source_ref ?? undefined}>
           <Tag>{SOURCE_LABEL[field.source]}</Tag>
         </span>
       </span>
