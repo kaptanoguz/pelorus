@@ -28,7 +28,7 @@ export function TmsaDashboard({ api, vesselId, from, to, utcOffsetMin }: Props) 
 
   return (
     <div className="min-h-0 flex-1 overflow-auto">
-      <div className="mb-4 flex items-start justify-between gap-6 rounded-lg border border-line bg-surface px-4 py-3">
+      <div className="mb-4 flex items-start justify-between gap-6 rounded-2xl border border-line bg-surface shadow-card px-4 py-3">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-accent">TMSA evidence · internal readiness</p>
           <p className="mt-1 text-sm">
@@ -64,7 +64,7 @@ function ElementCard({ el, api, vesselId, from, to, utcOffsetMin }: Props & { el
   const shown = open && all.data ? all.data : el.latest;
 
   return (
-    <li className="rounded-lg border border-line bg-surface px-4 py-3" aria-label={`TMSA element ${el.number}`}>
+    <li className="rounded-2xl border border-line bg-surface shadow-card px-4 py-3" aria-label={`TMSA element ${el.number}`}>
       <div className="flex items-start gap-4">
         <span className="w-8 shrink-0 font-mono text-lg text-muted">{el.number}</span>
         <div className="min-w-0 flex-1">

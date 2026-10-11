@@ -112,7 +112,7 @@ function Section({ title, note, children }: { title: string; note: string; child
       <h2 className="mb-2 text-sm font-semibold">
         {title} <span className="ml-2 text-xs font-normal text-muted">{note}</span>
       </h2>
-      <div className="overflow-hidden rounded-lg border border-line bg-surface">{children}</div>
+      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">{children}</div>
     </section>
   );
 }

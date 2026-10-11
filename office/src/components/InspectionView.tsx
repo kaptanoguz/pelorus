@@ -37,7 +37,7 @@ export function InspectionView({ api, vesselId, book, from, to, utcOffsetMin, no
 
   return (
     <div className="min-h-0 flex-1 overflow-auto">
-      <div className="mb-4 flex items-start justify-between gap-6 rounded-lg border border-line bg-surface px-4 py-3">
+      <div className="mb-4 flex items-start justify-between gap-6 rounded-2xl border border-line bg-surface shadow-card px-4 py-3">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-accent">Inspection mode · read-only</p>
           <p className="mt-1 text-sm">
@@ -110,7 +110,7 @@ export function InspectionView({ api, vesselId, book, from, to, utcOffsetMin, no
 function ChainCard({ ins, now }: { ins: Inspection; now: Date }) {
   const c = ins.chain;
   return (
-    <div className={`mb-4 rounded-lg border px-4 py-3 ${c.ok ? "border-line bg-surface" : "border-alarm bg-alarm-soft"}`} role="status">
+    <div className={`mb-4 rounded-2xl border px-5 py-4 ${c.ok ? "border-line bg-surface" : "border-alarm bg-alarm-soft"}`} role="status">
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
         <p className={`text-sm font-semibold ${c.ok ? "text-ok" : "text-alarm"}`}>
           {c.ok ? "Hash chain verified" : "Hash chain FAILED"}
@@ -140,7 +140,7 @@ function PageCard({ page, utcOffsetMin }: { page: InspectionPage; utcOffsetMin: 
   const [text, cls] = SIGN_STATE[page.countersign_state];
   const cs = page.countersignature;
   return (
-    <section className="rounded-lg border border-line bg-surface">
+    <section className="rounded-2xl border border-line bg-surface shadow-card">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-raised px-4 py-2">
         <span className="font-mono text-sm font-medium">{bookDate(page.date)}</span>
         <span className={`rounded px-2 py-0.5 text-xs font-medium ${cls}`}>{text}</span>
@@ -188,7 +188,7 @@ function EntryItem({ e, utcOffsetMin }: { e: InspectionEntry; utcOffsetMin: numb
         <span className="shrink-0 text-right text-xs">
           {sig ? `${sig.signer_name}, ${rankLabel(sig.signer_rank)}` : "—"}
           {(e.corrections > 0 || e.office_revisions > 0) && (
-            <span className="ml-2 rounded bg-caution-soft px-1.5 py-0.5 font-medium text-caution">
+            <span className="ml-2 rounded-full bg-caution-soft px-1.5 py-0.5 font-medium text-caution">
               r{e.revision}
               {e.office_revisions > 0 ? ` · ${e.office_revisions} office` : ""}
             </span>
@@ -290,7 +290,7 @@ function EntryDetail({ e, utcOffsetMin }: { e: InspectionEntry; utcOffsetMin: nu
 function Seals({ ins }: { ins: Inspection }) {
   const seals = ins.seals!;
   return (
-    <details className="mt-4 rounded-lg border border-line bg-surface px-4 py-3 text-xs">
+    <details className="mt-4 rounded-2xl border border-line bg-surface shadow-card px-4 py-3 text-xs">
       <summary className="cursor-pointer text-sm font-medium">
         PDF page seals · {seals.pdf_pages} {seals.pdf_pages === 1 ? "page" : "pages"} · through event #{seals.through_sequence}
       </summary>

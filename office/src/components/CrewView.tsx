@@ -70,7 +70,7 @@ export function CrewView({ api, vesselId, vesselName }: { api: FleetApi; vesselI
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       {issued && (
-        <div role="status" className="mb-5 rounded-lg border border-caution bg-surface px-5 py-4">
+        <div role="status" className="mb-5 rounded-2xl border border-caution bg-surface px-5 py-4">
           <p className="text-sm font-medium">
             Temporary PIN for {issued.result.assignment.name} ({issued.result.assignment.user_id}) on {issued.vesselName}
           </p>

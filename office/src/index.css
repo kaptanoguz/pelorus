@@ -12,3 +12,11 @@
     @apply outline outline-2 outline-offset-2 outline-accent;
   }
 }
+
+@layer components {
+  /* Metric cells: tabular figures so columns of numbers line up. */
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+}
