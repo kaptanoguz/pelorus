@@ -94,6 +94,32 @@ describe("manual entry form", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("Course (COG): enter a number");
     expect(await manualDrafts()).toHaveLength(0);
   });
+
+  it("takes a position typed as degrees and minutes and sends decimal degrees", async () => {
+    await renderForm();
+    await screen.findByLabelText("Entry");
+    await authorReady();
+    fireEvent.change(field(/^Latitude/), { target: { value: "23° 12.2' S" } });
+    fireEvent.change(field(/^Longitude/), { target: { value: "045 30.0 W" } });
+    fireEvent.click(screen.getByText("Open draft"));
+    await waitFor(async () => expect(await manualDrafts()).toHaveLength(1));
+    const [draft] = await manualDrafts();
+    expect(draft!.current.fields.latitude!.value).toBeCloseTo(-23.203333, 5);
+    expect(draft!.current.fields.longitude!.value).toBe(-45.5);
+  });
+
+  it("refuses a position with minutes of 60 or more or the wrong hemisphere", async () => {
+    await renderForm();
+    await screen.findByLabelText("Entry");
+    await authorReady();
+    fireEvent.change(field(/^Latitude/), { target: { value: "23 75 N" } });
+    fireEvent.click(screen.getByText("Open draft"));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/^Latitude: enter degrees and minutes/);
+    fireEvent.change(field(/^Latitude/), { target: { value: "23 12 E" } });
+    fireEvent.click(screen.getByText("Open draft"));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/^Latitude/);
+    expect(await manualDrafts()).toHaveLength(0);
+  });
 });
 
 describe("date and time of the line", () => {

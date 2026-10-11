@@ -82,6 +82,10 @@ describe("typed coordinates", () => {
     expect(parseCoordinate("40 30 N", "lat")).toBe(40.5);
     expect(parseCoordinate("40°30'S", "lat")).toBe(-40.5);
     expect(parseCoordinate("29 30 W", "lon")).toBe(-29.5);
+    expect(parseCoordinate("23 12.2N", "lat")).toBeCloseTo(23.203333, 5);
+    expect(parseCoordinate("023 12.20 S", "lat")).toBeCloseTo(-23.203333, 5);
+    expect(parseCoordinate("23° 12.2' N", "lat")).toBeCloseTo(23.203333, 5);
+    expect(parseCoordinate("23.2033 S", "lat")).toBe(-23.2033);
   });
   it("refuses what is not a coordinate", () => {
     expect(parseCoordinate("", "lat")).toBeNull();
@@ -89,6 +93,9 @@ describe("typed coordinates", () => {
     expect(parseCoordinate("40 30 E", "lat")).toBeNull();
     expect(parseCoordinate("40 75 N", "lat")).toBeNull();
     expect(parseCoordinate("abc", "lon")).toBeNull();
+    expect(parseCoordinate("181 00 E", "lon")).toBeNull();
+    expect(parseCoordinate("-23 12 S", "lat")).toBeNull();
+    expect(parseCoordinate("23.5 N E", "lat")).toBeNull();
   });
 });
 
