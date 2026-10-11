@@ -115,7 +115,7 @@ export function CrewCard() {
   return (
     <Card>
       <CardHeader icon={<GearIcon />} title="Crew on board" count={members.filter((m) => m.active).length} />
-      <div className="flex flex-col gap-4 px-5 pb-5">
+      <div className="flex flex-col gap-3 px-4 pb-4">
         <ul className="divide-y divide-line text-sm">
           {members.map((m) => (
             <li key={m.user_id} className="flex flex-wrap items-center gap-3 py-2">
@@ -138,7 +138,7 @@ export function CrewCard() {
         {target && (
           <form
             aria-label="Confirm with the master's PIN"
-            className="flex flex-col gap-3 rounded-xl border border-line p-4"
+            className="flex flex-col gap-3 rounded border border-line bg-raised/40 p-3"
             onSubmit={(ev) => {
               ev.preventDefault();
               void confirm();
@@ -150,7 +150,7 @@ export function CrewCard() {
                 : `${target.member.active ? "Sign off" : "Sign on again"}: ${target.member.name}`}
             </p>
             {target.action === "pin" && (
-              <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+              <label className="flex flex-col gap-1 text-label uppercase text-muted">
                 New PIN (4 to 6 digits, not 1111 or 1234)
                 <input type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={newPin} onChange={(ev) => setNewPin(ev.target.value.replace(/\D/g, ""))} className={`${INPUT} font-mono tracking-widest`} />
               </label>
@@ -175,18 +175,18 @@ export function CrewCard() {
         ) : (
           <form
             aria-label="Add crew member"
-            className="flex flex-col gap-3 rounded-xl border border-line p-4"
+            className="flex flex-col gap-3 rounded border border-line bg-raised/40 p-3"
             onSubmit={(ev) => {
               ev.preventDefault();
               void addMember();
             }}
           >
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+              <label className="flex flex-col gap-1 text-label uppercase text-muted">
                 Name
                 <input value={form.name} maxLength={80} onChange={(ev) => setForm((f) => ({ ...f, name: ev.target.value }))} className={INPUT} />
               </label>
-              <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+              <label className="flex flex-col gap-1 text-label uppercase text-muted">
                 Rank
                 <select value={form.rank} onChange={(ev) => setForm((f) => ({ ...f, rank: ev.target.value as Rank }))} className={INPUT}>
                   {RANKS.map((r) => (
@@ -194,7 +194,7 @@ export function CrewCard() {
                   ))}
                 </select>
               </label>
-              <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+              <label className="flex flex-col gap-1 text-label uppercase text-muted">
                 First PIN (4 to 6 digits, not 1111 or 1234)
                 <input type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={form.pin} onChange={(ev) => setForm((f) => ({ ...f, pin: ev.target.value.replace(/\D/g, "") }))} className={`${INPUT} font-mono tracking-widest`} />
               </label>

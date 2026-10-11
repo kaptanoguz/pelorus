@@ -61,6 +61,8 @@ export default {
       addVariant("day", '[data-theme="day"] &');
       addVariant("twilight", '[data-theme="twilight"] &');
       addVariant("night", '[data-theme="night"] &');
+      // Touch tablets (coarse primary pointer): the on-screen PIN keypad shows only there.
+      addVariant("coarse", "@media (pointer: coarse)");
     }),
   ],
 };

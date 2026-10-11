@@ -165,15 +165,15 @@ export function SettingsView() {
       <PageTitle icon={<GearIcon />}>Settings</PageTitle>
       <VesselProfileCard />
       <NmeaCard />
-      <Card className="flex flex-col gap-3 p-5">
+      <Card className="flex flex-col gap-3 p-4">
         <div className="flex items-center justify-between">
           <span className="text-sm text-ink">Day / night mode</span>
           <ThemeToggle />
         </div>
-        <dl className="grid grid-cols-[10rem_minmax(0,1fr)] gap-y-2 text-sm">
+        <dl className="grid grid-cols-[11rem_minmax(0,1fr)] items-baseline gap-y-1.5 rounded border border-line bg-surface px-3 py-2 text-sm">
           {rows.map(([k, v]) => (
             <div key={k} className="contents">
-              <dt className="text-muted">{k}</dt>
+              <dt className="text-label uppercase text-muted">{k}</dt>
               <dd className="break-words text-ink">{v}</dd>
             </div>
           ))}

@@ -7,10 +7,10 @@ import { Card, CardHeader, buttonPrimary, buttonSecondary } from "./ui";
 
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
-    <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-muted">
+    <label className="flex min-w-0 flex-col gap-1 text-label uppercase text-muted">
       {label}
       {children}
-      {hint && <span className="font-normal">{hint}</span>}
+      {hint && <span className="text-xs font-normal normal-case tracking-normal">{hint}</span>}
     </label>
   );
 }
@@ -81,13 +81,13 @@ export function VesselProfileCard() {
   return (
     <Card>
       <CardHeader icon={<GearIcon />} title="Vessel" />
-      <div className="flex flex-col gap-4 px-5 pb-5">
+      <div className="flex flex-col gap-3 px-4 pb-4">
         {!editing ? (
           <>
-            <dl className="grid grid-cols-[10rem_minmax(0,1fr)] gap-y-2 text-sm">
+            <dl className="grid grid-cols-[11rem_minmax(0,1fr)] items-baseline gap-y-1.5 rounded border border-line bg-surface px-3 py-2 text-sm">
               {rows.map(([k, v]) => (
                 <div key={k} className="contents">
-                  <dt className="text-muted">{k}</dt>
+                  <dt className="text-label uppercase text-muted">{k}</dt>
                   <dd className="break-words text-ink">{v}</dd>
                 </div>
               ))}
@@ -113,7 +113,7 @@ export function VesselProfileCard() {
                 <input value={form.name} maxLength={80} onChange={set("name")} className={INPUT} />
               </Field>
               <Field label="IMO number" hint="Fixed: the record chain is tied to it.">
-                <input value={p?.imo ?? ""} readOnly className={`${INPUT} font-mono opacity-70`} />
+                <input value={p?.imo ?? ""} readOnly className={`${INPUT} font-mono`} />
               </Field>
               <Field label="Flag">
                 <input value={form.flag} maxLength={40} onChange={set("flag")} placeholder="TUR" className={INPUT} />

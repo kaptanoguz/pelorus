@@ -58,9 +58,9 @@ describe("OrdersView", () => {
     show();
     const sign = vi.spyOn(bridgeApi, "acknowledgeOrder").mockRejectedValue(new PinRejected("no", 4));
     fireEvent.click(await screen.findByRole("button", { name: "Read / Okudum" }));
-    expect(await screen.findByRole("radio", { name: /B\. Officer/ })).toBeTruthy();
-    expect(screen.queryByRole("radio", { name: /A\. Officer/ })).toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: /B\. Officer/ }));
+    expect(await screen.findByRole("option", { name: /B\. Officer/ })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: /A\. Officer/ })).toBeNull();
+    fireEvent.change(screen.getByRole("combobox", { name: "Officer of the watch" }), { target: { value: "o2" } });
     fireEvent.change(screen.getAllByLabelText(/PIN/).at(-1)!, { target: { value: "1234" } });
     fireEvent.click(screen.getAllByRole("button", { name: "Read / Okudum" }).at(-1)!);
     await waitFor(() => expect(sign).toHaveBeenCalledWith({ order_id: "new", officer_id: "o2", pin: "1234" }));

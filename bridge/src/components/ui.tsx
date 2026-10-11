@@ -101,7 +101,7 @@ export const buttonDanger = `${buttonBase} border border-alarm/60 bg-alarm/10 te
  * `fieldClass` is the full-width text input.
  */
 export const fieldSurface =
-  "rounded border border-line-strong bg-field text-ink shadow-inset placeholder:text-muted/70 transition-colors duration-100 hover:border-primary/60 focus:border-primary focus:shadow-focus focus:outline-none disabled:cursor-not-allowed disabled:bg-raised disabled:text-muted disabled:shadow-none aria-[invalid=true]:border-alarm";
+  "rounded border border-line-strong bg-field text-ink shadow-inset placeholder:text-muted/70 transition-colors duration-100 hover:border-primary/60 focus:border-primary focus:shadow-focus focus:outline-none disabled:cursor-not-allowed disabled:bg-raised disabled:text-muted disabled:shadow-none aria-[invalid=true]:border-alarm read-only:cursor-default read-only:border-line read-only:bg-raised read-only:text-muted read-only:shadow-none read-only:hover:border-line";
 export const fieldBase = `min-h-touch ${fieldSurface}`;
 export const fieldClass = `${fieldBase} w-full px-3 text-base`;
 

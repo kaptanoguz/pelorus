@@ -29,7 +29,7 @@ export function useOfficerPin(role?: "master") {
 
 export function OfficerSelect({ state, label = "Officer" }: { state: ReturnType<typeof useOfficerPin>; label?: string }) {
   return (
-    <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+    <label className="flex flex-col gap-1 text-label uppercase text-muted">
       {label}
       <select value={state.officer?.user_id ?? ""} onChange={(ev) => state.setPicked(ev.target.value)} className={INPUT}>
         <option value="">Choose…</option>
@@ -45,7 +45,7 @@ export function OfficerSelect({ state, label = "Officer" }: { state: ReturnType<
 
 export function PinField({ state }: { state: ReturnType<typeof useOfficerPin> }) {
   return (
-    <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+    <label className="flex flex-col gap-1 text-label uppercase text-muted">
       PIN
       <input
         type="password"

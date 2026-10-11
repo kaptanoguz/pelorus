@@ -5,6 +5,7 @@ import { bridgeApi, pagesKey, pendingKey, useCountersignPage, useCrew, useSignEn
 import type { Book, CrewMember, LogEntry, LogbookPage, QueuedEntry, Rank, SignerRole } from "../api/types";
 import { formatClock, formatLogDate, formatZoneDescription } from "../lib/format";
 import { XIcon } from "./icons";
+import { PinKeypad, SignerSelect, submitOnEnter } from "./PinEntry";
 import { ModalFrame, buttonPrimary, buttonSecondary, fieldSurface } from "./ui";
 
 export const PIN_MIN = 4;
@@ -129,6 +130,7 @@ export function PinSignatureModal(props: Props) {
   const [pin, setPin] = useState("");
   const [error, setError] = useState<Problem | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const picker = useRef<HTMLSelectElement>(null);
   const busy = sign.isPending || countersign.isPending;
 
   const signers = useMemo(() => {
@@ -139,6 +141,11 @@ export function PinSignatureModal(props: Props) {
   const valid = !!signer && pin.length >= PIN_MIN && pin.length <= PIN_MAX;
 
   useEffect(() => input.current?.focus(), []);
+
+  // The name comes first: once the crew is listed and nobody is preselected, the cursor goes to the picker.
+  useEffect(() => {
+    if (!crew.isPending && signers.length > 1 && !signerId) picker.current?.focus();
+  }, [crew.isPending, signers.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Normally one master on board: preselect them.
   useEffect(() => {
@@ -190,9 +197,6 @@ export function PinSignatureModal(props: Props) {
     onClose();
   };
 
-  const key =
-    "min-h-[4.5rem] rounded-xl border border-line bg-raised font-mono text-2xl font-medium text-ink active:bg-line disabled:opacity-40";
-
   return (
     <ModalFrame labelledBy="sign-title">
       <div className="flex items-start justify-between gap-4">
@@ -239,30 +243,18 @@ export function PinSignatureModal(props: Props) {
             {page ? (book === "engine" ? "No master or chief engineer is enrolled on board." : "No master is enrolled on board.") : `No crew member enrolled on board may sign the ${book} book.`}
           </p>
         ) : (
-          <div className="flex flex-col gap-2">
-            {signers.map((m) => (
-              <label
-                key={m.user_id}
-                className="flex min-h-touch cursor-pointer items-center gap-3 rounded-xl border border-line bg-raised px-4 has-[:checked]:border-accent"
-              >
-                <input
-                  type="radio"
-                  name="signer"
-                  value={m.user_id}
-                  checked={signerId === m.user_id}
-                  onChange={() => {
-                    setSignerId(m.user_id);
-                    setError(null);
-                  }}
-                  className="h-5 w-5 accent-accent"
-                />
-                <span className="text-sm text-ink">
-                  <span className="font-semibold">{m.name}</span>, {RANK_LABEL[m.rank]}
-                  <span className="text-muted"> · {m.roles.map((r) => ROLE_LABEL[r]).join(", ")}</span>
-                </span>
-              </label>
-            ))}
-          </div>
+          <SignerSelect
+            label={page ? (book === "engine" ? "Master or chief engineer" : "Master") : "Signing officer"}
+            members={signers}
+            value={signer ? signerId : null}
+            selectRef={picker}
+            describe={(m) => `${m.name}, ${RANK_LABEL[m.rank]} · ${m.roles.map((r) => ROLE_LABEL[r]).join(", ")}`}
+            onChange={(id) => {
+              setSignerId(id);
+              setError(null);
+              input.current?.focus();
+            }}
+          />
         )}
         <span className="text-xs leading-relaxed text-muted">
           {page
@@ -298,6 +290,7 @@ export function PinSignatureModal(props: Props) {
           maxLength={PIN_MAX}
           value={pin}
           disabled={busy}
+          onKeyDown={submitOnEnter(() => void submit())}
           onChange={(ev) => {
             setError(null);
             setPin(ev.target.value.replace(/\D/g, "").slice(0, PIN_MAX));
@@ -321,37 +314,15 @@ export function PinSignatureModal(props: Props) {
           </div>
         )}
 
-        {/* On-screen keypad: tablets on a rolling ship, gloves. */}
-        <div className="grid grid-cols-3 gap-3">
-          {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
-            <button key={d} type="button" className={key} disabled={busy} onClick={() => press(d)}>
-              {d}
-            </button>
-          ))}
-          <button
-            type="button"
-            className={`${key} font-sans text-base`}
-            disabled={busy}
-            onClick={() => {
-              setPin("");
-              setError(null);
-            }}
-          >
-            Clear
-          </button>
-          <button type="button" className={key} disabled={busy} onClick={() => press("0")}>
-            0
-          </button>
-          <button
-            type="button"
-            aria-label="Delete last digit"
-            className={`${key} font-sans text-xl`}
-            disabled={busy}
-            onClick={() => setPin((p) => p.slice(0, -1))}
-          >
-            ⌫
-          </button>
-        </div>
+        <PinKeypad
+          disabled={busy}
+          onPress={press}
+          onClear={() => {
+            setPin("");
+            setError(null);
+          }}
+          onBack={() => setPin((p) => p.slice(0, -1))}
+        />
 
         <div className="grid grid-cols-2 gap-3">
           <button type="button" onClick={onClose} disabled={busy} className={buttonSecondary}>

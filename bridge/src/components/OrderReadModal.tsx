@@ -5,6 +5,7 @@ import type { OrderStatus } from "../api/types";
 import { formatClock } from "../lib/format";
 import { XIcon } from "./icons";
 import { PIN_MAX, PIN_MIN, RANK_LABEL } from "./PinSignatureModal";
+import { PinKeypad, SignerSelect, submitOnEnter } from "./PinEntry";
 import { ModalFrame, buttonPrimary, buttonSecondary, fieldSurface } from "./ui";
 
 export function signMessage(e: unknown, now: Date): string {
@@ -38,6 +39,7 @@ export function OrderReadModal({
   const crew = useCrew();
   const ack = useAcknowledgeOrder();
   const input = useRef<HTMLInputElement>(null);
+  const picker = useRef<HTMLSelectElement>(null);
   const [officerId, setOfficerId] = useState<string | null>(defaultOfficerId);
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +54,10 @@ export function OrderReadModal({
   const valid = !!reader && pin.length >= PIN_MIN && pin.length <= PIN_MAX;
 
   useEffect(() => input.current?.focus(), []);
+  // The name comes first: with several officers still to sign and nobody preselected, the cursor goes to the picker.
+  useEffect(() => {
+    if (!crew.isPending && readers.length > 1 && !reader) picker.current?.focus();
+  }, [crew.isPending, readers.length]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => ev.key === "Escape" && !busy && onClose();
     window.addEventListener("keydown", onKey);
@@ -76,9 +82,6 @@ export function OrderReadModal({
       input.current?.focus();
     }
   };
-
-  const key =
-    "min-h-[4.5rem] rounded-xl border border-line bg-raised font-mono text-2xl font-medium text-ink active:bg-line disabled:opacity-40";
 
   return (
     <ModalFrame labelledBy="read-title">
@@ -111,26 +114,18 @@ export function OrderReadModal({
         ) : readers.length === 0 ? (
           <p className="text-sm text-muted">Every officer of the watch has already signed this order.</p>
         ) : (
-          readers.map((m) => (
-            <label
-              key={m.user_id}
-              className="flex min-h-touch cursor-pointer items-center gap-3 rounded-xl border border-line bg-raised px-4 has-[:checked]:border-accent"
-            >
-              <input
-                type="radio"
-                name="reader"
-                checked={officerId === m.user_id}
-                onChange={() => {
-                  setOfficerId(m.user_id);
-                  setError(null);
-                }}
-                className="h-5 w-5 accent-accent"
-              />
-              <span className="text-sm text-ink">
-                <span className="font-semibold">{m.name}</span>, {RANK_LABEL[m.rank]}
-              </span>
-            </label>
-          ))
+          <SignerSelect
+            label="Officer of the watch"
+            members={readers}
+            value={reader ? officerId : null}
+            selectRef={picker}
+            describe={(m) => `${m.name}, ${RANK_LABEL[m.rank]}`}
+            onChange={(id) => {
+              setOfficerId(id);
+              setError(null);
+              input.current?.focus();
+            }}
+          />
         )}
         <span className="text-xs leading-relaxed text-muted">
           Your signature is on this exact text. If the Master replaces the order, you read the new one and sign again.
@@ -163,6 +158,7 @@ export function OrderReadModal({
           maxLength={PIN_MAX}
           value={pin}
           disabled={busy}
+          onKeyDown={submitOnEnter(() => void submit())}
           onChange={(ev) => {
             setError(null);
             setPin(ev.target.value.replace(/\D/g, "").slice(0, PIN_MAX));
@@ -176,36 +172,15 @@ export function OrderReadModal({
           </div>
         )}
 
-        <div className="grid grid-cols-3 gap-3">
-          {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
-            <button key={d} type="button" className={key} disabled={busy} onClick={() => press(d)}>
-              {d}
-            </button>
-          ))}
-          <button
-            type="button"
-            className={`${key} font-sans text-base`}
-            disabled={busy}
-            onClick={() => {
-              setPin("");
-              setError(null);
-            }}
-          >
-            Clear
-          </button>
-          <button type="button" className={key} disabled={busy} onClick={() => press("0")}>
-            0
-          </button>
-          <button
-            type="button"
-            aria-label="Delete last digit"
-            className={`${key} font-sans text-xl`}
-            disabled={busy}
-            onClick={() => setPin((p) => p.slice(0, -1))}
-          >
-            ⌫
-          </button>
-        </div>
+        <PinKeypad
+          disabled={busy}
+          onPress={press}
+          onClear={() => {
+            setPin("");
+            setError(null);
+          }}
+          onBack={() => setPin((p) => p.slice(0, -1))}
+        />
 
         <div className="grid grid-cols-2 gap-3">
           <button type="button" onClick={onClose} disabled={busy} className={buttonSecondary}>

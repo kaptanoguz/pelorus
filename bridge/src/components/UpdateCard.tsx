@@ -55,11 +55,11 @@ export function UpdateCard() {
   return (
     <Card>
       <CardHeader icon={<GearIcon />} title="Software update" />
-      <div className="flex flex-col gap-4 px-5 pb-5">
-        <dl className="grid grid-cols-[10rem_minmax(0,1fr)] gap-y-2 text-sm">
-          <dt className="text-muted">Installed version</dt>
+      <div className="flex flex-col gap-3 px-4 pb-4">
+        <dl className="grid grid-cols-[11rem_minmax(0,1fr)] items-baseline gap-y-1.5 rounded border border-line bg-surface px-3 py-2 text-sm">
+          <dt className="text-label uppercase text-muted">Installed version</dt>
           <dd className="num">{s?.version ?? "–"}</dd>
-          <dt className="text-muted">Last checked</dt>
+          <dt className="text-label uppercase text-muted">Last checked</dt>
           <dd className="text-ink">{s?.checked_at ? new Date(s.checked_at).toLocaleString() : "not yet"}</dd>
         </dl>
 
@@ -80,7 +80,7 @@ export function UpdateCard() {
         )}
 
         {!busy && s?.state === "available" && a && (
-          <div className="flex flex-col gap-3 rounded-xl border border-line p-4">
+          <div className="flex flex-col gap-3 rounded border border-line bg-raised/40 p-3">
             <p className="text-sm text-ink">
               <span className="font-medium">Version {a.version}</span> is available
               <span className="text-muted"> ({a.released_at.slice(0, 10)})</span>
