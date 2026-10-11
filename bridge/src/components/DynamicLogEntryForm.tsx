@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ShipServerUnreachable } from "../api/client";
 import { useAssignedChecklists, useCreateManualEntry, useCrew, useFormOptions, useLogCodes, useSigningPolicy } from "../api/queries";
 import type { FieldOptions, FormBook, LogCode, LogField, Scalar } from "../api/types";
-import { formatClock } from "../lib/format";
+import { formatClock, parseCoordinate } from "../lib/format";
 import { newRequestId } from "../lib/requestId";
 import { useFormRequest } from "../state/formStore";
 import { useWatchOfficer } from "../state/useWatchOfficer";
@@ -30,6 +30,12 @@ const INPUT = fieldClass;
 export function toValue(field: LogField, raw: string): { value?: Scalar; error?: string } {
   const t = raw.trim();
   if (t === "") return {};
+  const axis = field.name === "latitude" ? "lat" : field.name === "longitude" ? "lon" : null;
+  if (axis && (field.kind === "quantity" || field.kind === "number")) {
+    const v = parseCoordinate(t, axis);
+    const [pos, neg] = axis === "lat" ? ["N", "S"] : ["E", "W"];
+    return v === null ? { error: `${field.label}: enter degrees and minutes, like ${axis === "lat" ? "23 12.2" : "045 30.0"} ${pos} (${pos}/${neg}, minutes below 60)` } : { value: v };
+  }
   if (field.kind === "quantity" || field.kind === "number") {
     const n = Number(t.replace(",", "."));
     return Number.isFinite(n) ? { value: n } : { error: `${field.label}: enter a number` };
@@ -549,7 +555,8 @@ function Picker({ id, pick, widen, value, onChange }: { id: string; pick: FieldO
 
 function FieldInput({ field, value, pick, widen, onChange }: { field: LogField; value: string; pick?: FieldOptions; widen: boolean; onChange: (v: string) => void }) {
   const id = `log-field-${field.name}`;
-  const label = `${field.label}${field.unit ? ` (${field.unit})` : ""}${field.required ? " *" : ""}`;
+  const label = `${field.label}${field.unit && !(field.name === "latitude" || field.name === "longitude") ? ` (${field.unit})` : ""}${field.required ? " *" : ""}`;
+  const coord = field.name === "latitude" ? "23 12.2 N" : field.name === "longitude" ? "045 30.0 E" : undefined;
   const hint = field.nmea ? "NMEA if empty" : undefined;
   // Sensor-filled fields sit flat with a blue edge; fields only the officer types are recessed.
   const cls = field.nmea ? fieldSensorClass : INPUT;
@@ -572,9 +579,9 @@ function FieldInput({ field, value, pick, widen, onChange }: { field: LogField; 
     input = (
       <input
         id={id}
-        inputMode="decimal"
+        inputMode={coord ? "text" : "decimal"}
         value={value}
-        placeholder={hint}
+        placeholder={coord ? (hint ? `${coord} · ${hint}` : coord) : hint}
         aria-describedby={hint ? `${id}-hint` : undefined}
         onChange={(ev) => onChange(ev.target.value)}
         className={`${cls} num`}

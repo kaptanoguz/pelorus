@@ -143,6 +143,8 @@ def test_refusals(nav, client):
     assert r.status_code == 422 and "expected a number" in r.json()["detail"]["message"]
     r = submit(client, "deck", "HOURLY_POS", fields={"latitude": 95})
     assert r.status_code == 422 and "at most 90" in r.json()["detail"]["message"]
+    r = submit(client, "deck", "HOURLY_POS", fields={"longitude": -181})
+    assert r.status_code == 422 and "at least -180" in r.json()["detail"]["message"]
     r = submit(client, "deck", "HOURLY_POS", officer=CHIEF.user_id)
     assert r.status_code == 403 and r.json()["detail"]["error"] == "not_authorized"
     r = submit(client, "deck", "HOURLY_POS", officer="NOBODY")

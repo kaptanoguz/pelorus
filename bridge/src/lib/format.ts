@@ -102,6 +102,13 @@ export function parseCoordinate(text: string, axis: "lat" | "lon"): number | nul
     const v = Number(t);
     return Math.abs(v) <= limit ? v : null;
   }
+  // Decimal degrees with the hemisphere letter: "23.2033 S" (a minus sign as well is ambiguous, so refused).
+  const dec = /^(\d+(?:\.\d+)?)\s*°?\s*([NSEW])$/.exec(t);
+  if (dec) {
+    if (!(axis === "lat" ? "NS" : "EW").includes(dec[2]!)) return null;
+    const v = Number(dec[1]);
+    return v <= limit ? (dec[2] === "S" || dec[2] === "W" ? -v : v) : null;
+  }
   const dm = /^(\d{1,3})\s*[ °]\s*(\d{1,2}(?:\.\d+)?)\s*['′]?\s*([NSEW])$/.exec(t);
   if (!dm) return null;
   const hemi = dm[3]!;
