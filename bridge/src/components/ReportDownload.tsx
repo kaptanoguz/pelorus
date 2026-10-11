@@ -6,7 +6,7 @@ import { useNow } from "../lib/useNow";
 import { INPUT, OfficerSelect, PinField, failText, useOfficerPin } from "./OfficerPin";
 import { BOOK_LABEL } from "./PinSignatureModal";
 import { ChartIcon } from "./icons";
-import { Card, CardHeader, buttonPrimary } from "./ui";
+import { Card, CardHeader, buttonSecondary } from "./ui";
 
 /** The books that have an inspector layout on the ship server (annex_vi has none). */
 export const REPORT_BOOKS: Book[] = ["deck", "engine", "orb_part_i", "orb_part_ii", "garbage", "ballast_water", "cargo_record", "compass", "radar", "gmdss"];
@@ -89,7 +89,7 @@ export function ReportDownload({ defaultBook = "deck" }: { defaultBook?: Book })
           <PinField state={who} />
         </div>
         <div>
-          <button type="submit" disabled={!valid || busy} className={`${buttonPrimary} w-full px-5 sm:w-auto`}>
+          <button type="submit" disabled={!valid || busy} className={`${buttonSecondary} w-full px-5 sm:w-auto`}>
             {busy ? "Making the PDF…" : "Generate PDF"}
           </button>
         </div>

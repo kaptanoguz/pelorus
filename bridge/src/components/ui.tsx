@@ -105,6 +105,14 @@ export const fieldSurface =
 export const fieldBase = `min-h-touch ${fieldSurface}`;
 export const fieldClass = `${fieldBase} w-full px-3 text-base`;
 
+/**
+ * A field the sensor feed fills when it is left empty: flat on the card (no inset) with a blue edge, against the
+ * recessed `fieldSurface` of a value only the officer types. Typing into it still works and wins over the sensor.
+ */
+export const fieldSensorSurface =
+  "rounded border border-primary/50 bg-surface text-ink placeholder:text-primary/80 transition-colors duration-100 hover:border-primary focus:border-primary focus:bg-field focus:shadow-focus focus:outline-none disabled:cursor-not-allowed disabled:bg-raised disabled:text-muted aria-[invalid=true]:border-alarm read-only:cursor-default read-only:border-line read-only:bg-raised read-only:text-muted";
+export const fieldSensorClass = `min-h-touch ${fieldSensorSurface} w-full px-3 text-base`;
+
 // --- Status vocabulary ---------------------------------------------------------
 // Every state is icon + colour + word, never colour alone.
 

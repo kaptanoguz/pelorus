@@ -19,7 +19,7 @@ import { BOOK_LABEL } from "./PinSignatureModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { UpdateCard } from "./UpdateCard";
 import { TopStatusBar } from "./TopStatusBar";
-import { Card, CardHeader, PageTitle, Tag } from "./ui";
+import { Card, CardHeader, PageTitle, Tag, buttonSecondary } from "./ui";
 import { ChartIcon, CompassIcon, EditIcon, GearIcon } from "./icons";
 import type { Book } from "../api/types";
 
@@ -93,17 +93,17 @@ function BookRow({ book, date, offset }: { book: Book; date: string; offset: num
   const setView = useViewStore((s) => s.setView);
   const p = q.data;
   return (
-    <tr className="border-t border-line">
-      <td className="py-2 pr-4 text-ink">{BOOK_LABEL[book]}</td>
-      <td className="py-2 pr-4 font-mono">{p ? p.entries.length : "–"}</td>
-      <td className="py-2 pr-4 font-mono">{p ? p.unsigned.length : "–"}</td>
-      <td className="py-2 pr-4">
+    <tr className="border-t border-line even:bg-raised/30">
+      <td className="border-r border-line px-3 py-2 text-ink">{BOOK_LABEL[book]}</td>
+      <td className="num border-r border-line px-3 py-2 text-right">{p ? p.entries.length : "–"}</td>
+      <td className="num border-r border-line px-3 py-2 text-right">{p ? p.unsigned.length : "–"}</td>
+      <td className="border-r border-line px-3 py-2">
         {p ? p.entries.length === 0 ? <Tag>Empty</Tag> : p.countersigned ? <Tag tone="ok">Countersigned</Tag> : p.stale ? <Tag tone="caution">Out of date</Tag> : <Tag tone="accent">Open</Tag> : q.isError ? <Tag tone="alarm">No data</Tag> : null}
       </td>
-      <td className="py-2">
+      <td className="px-3 py-1.5 text-right">
         <button
           type="button"
-          className="text-sm font-medium text-accent"
+          className={`${buttonSecondary} min-h-[2.5rem] px-4 text-sm`}
           onClick={() => {
             setBook(book);
             setView("logbook");
@@ -126,15 +126,16 @@ export function ReportsView() {
       <PageTitle icon={<ChartIcon />} sub="Only signed entries go into the official report.">Reports</PageTitle>
       <Card>
         <CardHeader icon={<ChartIcon />} title={`Books on ${formatLogDate(date)}`} />
-        <div className="overflow-x-auto px-5 pb-4">
-          <table className="w-full text-left text-sm">
-            <thead className="text-label uppercase text-muted">
+        <div className="px-4 pb-4">
+          <div className="overflow-x-auto rounded border border-line-strong">
+          <table className="w-full border-collapse text-left text-sm">
+            <thead className="bg-raised text-label uppercase text-muted">
               <tr>
-                <th className="py-2 pr-4 font-medium">Book</th>
-                <th className="py-2 pr-4 font-medium">Entries</th>
-                <th className="py-2 pr-4 font-medium">Unsigned</th>
-                <th className="py-2 pr-4 font-medium">Page</th>
-                <th />
+                <th className="border-b-2 border-r border-line-strong px-3 py-2 font-semibold">Book</th>
+                <th className="border-b-2 border-r border-line-strong px-3 py-2 text-right font-semibold">Entries</th>
+                <th className="border-b-2 border-r border-line-strong px-3 py-2 text-right font-semibold">Unsigned</th>
+                <th className="border-b-2 border-r border-line-strong px-3 py-2 font-semibold">Page</th>
+                <th className="border-b-2 border-line-strong px-3 py-2" />
               </tr>
             </thead>
             <tbody>
@@ -143,6 +144,7 @@ export function ReportsView() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       </Card>
       <ReportDownload />

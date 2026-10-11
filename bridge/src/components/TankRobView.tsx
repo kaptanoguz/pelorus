@@ -22,11 +22,11 @@ const REASON_LABEL: Record<SoundingReason, string> = {
   transfer: "After transfer",
   other: "Other",
 };
-const LEVEL: Record<RobLevel, { tone: Tone; label: string; bar: string }> = {
-  ok: { tone: "ok", label: "OK", bar: "bg-ok" },
-  low: { tone: "caution", label: "Low", bar: "bg-caution" },
-  critical: { tone: "alarm", label: "Critical", bar: "bg-alarm" },
-  unknown: { tone: "info", label: "No reading", bar: "bg-line" },
+const LEVEL: Record<RobLevel, { tone: Tone; label: string; bar: string; stripe: string }> = {
+  ok: { tone: "ok", label: "OK", bar: "bg-ok", stripe: "border-l-ok" },
+  low: { tone: "caution", label: "Low", bar: "bg-caution", stripe: "border-l-caution" },
+  critical: { tone: "alarm", label: "Critical", bar: "bg-alarm", stripe: "border-l-alarm" },
+  unknown: { tone: "info", label: "No reading", bar: "bg-line-strong", stripe: "border-l-line-strong" },
 };
 
 const m3 = (v: number) => `${v.toFixed(1)} m³`;
@@ -34,10 +34,10 @@ const m3 = (v: number) => `${v.toFixed(1)} m³`;
 function Change({ tank }: { tank: TankStatus }) {
   const c = tank.change;
   if (!c) return <span className="text-muted">–</span>;
-  if (c.consumed_m3 === 0 && c.gained_m3 === 0) return <span className="font-mono text-muted">no change</span>;
+  if (c.consumed_m3 === 0 && c.gained_m3 === 0) return <span className="num text-muted">no change</span>;
   const down = c.change_m3 < 0;
   return (
-    <span className={`font-mono ${down ? "text-ink" : "text-caution"}`}>
+    <span className={`num ${down ? "text-ink-strong" : "text-caution"}`}>
       {down ? `▼ ${c.consumed_m3.toFixed(1)} m³ used` : `▲ ${c.gained_m3.toFixed(1)} m³ gained`}
       <span className="block text-xs text-muted">over {c.since_hours.toFixed(c.since_hours >= 10 ? 0 : 1)} h</span>
     </span>
@@ -96,17 +96,17 @@ function SoundModal({ tank, onClose }: { tank: TankStatus; onClose: () => void }
         Capacity {m3(tank.capacity_m3)}
         {tank.latest ? ` · last ${m3(tank.latest.rob_m3)}` : ""}
       </p>
-      <label className="flex flex-col gap-1 text-sm text-muted">
+      <label className="flex flex-col gap-1 text-label uppercase text-muted">
         {bySounding ? "Sounding (cm); the volume comes from the tank table" : "Volume (m³)"}
         <input
           autoFocus
           inputMode="decimal"
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          className={`${field} font-mono`}
+          className={`${field} num`}
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm text-muted">
+      <label className="flex flex-col gap-1 text-label uppercase text-muted">
         Reason
         <select value={reason} onChange={(e) => setReason(e.target.value as SoundingReason)} className={field}>
           {(Object.keys(REASON_LABEL) as SoundingReason[]).map((r) => (
@@ -116,7 +116,7 @@ function SoundModal({ tank, onClose }: { tank: TankStatus; onClose: () => void }
           ))}
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-sm text-muted">
+      <label className="flex flex-col gap-1 text-label uppercase text-muted">
         Recorded by
         <select value={officerId ?? ""} onChange={(e) => setOfficerId(e.target.value || null)} className={field}>
           <option value="">Choose officer</option>
@@ -129,12 +129,12 @@ function SoundModal({ tank, onClose }: { tank: TankStatus; onClose: () => void }
             ))}
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-sm text-muted">
+      <label className="flex flex-col gap-1 text-label uppercase text-muted">
         Note (optional)
         <input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} className={field} />
       </label>
       {error && (
-        <p role="alert" className="rounded-lg bg-alarm/10 px-3 py-2 text-sm text-alarm">
+        <p role="alert" className="rounded border border-alarm/40 bg-alarm/10 px-3 py-2 text-sm text-alarm">
           {error}
         </p>
       )}
@@ -175,12 +175,12 @@ export function TankRobView() {
       </div>
 
       {bridgeApi.isDemo && (
-        <p className="rounded-lg bg-caution/10 px-3 py-2 text-sm text-caution">
+        <p className="rounded border border-caution/40 bg-caution/10 px-3 py-2 text-sm text-caution">
           Demo figures. Nothing here was sounded and nothing can be recorded.
         </p>
       )}
       {q.isError && data && (
-        <p role="status" className="rounded-lg bg-caution/10 px-3 py-2 text-sm text-caution">
+        <p role="status" className="rounded border border-caution/40 bg-caution/10 px-3 py-2 text-sm text-caution">
           {`Ship server unreachable. Showing the readings from ${formatAge(q.dataUpdatedAt, now)} ago. Soundings cannot be recorded now.`}
         </p>
       )}
@@ -195,7 +195,7 @@ export function TankRobView() {
             <li
               key={`${a.code}-${a.tank_id ?? a.product}-${i}`}
               role={a.severity === "critical" ? "alert" : undefined}
-              className={`rounded-lg px-3 py-2 text-sm ${a.severity === "critical" ? "bg-alarm/15 text-alarm" : "bg-caution/10 text-caution"}`}
+              className={`rounded border border-l-4 px-3 py-2 text-sm ${a.severity === "critical" ? "border-alarm/50 border-l-alarm bg-alarm/10 text-alarm" : "border-caution/50 border-l-caution bg-caution/10 text-caution"}`}
             >
               {a.message}
             </li>
@@ -210,10 +210,10 @@ export function TankRobView() {
       {data && data.products.length > 0 && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {data.products.map((p) => (
-            <Card key={p.product} className="flex flex-col gap-1 p-4">
+            <Card key={p.product} className={`flex flex-col gap-1 border-l-4 p-4 ${LEVEL[p.level].stripe}`}>
               <span className="text-label uppercase text-muted">{PRODUCT_LABEL[p.product]} total</span>
               <span className="num text-xl">{m3(p.rob_m3)}</span>
-              <span className="font-mono text-xs text-muted">
+              <span className="num text-xs text-muted">
                 {p.rob_t !== null ? `${p.rob_t.toFixed(1)} t · ` : ""}of {m3(p.capacity_m3)}
                 {p.tanks_without_reading > 0 ? ` · ${p.tanks_without_reading} not sounded` : ""}
               </span>
@@ -229,16 +229,16 @@ export function TankRobView() {
           <Card>
             <ul className="divide-y divide-line">
               {g.tanks.map((t) => (
-                <li key={t.tank_id} className="grid grid-cols-1 items-center gap-3 px-5 py-4 md:grid-cols-[1.4fr_1.6fr_1.2fr_1fr_auto]">
+                <li key={t.tank_id} className={`grid grid-cols-1 items-center gap-3 border-l-4 px-5 py-4 md:grid-cols-[1.4fr_1.6fr_1.2fr_1fr_auto] ${LEVEL[t.level].stripe}`}>
                   <div className="flex flex-col">
                     <span className="font-medium text-ink">{t.name}</span>
-                    <span className="font-mono text-xs text-muted">cap. {m3(t.capacity_m3)}</span>
+                    <span className="num text-xs text-muted">cap. {m3(t.capacity_m3)}</span>
                   </div>
                   <div className="flex flex-col gap-1">
                     <div
                       role="img"
                       aria-label={t.fill_percent === null ? "No reading" : `${t.fill_percent}% full`}
-                      className="h-2 w-full overflow-hidden rounded-full bg-raised"
+                      className="h-3 w-full overflow-hidden rounded-sm border border-line-strong bg-field"
                     >
                       <div className={`h-full ${LEVEL[t.level].bar}`} style={{ width: `${Math.min(100, t.fill_percent ?? 0)}%` }} />
                     </div>
@@ -250,7 +250,7 @@ export function TankRobView() {
                     {t.latest ? (
                       <>
                         <span className="num">{formatShipDateTime(t.latest.measured_at, offset)}</span>
-                        <span className="block text-xs">{formatAge(t.latest.measured_at, now)} ago</span>
+                        <span className="num block text-xs">{formatAge(t.latest.measured_at, now)} ago</span>
                         <span className="block text-xs">
                           {t.latest.recorded_by_name}
                           {t.latest.sounding_cm !== null ? ` · ${t.latest.sounding_cm} cm` : ""} · {REASON_LABEL[t.latest.reason]}
