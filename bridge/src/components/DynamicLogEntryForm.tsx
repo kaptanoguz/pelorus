@@ -420,6 +420,46 @@ function Picker({ id, pick, widen, value, onChange }: { id: string; pick: FieldO
     const chosen = value.split(",").map((x) => x.trim()).filter(Boolean);
     const toggle = (o: string) => onChange((chosen.includes(o) ? chosen.filter((c) => c !== o) : [...chosen, o]).join(", "));
     const extra = chosen.filter((c) => !list.includes(c));
+    const otherInput = (
+      <input
+        aria-label="Other"
+        placeholder="Other (type, comma between several)"
+        value={extra.join(", ")}
+        onChange={(ev) => onChange([...chosen.filter((c) => list.includes(c)), ...ev.target.value.split(",").map((x) => x.trim()).filter(Boolean)].join(", "))}
+        className={INPUT}
+      />
+    );
+    if (pick.source === "tanks") {
+      // Tanks: a menu to add from, the chosen ones listed as small removable tags, or type one by hand.
+      return (
+        <div id={id} role="group" className="flex flex-col gap-2">
+          <select aria-label="Add tank" value="" onChange={(ev) => ev.target.value && toggle(ev.target.value)} className={INPUT}>
+            <option value="">Add tank…</option>
+            {list.filter((o) => !chosen.includes(o)).map((o) => (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ))}
+          </select>
+          {chosen.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {chosen.map((o) => (
+                <button
+                  key={o}
+                  type="button"
+                  aria-label={`Remove ${o}`}
+                  onClick={() => toggle(o)}
+                  className="num rounded border border-accent bg-accent/15 px-2 py-1 text-sm text-accent"
+                >
+                  {o} ×
+                </button>
+              ))}
+            </div>
+          )}
+          {otherInput}
+        </div>
+      );
+    }
     return (
       <div id={id} role="group" className="flex flex-col gap-2">
         <div className="flex flex-wrap gap-2">
@@ -435,13 +475,7 @@ function Picker({ id, pick, widen, value, onChange }: { id: string; pick: FieldO
             </button>
           ))}
         </div>
-        <input
-          aria-label="Other"
-          placeholder="Other (type, comma between several)"
-          value={extra.join(", ")}
-          onChange={(ev) => onChange([...chosen.filter((c) => list.includes(c)), ...ev.target.value.split(",").map((x) => x.trim()).filter(Boolean)].join(", "))}
-          className={INPUT}
-        />
+        {otherInput}
       </div>
     );
   }
