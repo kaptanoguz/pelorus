@@ -100,7 +100,7 @@ function NavCard(props: TopStatusBarProps & { navOff: { label: string; detail: s
   const offset = nav?.system_clock_offset_s;
 
   return (
-    <Card className="grid grid-cols-2 divide-line sm:grid-cols-[auto_minmax(13rem,1.4fr)_auto_auto_auto] sm:divide-x">
+    <Card className="grid grid-cols-2 divide-line sm:grid-cols-[auto_minmax(13rem,1.4fr)_repeat(3,minmax(0,1fr))] sm:divide-x">
       <Metric
         icon={<ClockIcon size={18} />}
         label="UTC"
