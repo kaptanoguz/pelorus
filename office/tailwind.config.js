@@ -2,31 +2,34 @@
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
-    // Office desk screens, daylight only: one light palette, semantic names
-    // only (no default Tailwind colours), the same navy ink and amber accent
-    // as the bridge day mode.
+    // Shore Dashboard: daylight only, no night mode. Semantic names only (no
+    // default Tailwind colours); Azure (Maritime Blue) for actions, pastel
+    // soft/strong pairs for status.
     colors: {
       transparent: "transparent",
       current: "currentColor",
-      canvas: "#f3f5f8",
+      canvas: "#f8fafc",
       surface: "#ffffff",
-      raised: "#f6f8fa",
-      line: "#e2e7ee",
-      ink: "#0f1b2d",
-      muted: "#5b6676",
-      accent: "#c2620f",
-      "accent-soft": "#fdf1e6",
-      ok: "#15803d",
-      "ok-soft": "#e9f7ee",
-      caution: "#b45309",
-      "caution-soft": "#fdf4e3",
-      alarm: "#b91c1c",
-      "alarm-soft": "#fdecec",
-      info: "#47607a",
-      sidebar: "#0f1b2d",
-      "sidebar-raised": "#1a2a40",
-      "sidebar-ink": "#dbe3ee",
-      "sidebar-muted": "#8796aa",
+      raised: "#f1f5f9",
+      line: "#e6ebf2",
+      ink: "#0f172a",
+      muted: "#64748b",
+      accent: "#1d6fe0",
+      "accent-strong": "#1757b4",
+      "accent-soft": "#eaf2fe",
+      ok: "#166534",
+      "ok-soft": "#e3f6ea",
+      caution: "#92400e",
+      "caution-soft": "#fef0cf",
+      alarm: "#b42318",
+      "alarm-soft": "#fde8e6",
+      info: "#475569",
+    },
+    extend: {
+      boxShadow: {
+        card: "0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px rgb(15 23 42 / 0.05)",
+        side: "1px 0 0 rgb(15 23 42 / 0.03), 8px 0 24px rgb(15 23 42 / 0.04)",
+      },
     },
     fontFamily: {
       sans: ['"IBM Plex Sans"', "sans-serif"],

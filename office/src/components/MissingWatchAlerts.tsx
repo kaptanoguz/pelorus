@@ -66,7 +66,7 @@ export function MissingWatchAlerts({ api, vesselId, from, to, utcOffsetMin, now 
           Every finished watch from {bookDate(q.data.start)} to {bookDate(q.data.end)} has an entry.
         </Empty>
       ) : (
-        <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-line bg-surface">
+        <div className="min-h-0 flex-1 overflow-auto rounded-2xl border border-line bg-surface shadow-card">
           <table className="w-full border-collapse text-sm">
             <thead className="sticky top-0 z-10 bg-raised text-left text-[11px] uppercase tracking-wider text-muted shadow-[inset_0_-1px_0_theme(colors.line)]">
               <tr>
