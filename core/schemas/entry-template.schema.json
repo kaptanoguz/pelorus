@@ -128,6 +128,17 @@
       ],
       "title": "FieldSpec",
       "type": "object"
+    },
+    "SignerRole": {
+      "description": "The capacity an officer signs in. Held on top of a rank (see\n``auth.roles.ROLE_RANKS``); which roles may sign which book is\n``auth.roles.ROLE_SIGNING_POLICY``.",
+      "enum": [
+        "master",
+        "oow",
+        "chief_engineer",
+        "duty_engineer"
+      ],
+      "title": "SignerRole",
+      "type": "string"
     }
   },
   "additionalProperties": false,
@@ -232,6 +243,15 @@
       "default": false,
       "title": "Remarks Required",
       "type": "boolean"
+    },
+    "author_roles": {
+      "default": [],
+      "description": "Roles that may enter the line, when narrower than who keeps the book. Empty: that book's roles.",
+      "items": {
+        "$ref": "#/$defs/SignerRole"
+      },
+      "title": "Author Roles",
+      "type": "array"
     }
   },
   "required": [

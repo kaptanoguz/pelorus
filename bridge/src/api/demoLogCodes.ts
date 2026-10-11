@@ -965,6 +965,7 @@ export const DEMO_LOG_CODES: LogCode[] = [
     "title": "Bunkering (times only)",
     "source": "Pelorus deck log code (not an IMO code); quantities and the operation itself are recorded in Oil Record Book Part I",
     "remarks_required": false,
+    "author_roles": ["duty_engineer", "chief_engineer"],
     "fields": [
       {
         "name": "operation",
