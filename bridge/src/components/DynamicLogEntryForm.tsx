@@ -19,6 +19,7 @@ import { BOOKS } from "./CountersignPanel";
 import { DocIcon } from "./icons";
 import { Panel } from "./Panel";
 import { BOOK_LABEL } from "./PinSignatureModal";
+import { DateTimeFields } from "./DateTimeFields";
 import { buttonPrimary, buttonSecondary, fieldClass, fieldSensorClass, fieldSurface } from "./ui";
 
 type Notice = { tone: "ok" | "alarm"; text: string };
@@ -41,6 +42,9 @@ export function toValue(field: LogField, raw: string): { value?: Scalar; error?:
   if (field.kind === "flag") return { value: t === "yes" };
   return { value: t };
 }
+
+/** Today's date in UTC ("2026-10-07"): what a time typed without a date means on these forms. */
+const utcToday = () => new Date().toISOString().slice(0, 10);
 
 /** "2026-10-07T04:00" typed as UTC -> ISO 8601 with offset. */
 function utcIso(local: string): string | undefined {
@@ -235,6 +239,10 @@ export function EntryForm({ book, codes, initialCode, initialValues, onCancel, o
       setNotice({ tone: "alarm", text: `Choose who enters the line. Only crew who keep the ${BOOK_LABEL[book].toLowerCase()} can.` });
       return;
     }
+    if (time !== "" && !(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(time) && !Number.isNaN(Date.parse(`${time}:00Z`)))) {
+      setNotice({ tone: "alarm", text: "Date and time (UTC): enter both, the time as HH:MM, for example 2210. Leave both empty for now." });
+      return;
+    }
     const fields: Record<string, Scalar> = {};
     const errors: string[] = [];
     for (const f of code.fields) {
@@ -313,9 +321,7 @@ export function EntryForm({ book, codes, initialCode, initialValues, onCancel, o
         </select>
       </Row>
 
-      <Row id="log-time" label="Time (UTC), empty for now">
-        <input id="log-time" type="datetime-local" value={time} onChange={(ev) => setTime(ev.target.value)} className={INPUT} />
-      </Row>
+      <DateTimeFields id="log-time" label="Date and time (UTC), empty for now" value={time} onChange={setTime} today={utcToday()} />
 
       {optionsQuery.data?.hint && (
         <p role="note" className="rounded border border-info/40 border-l-4 border-l-info bg-info/10 px-3 py-2 text-sm text-ink">
@@ -501,7 +507,7 @@ function FieldInput({ field, value, pick, widen, onChange }: { field: LogField; 
       />
     );
   } else if (field.kind === "time") {
-    input = <input id={id} type="datetime-local" value={value} onChange={(ev) => onChange(ev.target.value)} className={cls} />;
+    input = <DateTimeFields id={id} ariaLabel={field.label} value={value} onChange={onChange} today={utcToday()} />;
   } else {
     input = <input id={id} value={value} placeholder={hint} onChange={(ev) => onChange(ev.target.value)} className={cls} />;
   }
