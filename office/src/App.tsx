@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { httpFleetApi } from "./api/fleet";
 import { createSampleFleetApi } from "./api/sample";
@@ -31,11 +32,15 @@ function write(key: string, value: string | null) {
 export function App() {
   const [token, setToken] = useState<string | null>(() => read(TOKEN_KEY));
   const [sample, setSample] = useState<boolean>(() => read(SAMPLE_KEY) === "1");
+  const queryClient = useQueryClient();
   const live = useMemo(() => (token ? httpFleetApi(API_URL, token) : null), [token]);
   const demo = useMemo(() => createSampleFleetApi(), []);
 
   const setSampleMode = (on: boolean) => {
     write(SAMPLE_KEY, on ? "1" : null);
+    // The sample fleet and the office server share query keys; without this the
+    // other source's ship list stays in the cache and its IMOs get sent to the wrong API.
+    queryClient.clear();
     setSample(on);
   };
 
@@ -60,6 +65,7 @@ export function App() {
       onSignOut={() => {
         write(TOKEN_KEY, null);
         write(SAMPLE_KEY, null);
+        queryClient.clear();
         setToken(null);
         setSample(false);
       }}
