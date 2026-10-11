@@ -19,6 +19,7 @@ import { newRequestId } from "../lib/requestId";
 import { ShipServerUnreachable, SignRefused, type BridgeApi } from "./client";
 import { DEMO_LOG_CODES } from "./demoLogCodes";
 import type {
+  FormOptions,
   CarbonWallet,
   HubView,
   RobOverview,
@@ -1030,7 +1031,16 @@ export const mockBridgeApi: BridgeApi = {
       return entry;
     }),
 
-  getFormOptions: () => respond(() => ({ fields: {}, hint: null })),
+  getFormOptions: (book) =>
+    respond((): FormOptions => {
+      // Same fixed groups as core/pelorus_core/tank_groups.py: cargo tanks for CRB and ORB II, machinery tanks for ORB I.
+      const cargo = ["1P", "1S", "2P", "2S", "3P", "3S", "4P", "4S", "5P", "5S", "6P", "6S", "Slop P", "Slop S"];
+      const machinery = ["FW Tank 1", "FW Tank 2", "Tech FW Tank 1", "Tech FW Tank 2", "FO Tank 1", "FO Tank 2", "FO Tank 3", "FO Tank 4",
+        "MGO Tank 1", "MGO Tank 2", "MGO Tank 3", "MGO Tank 4", "Sludge Tank", "Dirty Oil Tank", "Bilge Tank"];
+      const options = book === "orb_part_i" ? machinery : book === "orb_part_ii" || book === "cargo_record" ? cargo : null;
+      if (!options) return { fields: {}, hint: null };
+      return { fields: { tanks: { source: "tanks" as const, options, multi: true, all_options: [], default: null, templates: [] } }, hint: null };
+    }),
   getVoyage: () => respond(() => ({ plan: null, steps: [], next: null })),
   setVoyage: () =>
     respond(() => {

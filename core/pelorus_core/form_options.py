@@ -22,6 +22,7 @@ from .auth.crew import CrewDirectory
 from .checklist import ChecklistEngine, RunState, RunStatus
 from .logbook import Logbook
 from .models import Book
+from .tank_groups import fixed_tanks
 from .tank_soundings import RobConfig
 from .voyage import COMMENCED, COMPLETED, DISCHARGING, LOADING, VoyageService
 
@@ -143,7 +144,7 @@ class FormOptionsService:
 
     def for_code(self, book: Book, entry_code: str, field_names: list[str]) -> FormOptions:
         planned, all_ports = self.ports()
-        tanks, crew = self.tanks(), self.crew()
+        tanks, crew = fixed_tanks(book) or self.tanks(), self.crew()
         out: dict[str, FieldOptions] = {}
         for name in field_names:
             if name in PORT_FIELDS and all_ports:

@@ -422,14 +422,14 @@ function Picker({ id, pick, widen, value, onChange }: { id: string; pick: FieldO
     const extra = chosen.filter((c) => !list.includes(c));
     return (
       <div id={id} role="group" className="flex flex-col gap-2">
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-1.5">
           {list.map((o) => (
             <button
               key={o}
               type="button"
               aria-pressed={chosen.includes(o)}
               onClick={() => toggle(o)}
-              className={`min-h-touch rounded border px-3 text-sm ${chosen.includes(o) ? "border-accent bg-accent/15 text-accent" : "border-line-strong bg-raised text-ink"}`}
+              className={`num min-h-touch truncate rounded border px-2 text-sm transition-colors duration-100 ${chosen.includes(o) ? "border-accent bg-accent/15 text-accent shadow-none" : "border-line-strong bg-field text-ink shadow-inset hover:border-primary/60"}`}
             >
               {o}
             </button>
