@@ -7,6 +7,8 @@ import { FleetDashboard } from "./components/FleetDashboard";
 const API_URL = import.meta.env.VITE_OFFICE_API_URL ?? "http://localhost:8090";
 const TOKEN_KEY = "pelorus.office.token";
 const SAMPLE_KEY = "pelorus.office.sample";
+// The deployed build uses "/" (same origin as the page): "/" + "/v1/..." would be a protocol-relative URL.
+const ROOT = API_URL.replace(/\/+$/, "");
 
 function read(key: string): string | null {
   try {
@@ -85,7 +87,7 @@ function SignIn({ onToken, onSample }: { onToken: (t: string) => void; onSample:
 
   useEffect(() => {
     let live = true;
-    fetch(`${API_URL}/v1/office/auth`)
+    fetch(`${ROOT}/v1/office/auth`)
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => live && setPinLogin(j?.pin_login === true))
       .catch(() => undefined);
@@ -102,7 +104,7 @@ function SignIn({ onToken, onSample }: { onToken: (t: string) => void; onSample:
     if (!byPin) return onToken(v);
     setState({ error: null, busy: true });
     try {
-      const r = await fetch(`${API_URL}/v1/office/login`, {
+      const r = await fetch(`${ROOT}/v1/office/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pin: v }),
