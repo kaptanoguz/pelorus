@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useBridgeStatus, useSetVoyage, useVoyage } from "../api/queries";
 import type { VoyagePort, VoyageStep } from "../api/types";
-import { formatShipDateTime, isoToShipLocal, shipLocalToIso } from "../lib/format";
+import { formatShipDateTime, isoToShipLocal, shipDate, shipLocalToIso } from "../lib/format";
 import { useWatchOfficer } from "../state/useWatchOfficer";
+import { DateTimeFields } from "./DateTimeFields";
 import { CompassIcon } from "./icons";
 import { Panel } from "./Panel";
 import { Tag, buttonPrimary, buttonSecondary, type Tone, fieldClass } from "./ui";
@@ -38,6 +39,8 @@ export function VoyagePlanPanel() {
   const [error, setError] = useState<string | null>(null);
   const status = useBridgeStatus().data;
   const offset = status?.vessel.ship_time_offset_min ?? 0;
+  // A time typed without a date means today's date on the ship.
+  const today = shipDate(new Date(), offset);
   const sog = status?.nav.status === "captured" ? status.nav.sog_kn : null;
   const [departure, setDeparture] = useState("");
   const [eta, setEta] = useState("");
@@ -131,14 +134,8 @@ export function VoyagePlanPanel() {
               <input value={voyageNo} onChange={(ev) => setVoyageNo(ev.target.value)} maxLength={40} className={INPUT} />
             </label>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <label className="flex flex-col gap-1 text-label uppercase text-muted">
-                Departure (ship's time)
-                <input type="datetime-local" value={departure} onChange={(ev) => setDeparture(ev.target.value)} className={INPUT} />
-              </label>
-              <label className="flex flex-col gap-1 text-label uppercase text-muted">
-                ETA (ship's time)
-                <input type="datetime-local" value={eta} onChange={(ev) => setEta(ev.target.value)} className={INPUT} />
-              </label>
+              <DateTimeFields id="voyage-departure" label="Departure (ship's time)" value={departure} onChange={setDeparture} today={today} />
+              <DateTimeFields id="voyage-eta" label="ETA (ship's time)" value={eta} onChange={setEta} today={today} />
               <label className="flex flex-col gap-1 text-label uppercase text-muted">
                 Distance (nm)
                 <input inputMode="decimal" value={distance} onChange={(ev) => setDistance(ev.target.value)} className={`${INPUT} font-mono`} />
@@ -177,14 +174,8 @@ export function VoyagePlanPanel() {
                   </button>
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <label className="flex flex-col gap-1 text-label uppercase text-muted">
-                    ETA (arrival)
-                    <input aria-label={`ETA at port ${i + 1}`} type="datetime-local" value={p.eta} onChange={(ev) => patch(i, { eta: ev.target.value })} className={INPUT} />
-                  </label>
-                  <label className="flex flex-col gap-1 text-label uppercase text-muted">
-                    Departure
-                    <input aria-label={`Departure from port ${i + 1}`} type="datetime-local" value={p.etd} onChange={(ev) => patch(i, { etd: ev.target.value })} className={INPUT} />
-                  </label>
+                  <DateTimeFields id={`voyage-port-${i}-eta`} label="ETA (arrival)" ariaLabel={`ETA at port ${i + 1}`} value={p.eta} onChange={(v) => patch(i, { eta: v })} today={today} />
+                  <DateTimeFields id={`voyage-port-${i}-etd`} label="Departure" ariaLabel={`Departure from port ${i + 1}`} value={p.etd} onChange={(v) => patch(i, { etd: v })} today={today} />
                 </div>
                 <div role="group" aria-label={`Purpose at port ${i + 1}`} className="flex flex-wrap gap-2">
                   {PURPOSES.map((x) => {

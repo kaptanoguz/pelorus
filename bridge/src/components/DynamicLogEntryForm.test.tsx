@@ -96,6 +96,32 @@ describe("manual entry form", () => {
   });
 });
 
+describe("date and time of the line", () => {
+  it("takes a time typed as 2210 and opens the draft at that time today (UTC)", async () => {
+    await renderForm();
+    await screen.findByLabelText("Entry");
+    await authorReady();
+    fireEvent.change(screen.getByLabelText("Date and time (UTC), empty for now: time"), { target: { value: "2210" } });
+    fireEvent.blur(screen.getByLabelText("Date and time (UTC), empty for now: time"));
+    fireEvent.click(screen.getByText("Open draft"));
+    expect((await screen.findByRole("status")).textContent).toMatch(/draft opened at 22:10 Z/);
+    const [draft] = await manualDrafts();
+    expect(draft!.current.occurred_at.slice(0, 10)).toBe(new Date().toISOString().slice(0, 10));
+    expect(draft!.current.occurred_at.slice(11, 16)).toBe("22:10");
+  });
+
+  it("refuses a time that is not one instead of opening the draft at the present time", async () => {
+    await renderForm();
+    await screen.findByLabelText("Entry");
+    await authorReady();
+    fireEvent.change(screen.getByLabelText("Date and time (UTC), empty for now: time"), { target: { value: "2575" } });
+    fireEvent.click(screen.getByText("Open draft"));
+    const alert = await screen.findAllByRole("alert");
+    expect(alert.map((a) => a.textContent).join(" ")).toMatch(/enter both, the time as HH:MM/);
+    expect(await manualDrafts()).toHaveLength(0);
+  });
+});
+
 describe("toValue", () => {
   const f = (kind: LogField["kind"]): LogField => ({
     name: "x",

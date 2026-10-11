@@ -2,20 +2,26 @@
 
 const pad = (n: number, width: number) => String(n).padStart(width, "0");
 
-function degMin(value: number, degWidth: number, pos: string, neg: string): string {
-  const hemi = value < 0 ? neg : pos;
-  // Round on thousandths of a minute first, so 59.9996' never prints as 60.000'.
-  const totalMilliMin = Math.round(Math.abs(value) * 60_000);
-  const deg = Math.floor(totalMilliMin / 60_000);
-  const min = (totalMilliMin % 60_000) / 1000;
-  return `${pad(deg, degWidth)}°${min.toFixed(3).padStart(6, "0")}′${hemi}`;
+/**
+ * Decimal degrees -> degrees and decimal minutes, the way a position is read and written on the bridge:
+ * 23.2033 -> "23° 12.2' N". Minutes are rounded to `decimals` places (default one) before the degrees are split
+ * off, so 59.96' carries into the next degree instead of printing as 60.0'. Only the display is rounded.
+ */
+export function formatCoordinate(value: number, axis: "lat" | "lon", decimals = 1): string {
+  if (!Number.isFinite(value)) return "—";
+  const hemi = axis === "lat" ? (value < 0 ? "S" : "N") : value < 0 ? "W" : "E";
+  const unit = 10 ** decimals;
+  const total = Math.round(Math.abs(value) * 60 * unit);
+  const deg = Math.floor(total / (60 * unit));
+  const min = (total % (60 * unit)) / unit;
+  return `${deg}° ${min.toFixed(decimals).padStart(decimals ? decimals + 3 : 2, "0")}' ${hemi}`;
 }
 
-/** 36.512 -> "36°30.720′N" */
-export const formatLat = (lat: number) => degMin(lat, 2, "N", "S");
+/** 36.512 -> "36° 30.7' N" */
+export const formatLat = (lat: number) => formatCoordinate(lat, "lat");
 
-/** 27.204 -> "027°12.240′E" */
-export const formatLon = (lon: number) => degMin(lon, 3, "E", "W");
+/** 27.204 -> "27° 12.2' E" */
+export const formatLon = (lon: number) => formatCoordinate(lon, "lon");
 
 /** 7.2 -> "007.2°" */
 export const formatHeading = (deg: number) => `${deg.toFixed(1).padStart(5, "0")}°`;
@@ -96,7 +102,7 @@ export function parseCoordinate(text: string, axis: "lat" | "lon"): number | nul
     const v = Number(t);
     return Math.abs(v) <= limit ? v : null;
   }
-  const dm = /^(\d{1,3})\s*[ °]\s*(\d{1,2}(?:\.\d+)?)\s*'?\s*([NSEW])$/.exec(t);
+  const dm = /^(\d{1,3})\s*[ °]\s*(\d{1,2}(?:\.\d+)?)\s*['′]?\s*([NSEW])$/.exec(t);
   if (!dm) return null;
   const hemi = dm[3]!;
   if (!(axis === "lat" ? "NS" : "EW").includes(hemi)) return null;
@@ -122,4 +128,35 @@ export function shipLocalToIso(local: string, offsetMin: number): string | null 
 export function isoToShipLocal(iso: string, offsetMin: number): string {
   const d = new Date(Date.parse(iso) + offsetMin * 60_000);
   return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}T${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+}
+
+/**
+ * A time of day typed quickly -> "HH:MM", or null when it is not one. Accepts "2210", "22.10", "22:10", "22,10",
+ * "22 10", "930" (09:30) and a trailing Z or LT ("2210Z"). Hours and minutes alone ("22") are refused: a half-typed
+ * time must not become 22:00 by itself, and "9:5" is refused because 09:05 and 09:50 are both plausible.
+ */
+export function parseTimeInput(text: string): string | null {
+  const t = text.trim().toUpperCase().replace(/\s*(Z|LT)$/, "");
+  const m = /^(\d{1,2})\s*[:.,\s]\s*(\d{2})$/.exec(t) ?? /^(\d{2})(\d{2})$/.exec(t) ?? /^(\d)(\d{2})$/.exec(t);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  return h <= 23 && min <= 59 ? `${pad(h, 2)}:${pad(min, 2)}` : null;
+}
+
+/** "2026-10-10T06:00" -> its date and its time text. Anything else (empty, junk) is no date and no time. */
+export function splitLocal(value: string): { date: string; time: string } {
+  const m = /^(\d{4}-\d{2}-\d{2})T(.*)$/.exec(value);
+  return m ? { date: m[1]!, time: m[2]! } : { date: "", time: "" };
+}
+
+/**
+ * A date field and a time field -> the value the forms keep ("2026-10-10T06:00"). Both empty is "". A time typed
+ * without a date takes `today`'s date. A time that is not one, or a date without a time, stays as typed (it will not
+ * match "YYYY-MM-DDTHH:MM"), so the form's own check refuses it instead of the time silently becoming something else.
+ */
+export function joinLocal(date: string, time: string, today: string): string {
+  const t = time.trim();
+  if (!date && !t) return "";
+  return `${date || today}T${parseTimeInput(t) ?? t}`;
 }

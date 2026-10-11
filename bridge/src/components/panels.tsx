@@ -20,7 +20,7 @@ import { useWatchStore } from "../state/watchStore";
 import { useWatchOfficer } from "../state/useWatchOfficer";
 import { ValidationRejected } from "../api/client";
 import type { AssignedChecklist, FieldValue, Officer, QueuedEntry, SourceKind } from "../api/types";
-import { formatClock, parseCoordinate } from "../lib/format";
+import { formatClock, formatCoordinate, parseCoordinate } from "../lib/format";
 import { ChecklistDialog } from "./ChecklistDialog";
 import { DismissDialog } from "./DismissDialog";
 import { TmsaTagDialog } from "./TmsaTagDialog";
@@ -242,6 +242,8 @@ function ManualSensorInput({ entry, name, unit, officer }: { entry: QueuedEntry;
 
 function FieldRow({ name, field, entry, officer }: { name: string; field: FieldValue; entry: QueuedEntry; officer: Officer | null }) {
   const manual = entry.status === "pending" && field.value == null && NMEA_SOURCES.includes(field.source) && name in SENSOR_FIELDS;
+  // A position is read as degrees and minutes, never as 0.7583333333333333 deg.
+  const axis = SENSOR_FIELDS[name]?.axis;
   return (
     <Row name={label(name)}>
       <span className="flex flex-wrap items-center gap-3">
@@ -249,8 +251,14 @@ function FieldRow({ name, field, entry, officer }: { name: string; field: FieldV
           <ManualSensorInput entry={entry} name={name} unit={field.unit} officer={officer} />
         ) : (
           <span className="num">
-            {String(field.value ?? "—")}
-            {field.unit ? ` ${field.unit}` : ""}
+            {typeof field.value === "number" && axis ? (
+              formatCoordinate(field.value, axis)
+            ) : (
+              <>
+                {String(field.value ?? "—")}
+                {field.unit ? ` ${field.unit}` : ""}
+              </>
+            )}
           </span>
         )}
         <span title={field.source_ref ?? undefined}>

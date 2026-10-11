@@ -36,8 +36,8 @@ describe("TopStatusBar", () => {
     expect(screen.getByText("MV DEMO VESSEL")).toBeTruthy();
     expect(text).toContain("08:31:05Z");
     expect(text).toContain("Ship time 11:31 · ZD −3");
-    expect(screen.getByText("36°30.720′N")).toBeTruthy();
-    expect(screen.getByText("027°12.240′E")).toBeTruthy();
+    expect(screen.getByText("36° 30.7' N")).toBeTruthy();
+    expect(screen.getByText("27° 12.2' E")).toBeTruthy();
     expect(text).toContain("12.4kn");
     expect(screen.getByText("047.0°")).toBeTruthy();
     expect(screen.getByText("All feeds OK")).toBeTruthy();
@@ -48,12 +48,12 @@ describe("TopStatusBar", () => {
     render(<TopStatusBar {...props({ status: noFeed })} />);
     expect(screen.getByText("NO FEED")).toBeTruthy();
     expect(screen.getByText("No sentences for 12 s")).toBeTruthy();
-    expect(screen.queryByText(/′N/)).toBeNull();
+    expect(screen.queryByText(/' N/)).toBeNull();
   });
 
   it("never shows a cached position as current when the ship server is down", () => {
     render(<TopStatusBar {...props({ serverReachable: false, statusAt: now.getTime() - 120_000 })} />);
-    expect(screen.queryByText("36°30.720′N")).toBeNull();
+    expect(screen.queryByText("36° 30.7' N")).toBeNull();
     expect(screen.queryByText("12.4")).toBeNull();
     expect(screen.getByText("NO DATA")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("Ship server offline · last data 2 min ago");
