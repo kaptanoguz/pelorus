@@ -5,7 +5,7 @@ import { formatShipDateTime, isoToShipLocal, shipLocalToIso } from "../lib/forma
 import { useWatchOfficer } from "../state/useWatchOfficer";
 import { CompassIcon } from "./icons";
 import { Panel } from "./Panel";
-import { Tag, buttonPrimary, buttonSecondary, type Tone } from "./ui";
+import { Tag, buttonPrimary, buttonSecondary, type Tone, fieldClass } from "./ui";
 
 type Purpose = VoyagePort["purposes"][number];
 const PURPOSES: { value: Purpose; label: string }[] = [
@@ -21,7 +21,7 @@ function formatHours(h: number): string {
   const total = Math.round(h);
   return total >= 48 ? `${Math.floor(total / 24)} d ${total % 24} h` : `${total} h`;
 }
-const INPUT = "min-h-touch w-full rounded-xl border border-line bg-canvas px-3 text-base text-ink";
+const INPUT = fieldClass;
 
 /**
  * The voyage plan: the ports in order and what is done at each. The manual entry forms use it to offer the
@@ -238,7 +238,7 @@ export function VoyagePlanPanel() {
                   ).map(([k, val]) => (
                     <div key={k} className="flex flex-col">
                       <dt className="text-xs uppercase tracking-[0.06em] text-muted">{k}</dt>
-                      <dd className="font-mono text-ink">{val}</dd>
+                      <dd className="num">{val}</dd>
                     </div>
                   ))}
                 </dl>

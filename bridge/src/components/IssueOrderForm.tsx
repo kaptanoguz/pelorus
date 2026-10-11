@@ -5,9 +5,9 @@ import { formatLogDate } from "../lib/format";
 import { newRequestId } from "../lib/requestId";
 import { signMessage } from "./OrderReadModal";
 import { PIN_MAX, PIN_MIN } from "./PinSignatureModal";
-import { Card, buttonPrimary } from "./ui";
+import { Card, buttonPrimary, fieldClass, fieldSurface } from "./ui";
 
-const INPUT = "min-h-touch w-full rounded-xl border border-line bg-canvas px-3 text-base text-ink";
+const INPUT = fieldClass;
 
 /**
  * The master writes an order and signs it with their own PIN. The ship server checks the PIN and the master role
@@ -95,7 +95,7 @@ export function IssueOrderForm({ current, tonight }: { current: OrderStatus[]; t
             value={text}
             maxLength={20000}
             onChange={(ev) => setText(ev.target.value)}
-            className="rounded-xl border border-line bg-canvas px-3 py-2 text-base text-ink"
+            className={`${fieldSurface} px-3 py-2 text-base`}
           />
         </label>
         {inForce && (

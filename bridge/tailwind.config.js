@@ -33,7 +33,7 @@ export default {
       fontSize: {
         data: ["1.25rem", { lineHeight: "1.5rem" }],
         // Small uppercase field and card labels.
-        label: ["0.6875rem", { lineHeight: "1rem", letterSpacing: "0.12em", fontWeight: "600" }],
+        label: ["0.75rem", { lineHeight: "1rem", letterSpacing: "0.12em", fontWeight: "600" }],
         // Big numerals (position, speed, tank levels).
         numeral: ["2rem", { lineHeight: "2.25rem", fontWeight: "600" }],
       },

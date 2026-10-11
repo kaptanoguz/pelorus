@@ -6,7 +6,7 @@ import { formatAge, formatShipDateTime } from "../lib/format";
 import { useNow } from "../lib/useNow";
 import { useWatchStore } from "../state/watchStore";
 import { TankIcon } from "./icons";
-import { ModalFrame, PageTitle, StateBlock, Tag, buttonPrimary, buttonSecondary, Card, type Tone } from "./ui";
+import { ModalFrame, PageTitle, StateBlock, Tag, buttonPrimary, buttonSecondary, Card, type Tone, fieldBase } from "./ui";
 
 const PRODUCT_LABEL: Record<TankProduct, string> = {
   hfo: "HFO",
@@ -86,7 +86,7 @@ function SoundModal({ tank, onClose }: { tank: TankStatus; onClose: () => void }
     }
   };
 
-  const field = "min-h-touch rounded-xl border border-line bg-raised px-4 text-base text-ink";
+  const field = `${fieldBase} px-4 text-base`;
   return (
     <ModalFrame labelledBy="sound-title">
       <h2 id="sound-title" className="text-lg font-semibold text-ink">
@@ -212,7 +212,7 @@ export function TankRobView() {
           {data.products.map((p) => (
             <Card key={p.product} className="flex flex-col gap-1 p-4">
               <span className="text-xs font-medium uppercase tracking-[0.06em] text-muted">{PRODUCT_LABEL[p.product]} total</span>
-              <span className="font-mono text-xl text-ink">{m3(p.rob_m3)}</span>
+              <span className="num text-xl">{m3(p.rob_m3)}</span>
               <span className="font-mono text-xs text-muted">
                 {p.rob_t !== null ? `${p.rob_t.toFixed(1)} t · ` : ""}of {m3(p.capacity_m3)}
                 {p.tanks_without_reading > 0 ? ` · ${p.tanks_without_reading} not sounded` : ""}
@@ -242,14 +242,14 @@ export function TankRobView() {
                     >
                       <div className={`h-full ${LEVEL[t.level].bar}`} style={{ width: `${Math.min(100, t.fill_percent ?? 0)}%` }} />
                     </div>
-                    <span className="font-mono text-sm text-ink">
+                    <span className="num text-sm">
                       {t.latest ? `${m3(t.latest.rob_m3)}${t.latest.rob_t !== null ? ` · ${t.latest.rob_t.toFixed(1)} t` : ""} · ${t.fill_percent}%` : "Not sounded yet"}
                     </span>
                   </div>
                   <div className="text-sm text-muted">
                     {t.latest ? (
                       <>
-                        <span className="font-mono text-ink">{formatShipDateTime(t.latest.measured_at, offset)}</span>
+                        <span className="num">{formatShipDateTime(t.latest.measured_at, offset)}</span>
                         <span className="block text-xs">{formatAge(t.latest.measured_at, now)} ago</span>
                         <span className="block text-xs">
                           {t.latest.recorded_by_name}

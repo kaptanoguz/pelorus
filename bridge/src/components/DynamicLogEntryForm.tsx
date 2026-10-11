@@ -19,11 +19,11 @@ import { BOOKS } from "./CountersignPanel";
 import { DocIcon } from "./icons";
 import { Panel } from "./Panel";
 import { BOOK_LABEL } from "./PinSignatureModal";
-import { buttonPrimary, buttonSecondary } from "./ui";
+import { buttonPrimary, buttonSecondary, fieldClass, fieldSurface } from "./ui";
 
 type Notice = { tone: "ok" | "alarm"; text: string };
 
-const INPUT = "min-h-touch w-full rounded-xl border border-line bg-canvas px-3 text-base text-ink";
+const INPUT = fieldClass;
 
 /** Typed text to the value sent, or an error for a number that is not one. Empty means "not entered". */
 export function toValue(field: LogField, raw: string): { value?: Scalar; error?: string } {
@@ -365,7 +365,7 @@ export function EntryForm({ book, codes, initialCode, initialValues, onCancel, o
           rows={2}
           value={remarks}
           onChange={(ev) => setRemarks(ev.target.value)}
-          className="rounded-xl border border-line bg-canvas px-3 py-2 text-base text-ink"
+          className={`${fieldSurface} px-3 py-2 text-base`}
         />
       </Row>
 

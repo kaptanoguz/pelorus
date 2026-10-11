@@ -39,7 +39,7 @@ function Metric({ icon, label, children, sub, title, className = "" }: { icon: R
         <span className="text-accent">{icon}</span>
         {label}
       </span>
-      <span className="whitespace-nowrap font-mono text-data font-medium tabular-nums text-ink">{children}</span>
+      <span className="num whitespace-nowrap text-data font-medium">{children}</span>
       {sub && <span className="text-xs text-muted">{sub}</span>}
     </div>
   );

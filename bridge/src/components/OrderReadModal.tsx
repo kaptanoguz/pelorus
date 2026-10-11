@@ -5,7 +5,7 @@ import type { OrderStatus } from "../api/types";
 import { formatClock } from "../lib/format";
 import { XIcon } from "./icons";
 import { PIN_MAX, PIN_MIN, RANK_LABEL } from "./PinSignatureModal";
-import { ModalFrame, buttonPrimary, buttonSecondary } from "./ui";
+import { ModalFrame, buttonPrimary, buttonSecondary, fieldSurface } from "./ui";
 
 export function signMessage(e: unknown, now: Date): string {
   if (e instanceof PinRejected) {
@@ -167,7 +167,7 @@ export function OrderReadModal({
             setError(null);
             setPin(ev.target.value.replace(/\D/g, "").slice(0, PIN_MAX));
           }}
-          className="min-h-touch-lg rounded-xl border border-line bg-canvas px-4 text-center font-mono text-3xl tracking-[0.6em] text-ink"
+          className={`${fieldSurface} min-h-touch-lg px-4 text-center font-mono text-3xl tracking-[0.6em]`}
         />
 
         {error && (

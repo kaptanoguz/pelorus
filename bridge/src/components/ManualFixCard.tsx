@@ -83,7 +83,7 @@ export function ManualFixCard() {
         {fix && (
           <div className="flex flex-wrap items-center gap-3 rounded-lg bg-raised px-3 py-2 text-sm">
             <Tag tone="accent">Manual</Tag>
-            <span className="font-mono text-ink">
+            <span className="num">
               {formatLat(fix.latitude)} {formatLon(fix.longitude)}
             </span>
             <span className="text-muted">

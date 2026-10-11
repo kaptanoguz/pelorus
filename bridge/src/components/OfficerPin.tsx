@@ -5,8 +5,9 @@ import type { CrewMember, Rank } from "../api/types";
 import { useWatchOfficer } from "../state/useWatchOfficer";
 import { signMessage } from "./OrderReadModal";
 import { PIN_MAX, PIN_MIN, RANK_LABEL } from "./PinSignatureModal";
+import { fieldClass } from "./ui";
 
-export const INPUT = "min-h-touch w-full rounded-xl border border-line bg-canvas px-3 text-base text-ink";
+export const INPUT = fieldClass;
 
 /**
  * "Who and which PIN": an active crew member (the officer on watch is preselected) and their PIN. The ship

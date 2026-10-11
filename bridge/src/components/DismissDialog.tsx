@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { QueuedEntry } from "../api/types";
-import { ModalFrame, buttonPrimary, buttonSecondary } from "./ui";
+import { ModalFrame, buttonPrimary, buttonSecondary, fieldSurface } from "./ui";
 
 interface Props {
   entry: QueuedEntry;
@@ -64,7 +64,7 @@ export function DismissDialog({ entry, onDismiss, onClose }: Props) {
           value={reason}
           disabled={busy}
           onChange={(ev) => setReason(ev.target.value)}
-          className="rounded-xl border border-line bg-canvas px-4 py-3 text-base text-ink"
+          className={`${fieldSurface} px-4 py-3 text-base`}
         />
         {error && (
           <p role="alert" className="text-sm font-medium text-alarm">

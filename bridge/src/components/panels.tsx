@@ -28,7 +28,7 @@ import { CheckIcon, ClockIcon, DocIcon, InboxIcon, ListIcon, XIcon } from "./ico
 import { Panel } from "./Panel";
 import { PinSignatureModal, RANK_LABEL } from "./PinSignatureModal";
 import { LATE_REASON_MIN, ValidationAlert } from "./ValidationAlert";
-import { ModalFrame, ProgressRing, Tag, buttonPrimary, buttonSecondary, type Tone } from "./ui";
+import { ModalFrame, ProgressRing, Tag, buttonPrimary, buttonSecondary, type Tone, fieldBase } from "./ui";
 
 const SOURCE_LABEL: Record<SourceKind, string> = {
   officer: "Officer",
@@ -222,7 +222,7 @@ function ManualSensorInput({ entry, name, unit, officer }: { entry: QueuedEntry;
         value={text}
         onChange={(ev) => setText(ev.target.value)}
         placeholder={SENSOR_FIELDS[name]?.hint}
-        className="min-h-touch w-44 rounded-xl border border-line bg-canvas px-3 font-mono text-ink"
+        className={`${fieldBase} w-44 px-3 font-mono`}
       />
       {unit && <span className="text-muted">{unit}</span>}
       <button type="submit" disabled={save.isPending} className={`${buttonPrimary} px-4`}>
@@ -323,7 +323,7 @@ function PendingCard({
             <Tag tone={pending ? "accent" : "ok"}>{entry.status}</Tag>
           </span>
         </div>
-        <span className="shrink-0 text-right font-mono text-sm text-ink">
+        <span className="num shrink-0 text-right text-sm">
           {formatClock(new Date(e.occurred_at))} Z
           <span className="block font-sans text-xs text-muted">{DATE_FMT.format(new Date(e.occurred_at))}</span>
         </span>
@@ -398,7 +398,7 @@ function WatchOfficerPicker() {
         value={active.some((m) => m.user_id === officerId) ? (officerId ?? "") : ""}
         onChange={(ev) => setOfficerId(ev.target.value || null)}
         disabled={!crew.data}
-        className="min-h-touch flex-1 rounded-xl border border-line bg-raised px-3 text-ink"
+        className={`${fieldBase} flex-1 px-3`}
       >
         <option value="">{crew.isError ? "Crew list unavailable" : "Choose officer"}</option>
         {active.map((m) => (

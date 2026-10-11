@@ -5,7 +5,7 @@ import { bridgeApi, pagesKey, pendingKey, useCountersignPage, useCrew, useSignEn
 import type { Book, CrewMember, LogEntry, LogbookPage, QueuedEntry, Rank, SignerRole } from "../api/types";
 import { formatClock, formatLogDate, formatZoneDescription } from "../lib/format";
 import { XIcon } from "./icons";
-import { ModalFrame, buttonPrimary, buttonSecondary } from "./ui";
+import { ModalFrame, buttonPrimary, buttonSecondary, fieldSurface } from "./ui";
 
 export const PIN_MIN = 4;
 export const PIN_MAX = 6;
@@ -302,7 +302,7 @@ export function PinSignatureModal(props: Props) {
             setError(null);
             setPin(ev.target.value.replace(/\D/g, "").slice(0, PIN_MAX));
           }}
-          className="min-h-touch-lg rounded-xl border border-line bg-canvas px-4 text-center font-mono text-3xl tracking-[0.6em] text-ink"
+          className={`${fieldSurface} min-h-touch-lg px-4 text-center font-mono text-3xl tracking-[0.6em]`}
         />
 
         {error && (

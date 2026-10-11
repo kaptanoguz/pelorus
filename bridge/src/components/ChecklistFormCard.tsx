@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ChecklistRun, ChecklistRunItem } from "../api/types";
 import { FlatBar } from "./FlatBar";
-import { Tag, buttonPrimary, buttonSecondary, type Tone } from "./ui";
+import { Tag, buttonPrimary, buttonSecondary, type Tone, fieldBase, fieldClass } from "./ui";
 
 const MIN_TEXT = 3;
 
@@ -204,7 +204,7 @@ export function ChecklistFormCard({ run, open, canAct, onTick, onNotApplicable, 
                                   value={value}
                                   disabled={!canAct}
                                   onChange={(ev) => set(item.item_id, ev.target.value)}
-                                  className="min-h-touch min-w-0 flex-1 rounded-xl border border-line bg-canvas px-3 text-base text-ink"
+                                  className={`${fieldBase} min-w-0 flex-1 px-3 text-base`}
                                 />
                                 {item.unit && <span className="font-mono text-sm font-bold text-muted">{item.unit}</span>}
                                 <button
@@ -293,7 +293,7 @@ export function ChecklistFormCard({ run, open, canAct, onTick, onNotApplicable, 
                                     placeholder="Remark (kept with the answer)"
                                     value={remarks[item.item_id] ?? ""}
                                     onChange={(ev) => setRemarks((old) => ({ ...old, [item.item_id]: ev.target.value }))}
-                                    className="min-h-touch w-full rounded-xl border border-line bg-canvas px-3 text-base text-ink"
+                                    className={fieldClass}
                                   />
                                 ) : (
                                   <button

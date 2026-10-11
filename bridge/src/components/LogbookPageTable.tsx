@@ -8,7 +8,7 @@ import { BookIcon } from "./icons";
 import { Panel } from "./Panel";
 import { EntryActionModal } from "./panels";
 import { BOOK_LABEL } from "./PinSignatureModal";
-import { Tag, buttonSecondary } from "./ui";
+import { Tag, buttonSecondary, fieldBase } from "./ui";
 
 /**
  * The entries of the selected logbook on the selected ship's day. The book and the day are the ones chosen in
@@ -38,7 +38,7 @@ export function LogbookPageTable({ withControls = false, bookSelect = true }: { 
                 aria-label="Book"
                 value={book}
                 onChange={(ev) => setBook(ev.target.value as typeof book)}
-                className="min-h-touch rounded-xl border border-line bg-raised px-3 text-sm text-ink"
+                className={`${fieldBase} px-3 text-sm`}
               >
                 {BOOKS.map((b) => (
                   <option key={b} value={b}>
@@ -80,7 +80,7 @@ export function LogbookPageTable({ withControls = false, bookSelect = true }: { 
                       className={`border-t border-line ${e.status === "pending" || e.status === "approved" ? "cursor-pointer hover:bg-raised" : ""}`}
                       onClick={e.status === "pending" || e.status === "approved" ? () => setOpenId(e.entry_id) : undefined}
                     >
-                      <td className="py-2 pr-4 font-mono text-ink">{formatClock(new Date(e.occurred_at), offset).slice(0, 5)}</td>
+                      <td className="num py-2 pr-4">{formatClock(new Date(e.occurred_at), offset).slice(0, 5)}</td>
                       <td className="py-2 pr-4 text-ink">{e.title}</td>
                       <td className="py-2 pr-4 font-mono text-xs text-muted">{e.entry_code}</td>
                       <td className="py-2 pr-4">

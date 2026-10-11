@@ -58,7 +58,7 @@ export function UpdateCard() {
       <div className="flex flex-col gap-4 px-5 pb-5">
         <dl className="grid grid-cols-[10rem_minmax(0,1fr)] gap-y-2 text-sm">
           <dt className="text-muted">Installed version</dt>
-          <dd className="font-mono text-ink">{s?.version ?? "–"}</dd>
+          <dd className="num">{s?.version ?? "–"}</dd>
           <dt className="text-muted">Last checked</dt>
           <dd className="text-ink">{s?.checked_at ? new Date(s.checked_at).toLocaleString() : "not yet"}</dd>
         </dl>

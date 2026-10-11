@@ -17,10 +17,9 @@ import { useWatchStore } from "../state/watchStore";
 import { PelorusMark } from "./icons";
 import { PIN_MAX, PIN_MIN, RANK_LABEL } from "./PinSignatureModal";
 import { ThemeToggle } from "./ThemeToggle";
-import { buttonPrimary, buttonSecondary } from "./ui";
+import { buttonPrimary, buttonSecondary, fieldClass, fieldSurface } from "./ui";
 
-const INPUT =
-  "min-h-touch w-full rounded-xl border border-line bg-canvas px-3 text-base text-ink";
+const INPUT = fieldClass;
 const KEY =
   "min-h-touch-lg rounded-xl border border-line bg-raised font-mono text-2xl text-ink active:bg-accent/20 disabled:opacity-40";
 const pinOk = (p: string) =>
@@ -252,7 +251,7 @@ function SignIn({
               setError(null);
               setPin(ev.target.value.replace(/\D/g, "").slice(0, PIN_MAX));
             }}
-            className="min-h-touch-lg rounded-xl border border-line bg-canvas px-4 text-center font-mono text-3xl tracking-[0.6em] text-ink"
+            className={`${fieldSurface} min-h-touch-lg px-4 text-center font-mono text-3xl tracking-[0.6em]`}
           />
           {error && <Alert text={error} />}
           <Keypad
