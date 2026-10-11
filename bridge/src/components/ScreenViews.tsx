@@ -2,7 +2,7 @@
 // the dashboard cards; nothing here is demo data when VITE_SHIP_API_URL is set.
 
 import { NAV_STALE_MS, useBridgeStatus, useVoyage, useLicenseStatus, useLogbookPage, useAssignedChecklists, usePendingEntries } from "../api/queries";
-import { formatLogDate, formatShipDateTime, formatZoneDescription, shipDate } from "../lib/format";
+import { formatLogDate, shipDate } from "../lib/format";
 import { useNow } from "../lib/useNow";
 import { useViewStore } from "../state/viewStore";
 import { BOOKS } from "./CountersignPanel";
@@ -23,38 +23,15 @@ import { Card, CardHeader, PageTitle, Tag, buttonSecondary } from "./ui";
 import { ChartIcon, CompassIcon, EditIcon, GearIcon } from "./icons";
 import type { Book } from "../api/types";
 
-const NUM_ROWS = new Set(["IMO", "Call sign", "Ship's time"]);
-
 /** Voyage: where the ship is now (the ship server's navigation snapshot), vessel and recent events. */
 export function VoyageView() {
   const now = useNow();
   const q = useBridgeStatus();
   const voyage = useVoyage();
-  const v = q.data?.vessel;
   return (
     <div className="flex flex-col gap-5">
       <PageTitle icon={<CompassIcon />} sub="Navigation now, the vessel and the voyage plan. Values come from the NMEA feed; nothing old is shown as current.">Voyage</PageTitle>
       <TopStatusBar now={now} status={q.data} statusAt={q.dataUpdatedAt} serverReachable={q.isSuccess && !q.isError} navStaleMs={NAV_STALE_MS} voyage={voyage.data} />
-      {v && (
-        <Card className="p-4">
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
-            {[
-              ["Vessel", v.name],
-              ["IMO", v.imo],
-              ["Flag", v.flag || "–"],
-              ["Type", v.vessel_type || "–"],
-              ["Call sign", v.call_sign || "–"],
-              ["Ship's time", `${formatShipDateTime(now.getTime(), v.ship_time_offset_min)} (${formatZoneDescription(v.ship_time_offset_min)})`],
-              ["Office sync", q.data!.sync.state + (q.data!.sync.detail ? `: ${q.data!.sync.detail}` : "")],
-            ].map(([k, val]) => (
-              <div key={k} className="flex flex-col">
-                <dt className="text-label uppercase text-muted">{k}</dt>
-                <dd className={NUM_ROWS.has(k as string) ? "num" : "text-ink"}>{val}</dd>
-              </div>
-            ))}
-          </dl>
-        </Card>
-      )}
       <ManualFixCard />
       <VoyagePlanPanel />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
