@@ -239,9 +239,11 @@ export function EntryForm({ book, codes, initialCode, initialValues, onCancel, o
   const unanswered = useRef<string | null>(null);
 
   const authors = useMemo(() => {
-    const roles = new Set(policy.data?.book_roles[book] ?? []);
+    // A line the machinery side enters (bunkering) names its own roles; otherwise whoever keeps the book.
+    const own = code?.author_roles ?? [];
+    const roles = new Set(own.length ? own : (policy.data?.book_roles[book] ?? []));
     return (crew.data ?? []).filter((m) => m.active && m.roles.some((r) => roles.has(r)));
-  }, [crew.data, policy.data, book]);
+  }, [crew.data, policy.data, book, code]);
 
   // The officer on watch when they may keep this book, else the only one who may.
   useEffect(() => {

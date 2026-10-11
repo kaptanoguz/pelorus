@@ -504,6 +504,8 @@ export interface LogCode {
   /** The book's "Code (letter)" and "Item (number)" columns, e.g. "H" and "26". */
   code?: string | null;
   item?: string | null;
+  /** Roles that may enter this line when narrower than who keeps the book; empty or missing: whoever keeps the book. */
+  author_roles?: SignerRole[];
 }
 
 /**

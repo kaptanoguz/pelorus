@@ -36,7 +36,7 @@ from .form_options import FormOptions, FormOptionsService
 from .logbook import Logbook
 from .logcodes import LOG_CODES
 from .marpol.template import CodeTable, EntryTemplate, FieldKind
-from .models import Book, FieldValue, NmeaSnapshot, OriginRef, Scalar, SourceKind
+from .models import Book, FieldValue, NmeaSnapshot, OriginRef, Scalar, SignerRole, SourceKind
 from .projection import EntryState
 from .store import ConcurrencyError, IdempotencyConflict
 from .validation import ValidationReport
@@ -67,6 +67,10 @@ class LogCodeView(BaseModel):
     fields: list[LogFieldView]
     code: str | None = Field(default=None, description="The book's 'Code (letter)' column, e.g. 'H'.")
     item: str | None = Field(default=None, description="The book's 'Item (number)' column, e.g. '26'.")
+    author_roles: list[SignerRole] = Field(
+        default_factory=list,
+        description="Roles that may enter this line, when narrower than who keeps the book; empty: that book's roles.",
+    )
 
 
 def code_view(t: EntryTemplate) -> LogCodeView:
@@ -78,6 +82,7 @@ def code_view(t: EntryTemplate) -> LogCodeView:
         remarks_required=t.remarks_required,
         code=t.code,
         item=t.item,
+        author_roles=list(t.author_roles),
         fields=[
             LogFieldView(
                 name=n,
@@ -221,7 +226,14 @@ def create_router(
         if cred is None or not cred.member.active:
             raise _err(404, "unknown_user", f"no active crew member {body.officer_id}")
         officer = cred.member.officer()
-        if officer.rank not in logbook.signing_policy.get(body.book, frozenset()):
+        if tpl.author_roles:
+            if not set(cred.member.roles) & set(tpl.author_roles):
+                raise _err(
+                    403,
+                    "not_authorized",
+                    f"{officer.rank} may not enter {tpl.entry_code}: {', '.join(tpl.author_roles)} only",
+                )
+        elif officer.rank not in logbook.signing_policy.get(body.book, frozenset()):
             raise _err(403, "not_authorized", f"{officer.rank} does not keep the {body.book} log")
 
         entry_id = uuid5(_ENTRY_NS, f"{logbook.vessel_imo}:{body.request_id}")

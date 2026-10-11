@@ -32,7 +32,7 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, Field, model_validator
 
-from ..models import Book, FieldValue, LogEntry, Model, NmeaSnapshot, OriginRef, Scalar
+from ..models import Book, FieldValue, LogEntry, Model, NmeaSnapshot, OriginRef, Scalar, SignerRole
 
 
 class FieldKind(StrEnum):
@@ -158,6 +158,10 @@ class EntryTemplate(Model):
         default=(), description="(a, b): when both are filled, a must not exceed b, e.g. retained <= capacity."
     )
     remarks_required: bool = False
+    author_roles: tuple[SignerRole, ...] = Field(
+        default=(),
+        description="Roles that may enter the line, when narrower than who keeps the book. Empty: that book's roles.",
+    )
 
     @model_validator(mode="after")
     def _names_known(self) -> EntryTemplate:

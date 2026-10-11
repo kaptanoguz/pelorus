@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from pelorus_core.main import ShipSettings, create_ship_app
 
-from .test_auth import MASTER, OOW, PINS
+from .test_auth import CHIEF, MASTER, OOW, PINS
 from .test_manual_entry import submit
 from .test_ship_app import TOKEN, services  # noqa: F401
 from .test_tank_soundings import CONFIG, sound
@@ -80,7 +80,14 @@ def test_open_bunkering_comes_first_until_it_is_completed(client, clock):
     status(client, "Alongside")
     t = clock.now
     f = {"latitude": 37.0, "longitude": 23.0}
-    submit(client, "deck", "BUNKER_OPS", fields={"operation": "Bunkering commenced", **f}, occurred_at=t.isoformat())
+    submit(
+        client,
+        "deck",
+        "BUNKER_OPS",
+        CHIEF.user_id,
+        fields={"operation": "Bunkering commenced", **f},
+        occurred_at=t.isoformat(),
+    )
     h = hub(client)
     assert h["bunkering_open"] and h["suggestions"][0]["action"]["defaults"] == {"operation": "Bunkering completed"}
     assert "tanks" in codes(h)
@@ -88,6 +95,7 @@ def test_open_bunkering_comes_first_until_it_is_completed(client, clock):
         client,
         "deck",
         "BUNKER_OPS",
+        CHIEF.user_id,
         fields={"operation": "Bunkering completed", **f},
         occurred_at=(t + timedelta(hours=3)).isoformat(),
     )

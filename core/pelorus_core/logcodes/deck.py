@@ -24,7 +24,7 @@ draft when the officer leaves the field empty.
 from __future__ import annotations
 
 from ..marpol.template import EntryTemplate, FieldKind, FieldSpec
-from ..models import Book
+from ..models import Book, SignerRole
 
 SOURCE = "Pelorus deck log code (not an IMO code)"
 
@@ -312,6 +312,8 @@ DECK_LOG: tuple[EntryTemplate, ...] = (
         entry_code="BUNKER_OPS",
         title="Bunkering (times only)",
         source=SOURCE + "; quantities and the operation itself are recorded in Oil Record Book Part I",
+        # Engineers enter the line (the machinery side runs bunkering); deck officers still sign the deck book.
+        author_roles=(SignerRole.DUTY_ENGINEER, SignerRole.CHIEF_ENGINEER),
         fields={
             "operation": FieldSpec(label="Event", kind=FieldKind.CHOICE, choices=BUNKER_OPERATIONS),
             "supplier": FieldSpec(label="Barge or supplier", kind=FieldKind.TEXT, required=False),
