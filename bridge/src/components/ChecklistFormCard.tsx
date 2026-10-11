@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ChecklistRun, ChecklistRunItem } from "../api/types";
 import { FlatBar } from "./FlatBar";
-import { Tag, buttonPrimary, buttonSecondary, type Tone, fieldBase, fieldClass } from "./ui";
+import { Tag, buttonPrimary, buttonSecondary, type Tone, fieldBase, fieldClass, fieldSurface } from "./ui";
 
 const MIN_TEXT = 3;
 
@@ -28,11 +28,11 @@ const NO_SECTION = "Items";
 const isBulk = (i: ChecklistRunItem) => i.status === "open" && (i.kind ?? "check") === "check" && !i.is_log_trigger;
 
 function Node({ item, active }: { item: ChecklistRunItem; active: boolean }) {
-  const base = "flex h-9 min-w-[2.75rem] shrink-0 items-center justify-center border-2 px-1 font-mono text-sm font-bold";
+  const base = "flex h-9 min-w-[2.75rem] shrink-0 items-center justify-center rounded-sm border px-1 font-mono text-sm font-bold";
   if (item.status === "done") return <span aria-hidden="true" className={`${base} border-ok bg-ok text-on-accent`}>✓</span>;
   if (item.status === "not_applicable") return <span aria-hidden="true" className={`${base} border-caution bg-caution text-on-accent`}>–</span>;
   return (
-    <span aria-hidden="true" className={`${base} ${active ? "border-accent bg-accent text-on-accent" : "border-line bg-raised text-muted"}`}>
+    <span aria-hidden="true" className={`${base} ${active ? "border-accent bg-accent text-on-accent" : "border-line-strong bg-raised text-muted"}`}>
       {item.item_id}
     </span>
   );
@@ -46,7 +46,7 @@ function Answer({ item }: { item: ChecklistRunItem }) {
   if (kind === "check") return <Tag tone="ok">Yes</Tag>;
   if (kind === "yes_no") return <Tag tone={item.answer === "no" ? "alarm" : "ok"}>{item.answer === "no" ? "No" : "Yes"}</Tag>;
   return (
-    <span className="max-w-[16rem] break-words border-2 border-line bg-raised px-2 py-1 font-mono text-sm font-bold text-ink">
+    <span className="num max-w-[16rem] break-words rounded border border-line-strong bg-raised px-2 py-1 text-sm font-semibold">
       {item.answer}
       {item.unit ? ` ${item.unit}` : ""}
     </span>
@@ -110,7 +110,7 @@ export function ChecklistFormCard({ run, open, canAct, onTick, onNotApplicable, 
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-          <span className="font-sans text-5xl font-bold tabular-nums text-ink">
+          <span className="num text-5xl font-bold">
             {focus ? `Step ${run.items.findIndex((i) => i.item_id === focus) + 1}` : finished}
             <span className="text-2xl text-muted"> / {total}</span>
           </span>
@@ -118,7 +118,7 @@ export function ChecklistFormCard({ run, open, canAct, onTick, onNotApplicable, 
             {left > 0 ? `${left} required left` : "All required items done"}
           </span>
         </div>
-        <FlatBar percent={total ? (finished / total) * 100 : 0} label="Form progress" tone={left === 0 && finished > 0 ? "ok" : "accent"} />
+        <FlatBar percent={total ? (finished / total) * 100 : 0} label="Form progress" tone={left === 0 && finished > 0 ? "ok" : "primary"} />
       </div>
 
       {sections.map((sec) => {
@@ -128,7 +128,7 @@ export function ChecklistFormCard({ run, open, canAct, onTick, onNotApplicable, 
         const panelId = `sec-${sec.title.replace(/\W+/g, "-").toLowerCase()}`;
         return (
           <section key={sec.title} aria-label={sec.title} className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-3 border-b-2 border-line pb-2">
+            <div className="flex flex-wrap items-center gap-3 border-b border-line-strong pb-2">
               <button
                 type="button"
                 aria-expanded={!isFolded}
@@ -139,7 +139,7 @@ export function ChecklistFormCard({ run, open, canAct, onTick, onNotApplicable, 
                 <span aria-hidden="true" className="font-mono text-lg font-bold text-accent">{isFolded ? "+" : "−"}</span>
                 <span className="text-lg font-bold text-ink">{sec.title}</span>
               </button>
-              <span className="font-mono text-sm font-bold text-muted">
+              <span className="num text-sm font-semibold text-muted">
                 {done}/{sec.items.length}
               </span>
               {open && bulk.length > 1 && (
@@ -163,14 +163,14 @@ export function ChecklistFormCard({ run, open, canAct, onTick, onNotApplicable, 
                   const active = item.item_id === focus;
                   const block =
                     item.status === "done"
-                      ? "border-ok bg-surface"
+                      ? "border-ok/40 border-l-ok bg-surface opacity-70"
                       : item.status === "not_applicable"
-                        ? "border-caution bg-surface"
+                        ? "border-caution/40 border-l-caution bg-surface opacity-80"
                         : active
-                          ? "border-accent bg-raised"
-                          : "border-line bg-surface";
+                          ? "border-accent border-l-accent bg-raised shadow-card"
+                          : "border-line border-l-line-strong bg-surface";
                   return (
-                    <li key={item.item_id} data-item={item.item_id} className={`flex gap-3 border-2 border-l-8 p-3 ${block}`}>
+                    <li key={item.item_id} data-item={item.item_id} className={`flex gap-3 rounded border border-l-8 p-3 ${block}`}>
                       <Node item={item} active={active} />
                       <div className="flex min-w-0 flex-1 flex-col gap-2">
                         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -180,10 +180,10 @@ export function ChecklistFormCard({ run, open, canAct, onTick, onNotApplicable, 
                                 {item.text}
                               </button>
                             ) : (
-                              <span className={active ? "text-xl font-bold text-ink" : "font-medium text-ink"}>{item.text}</span>
+                              <span className={active ? "text-xl font-bold text-ink" : item.status === "done" ? "font-medium text-muted line-through decoration-ok/70" : item.status === "not_applicable" ? "font-medium text-muted line-through decoration-caution/70" : "font-medium text-ink"}>{item.text}</span>
                             )}
                             {item.hint && <span className="text-sm text-muted">{item.hint}</span>}
-                            {!item.required && item.status === "open" && <span className="text-xs font-bold uppercase tracking-[0.06em] text-muted">Optional</span>}
+                            {!item.required && item.status === "open" && <span className="text-label uppercase text-muted">Optional</span>}
                           </div>
                           <Answer item={item} />
                         </div>
@@ -254,7 +254,7 @@ export function ChecklistFormCard({ run, open, canAct, onTick, onNotApplicable, 
 
                             {asked && (
                               <form
-                                className="flex flex-col gap-2 border-2 border-line bg-canvas p-3"
+                                className="flex flex-col gap-2 rounded border border-line bg-raised/40 p-3"
                                 onSubmit={(ev) => {
                                   ev.preventDefault();
                                   if (text.trim().length < MIN_TEXT) return;
@@ -263,7 +263,7 @@ export function ChecklistFormCard({ run, open, canAct, onTick, onNotApplicable, 
                                   setAsking(null);
                                 }}
                               >
-                                <label htmlFor={`ask-${item.item_id}`} className="text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                                <label htmlFor={`ask-${item.item_id}`} className="text-label uppercase text-muted">
                                   {asked === "na" ? "Reason it does not apply" : "Result (goes in the log line)"}
                                 </label>
                                 <textarea
@@ -272,7 +272,7 @@ export function ChecklistFormCard({ run, open, canAct, onTick, onNotApplicable, 
                                   rows={2}
                                   value={text}
                                   onChange={(ev) => setText(ev.target.value)}
-                                  className="rounded-xl border border-line bg-surface px-3 py-2 text-base text-ink"
+                                  className={`${fieldSurface} px-3 py-2 text-base`}
                                 />
                                 <div className="flex gap-2">
                                   <button type="button" className={buttonSecondary} onClick={() => setAsking(null)}>
@@ -320,7 +320,7 @@ export function ChecklistFormCard({ run, open, canAct, onTick, onNotApplicable, 
       })}
 
       {(run.form_note || run.master_verifies) && (
-        <div className="flex flex-col gap-1 border-2 border-line bg-raised p-3 text-sm text-muted">
+        <div className="flex flex-col gap-1 rounded border border-line bg-raised/60 p-3 text-sm text-muted">
           {run.form_note && <p>{run.form_note}</p>}
           {run.master_verifies && <p>Verified by the Master: the Master countersigns the deck log page the completion line sits on.</p>}
           <p>A Pelorus form made from the ship's own checklist. It is not an official IMO form.</p>

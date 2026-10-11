@@ -86,7 +86,7 @@ export function TmsaTagDialog({ kind, targetId, label, onClose }: Props) {
           void submit();
         }}
       >
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+        <label className="flex flex-col gap-1 text-label uppercase text-muted">
           TMSA element
           <select
             ref={select}
@@ -107,7 +107,7 @@ export function TmsaTagDialog({ kind, targetId, label, onClose }: Props) {
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+        <label className="flex flex-col gap-1 text-label uppercase text-muted">
           Note (optional)
           <input value={note} maxLength={300} disabled={busy} onChange={(ev) => setNote(ev.target.value)} className={INPUT} />
         </label>

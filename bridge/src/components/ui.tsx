@@ -56,9 +56,9 @@ export function ProgressRing({ percent, size = 64 }: { percent: number; size?: n
         strokeLinecap="round"
         strokeDasharray={`${(p / 100) * c} ${c}`}
         transform="rotate(-90 32 32)"
-        className="stroke-accent"
+        className={p >= 100 ? "stroke-ok" : "stroke-primary"}
       />
-      <text x="32" y="37" textAnchor="middle" className="fill-ink font-mono text-[14px] font-semibold">
+      <text x="32" y="37" textAnchor="middle" className="fill-ink-strong font-mono text-[14px] font-semibold tabular-nums">
         {Math.round(p)}%
       </text>
     </svg>

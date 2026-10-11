@@ -506,7 +506,7 @@ function FieldInput({ field, value, pick, widen, onChange }: { field: LogField; 
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className="text-xs font-medium text-muted">
+        <label htmlFor={id} className="text-label uppercase text-muted">
           {label}
         </label>
         {field.nmea ? (

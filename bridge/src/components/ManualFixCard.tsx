@@ -20,7 +20,7 @@ function toDegrees(deg: string, min: string, negative: boolean, maxDeg: number):
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-muted">
+    <label className="flex min-w-0 flex-col gap-1 text-label uppercase text-muted">
       {label}
       {children}
     </label>

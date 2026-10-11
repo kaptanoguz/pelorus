@@ -65,7 +65,7 @@ export function ReportDownload({ defaultBook = "deck" }: { defaultBook?: Book })
       >
         <p className="text-sm text-muted">Sealed, chained pages for the chosen days (ship's date). Only signed entries are included in the official report. Choose your name and enter your PIN to download.</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+          <label className="flex flex-col gap-1 text-label uppercase text-muted">
             Book
             <select value={book} onChange={(ev) => setBook(ev.target.value as Book)} className={INPUT}>
               {REPORT_BOOKS.map((b) => (
@@ -75,11 +75,11 @@ export function ReportDownload({ defaultBook = "deck" }: { defaultBook?: Book })
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+          <label className="flex flex-col gap-1 text-label uppercase text-muted">
             From
             <input type="date" value={start} onChange={(ev) => setFrom(ev.target.value)} className={INPUT} />
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+          <label className="flex flex-col gap-1 text-label uppercase text-muted">
             To
             <input type="date" value={end} onChange={(ev) => setTo(ev.target.value)} className={INPUT} />
           </label>

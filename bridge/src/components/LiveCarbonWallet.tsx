@@ -104,7 +104,7 @@ function QuotaDialog({ wallet, onClose }: { wallet: CarbonWallet; onClose: () =>
         Daily carbon budget
       </h2>
       <p className="text-sm text-muted">A planning figure for this ship, in tonnes of CO₂ per day. The master sets it; it is not a regulatory limit.</p>
-      <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+      <label className="flex flex-col gap-1 text-label uppercase text-muted">
         Budget, t CO₂ per day
         <input inputMode="decimal" value={text} onChange={(ev) => setText(ev.target.value)} className={`${INPUT} font-mono`} />
       </label>

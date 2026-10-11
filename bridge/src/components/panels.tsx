@@ -69,7 +69,7 @@ export function TaskCard({ c, onOpen }: { c: AssignedChecklist; onOpen: (c: Assi
         type="button"
         onClick={() => onOpen(c)}
         aria-label={`${c.run ? "Continue" : "Start"} ${c.title}`}
-        className="flex w-full gap-4 rounded-lg border border-line p-4 text-left hover:bg-raised"
+        className="flex w-full gap-4 rounded-lg border border-line bg-surface p-4 text-left shadow-card transition-colors duration-100 hover:border-line-strong hover:bg-raised/60 focus-visible:shadow-focus focus-visible:outline-none"
       >
         <ProgressRing percent={percent} />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -81,7 +81,7 @@ export function TaskCard({ c, onOpen }: { c: AssignedChecklist; onOpen: (c: Assi
             {due && <Tag tone={due.tone}>{due.text}</Tag>}
           </span>
           <span className="text-sm text-muted">{c.description}</span>
-          <span className="flex items-center gap-2 text-sm text-muted">
+          <span className="num flex items-center gap-2 text-sm text-muted">
             <ClockIcon size={16} />
             {c.run ? `${done}/${c.item_count} done` : `${c.item_count} items · not started`}
             {c.due_at && ` · due ${hhmm(c.due_at)} UTC`}

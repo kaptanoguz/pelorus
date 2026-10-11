@@ -30,7 +30,7 @@ function BookBar() {
   const book = useViewStore((s) => s.book);
   const setBook = useViewStore((s) => s.setBook);
   return (
-    <nav aria-label="Record books" className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-card">
+    <nav aria-label="Record books" className="overflow-x-auto rounded-lg border border-line bg-surface shadow-card">
       <ul className="flex min-w-max gap-1 px-2">
         {BOOKS.map((b) => (
           <li key={b}>

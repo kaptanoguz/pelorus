@@ -70,7 +70,7 @@ export function IssueOrderForm({ current, tonight }: { current: OrderStatus[]; t
       >
         <h2 className="text-label uppercase text-muted">New order (Master)</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+          <label className="flex flex-col gap-1 text-label uppercase text-muted">
             Kind
             <select value={kind} onChange={(ev) => { setKind(ev.target.value as OrderKind); orderId.current = null; }} className={INPUT}>
               <option value="night">Night order</option>
@@ -78,24 +78,24 @@ export function IssueOrderForm({ current, tonight }: { current: OrderStatus[]; t
             </select>
           </label>
           {kind === "night" && (
-            <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+            <label className="flex flex-col gap-1 text-label uppercase text-muted">
               Night starting on
               <input type="date" value={validOn} onChange={(ev) => setValidOn(ev.target.value)} className={INPUT} />
             </label>
           )}
         </div>
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+        <label className="flex flex-col gap-1 text-label uppercase text-muted">
           Title
           <input value={title} maxLength={200} onChange={(ev) => setTitle(ev.target.value)} className={INPUT} />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+        <label className="flex flex-col gap-1 text-label uppercase text-muted">
           Order
           <textarea
-            rows={6}
+            rows={8}
             value={text}
             maxLength={20000}
             onChange={(ev) => setText(ev.target.value)}
-            className={`${fieldSurface} px-3 py-2 text-base`}
+            className={`${fieldSurface} px-3 py-2 text-lg leading-8`}
           />
         </label>
         {inForce && (
@@ -106,7 +106,7 @@ export function IssueOrderForm({ current, tonight }: { current: OrderStatus[]; t
           </label>
         )}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+          <label className="flex flex-col gap-1 text-label uppercase text-muted">
             Master
             <select value={master?.user_id ?? ""} onChange={(ev) => setMasterId(ev.target.value)} className={INPUT}>
               <option value="">Choose…</option>
@@ -117,7 +117,7 @@ export function IssueOrderForm({ current, tonight }: { current: OrderStatus[]; t
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+          <label className="flex flex-col gap-1 text-label uppercase text-muted">
             Master's PIN
             <input
               type="password"
@@ -131,7 +131,7 @@ export function IssueOrderForm({ current, tonight }: { current: OrderStatus[]; t
           </label>
         </div>
         {msg && (
-          <p role={msg.ok ? "status" : "alert"} className={`rounded-lg px-3 py-2 text-sm ${msg.ok ? "bg-ok/10 text-ok" : "bg-alarm/10 text-alarm"}`}>
+          <p role={msg.ok ? "status" : "alert"} className={`rounded border px-3 py-2 text-sm ${msg.ok ? "border-ok/40 bg-ok/10 text-ok" : "border-alarm/40 bg-alarm/10 text-alarm"}`}>
             {msg.text}
           </p>
         )}
