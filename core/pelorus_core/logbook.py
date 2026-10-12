@@ -11,7 +11,16 @@ from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID, uuid4
 
-from .events import LogApproved, LogCorrectionRequested, LogCreated, LogDismissed, LogEvent, LogSentBack, LogSigned, NewEvent
+from .events import (
+    LogApproved,
+    LogCorrectionRequested,
+    LogCreated,
+    LogDismissed,
+    LogEvent,
+    LogSentBack,
+    LogSigned,
+    NewEvent,
+)
 from .hashing import signature_hash
 from .marpol import MARPOL_CODES, CodeTable
 from .models import Book, CorrectionEvent, LogEntry, Officer, Origin, Rank, Scalar, Signature, SignerRole

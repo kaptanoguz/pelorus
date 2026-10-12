@@ -268,4 +268,12 @@ def create_router(
     return router
 
 
-__all__ = ["ManualEntryView", "LogCodeView", "LogFieldView", "ManualEntryBody", "code_view", "create_router", "draft_fields"]
+__all__ = [
+    "ManualEntryView",
+    "LogCodeView",
+    "LogFieldView",
+    "ManualEntryBody",
+    "code_view",
+    "create_router",
+    "draft_fields",
+]

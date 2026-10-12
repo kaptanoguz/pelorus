@@ -218,7 +218,9 @@ def run_values(template: ChecklistTemplate, state: RunState) -> dict[str, str]:
     no = [i for i in template.items if state.answers.get(i.item_id) == "no"]
     yes = done - len(no)
     summary = f"{yes} yes, {len(na)} N/A" + (f", {len(no)} no" if no else "")
-    exceptions = [f"No: {i.text[:70]}" + (f" ({state.notes[i.item_id]})" if state.notes.get(i.item_id) else "") for i in no]
+    exceptions = [
+        f"No: {i.text[:70]}" + (f" ({state.notes[i.item_id]})" if state.notes.get(i.item_id) else "") for i in no
+    ]
     exceptions += [f"N/A: {i.text[:70]} ({state.notes.get(i.item_id, '')})" for i in na]
     return {
         "summary": summary,
@@ -482,7 +484,11 @@ class ChecklistEngine:
             title=tpl.title,
             occurred_at=occurred_at,
             fields=fields,
-            remarks=" ".join(x for x in (tpl.remarks, f"Exceptions: {run['exceptions']}." if run and run.get("exceptions") else "") if x),
+            remarks=" ".join(
+                x
+                for x in (tpl.remarks, f"Exceptions: {run['exceptions']}." if run and run.get("exceptions") else "")
+                if x
+            ),
             author_id=actor_id,
             nmea_snapshot=snapshot,
             origin_ref=origin_ref,

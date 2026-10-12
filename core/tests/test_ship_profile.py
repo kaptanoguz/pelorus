@@ -18,7 +18,15 @@ def test_profile_starts_from_the_environment_and_the_master_edits_it(services): 
     c = app(services)
     first = c.get("/v1/vessel").json()
     assert first["imo"] == services.logbook.vessel_imo and first["updated_by"] is None
-    body = {"name": "MV NEW NAME", "flag": "TUR", "vessel_type": "Bulk carrier", "call_sign": "TCAB", "port_of_registry": "Istanbul", "mmsi": "271000001", "ship_time_offset_min": 180}
+    body = {
+        "name": "MV NEW NAME",
+        "flag": "TUR",
+        "vessel_type": "Bulk carrier",
+        "call_sign": "TCAB",
+        "port_of_registry": "Istanbul",
+        "mmsi": "271000001",
+        "ship_time_offset_min": 180,
+    }
     assert c.put("/v1/vessel", json={**body, "officer_id": OOW.user_id, "pin": PINS[OOW.user_id]}).status_code == 403
     assert c.put("/v1/vessel", json={**body, "officer_id": MASTER.user_id, "pin": "0000"}).status_code == 401
     r = c.put("/v1/vessel", json={**body, "officer_id": MASTER.user_id, "pin": PINS[MASTER.user_id]})
@@ -26,15 +34,32 @@ def test_profile_starts_from_the_environment_and_the_master_edits_it(services): 
     status = c.get("/v1/status").json()["vessel"]
     assert status["name"] == "MV NEW NAME" and status["call_sign"] == "TCAB" and status["ship_time_offset_min"] == 180
     assert status["imo"] == services.logbook.vessel_imo
-    assert c.put("/v1/vessel", json={**body, "mmsi": "12", "officer_id": MASTER.user_id, "pin": PINS[MASTER.user_id]}).status_code == 422
-    assert c.put("/v1/vessel", json={**body, "imo": "1", "officer_id": MASTER.user_id, "pin": PINS[MASTER.user_id]}).status_code == 422
+    assert (
+        c.put(
+            "/v1/vessel", json={**body, "mmsi": "12", "officer_id": MASTER.user_id, "pin": PINS[MASTER.user_id]}
+        ).status_code
+        == 422
+    )
+    assert (
+        c.put(
+            "/v1/vessel", json={**body, "imo": "1", "officer_id": MASTER.user_id, "pin": PINS[MASTER.user_id]}
+        ).status_code
+        == 422
+    )
 
 
 def test_manual_fix_stands_in_for_a_missing_feed_and_is_marked(services):  # noqa: F811
     c = app(services)
     assert c.get("/v1/nav/manual").json()["fix"] is None
     assert c.get("/v1/status").json()["nav"]["status"] == "unavailable"
-    fix = {"officer_id": OOW.user_id, "latitude": 40.5, "longitude": 29.25, "cog_deg": 90, "sog_kn": 12.5, "heading_deg": 91}
+    fix = {
+        "officer_id": OOW.user_id,
+        "latitude": 40.5,
+        "longitude": 29.25,
+        "cog_deg": 90,
+        "sog_kn": 12.5,
+        "heading_deg": 91,
+    }
     assert c.put("/v1/nav/manual", json={**fix, "officer_id": "nobody"}).status_code == 404
     assert c.put("/v1/nav/manual", json={**fix, "latitude": 91}).status_code == 422
     assert c.put("/v1/nav/manual", json=fix).status_code == 200
