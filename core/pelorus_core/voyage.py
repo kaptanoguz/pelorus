@@ -175,7 +175,12 @@ class VoyageService:
                     status = "done" if COMPLETED in ops else "in_progress" if COMMENCED in ops else "pending"
                 steps.append(
                     StepView(
-                        port=p.name, purpose=purpose, direction=direction, status=status, eta_at=p.eta_at, etd_at=p.etd_at
+                        port=p.name,
+                        purpose=purpose,
+                        direction=direction,
+                        status=status,
+                        eta_at=p.eta_at,
+                        etd_at=p.etd_at,
                     )
                 )
         nxt = next((s for s in steps if s.status != "done" and s.direction), None)
@@ -219,7 +224,13 @@ def create_router(service: VoyageService, directory: CrewDirectory) -> Any:
             raise _err(403, "not_authorized", f"{officer.rank} does not keep the deck log")
         try:
             service.set_plan(
-                officer.officer_id, officer.name, body.voyage_no, body.ports, body.departure_at, body.eta_at, body.distance_nm
+                officer.officer_id,
+                officer.name,
+                body.voyage_no,
+                body.ports,
+                body.departure_at,
+                body.eta_at,
+                body.distance_nm,
             )
         except ValueError as e:
             raise _err(422, "invalid", str(e)) from e

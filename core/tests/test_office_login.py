@@ -8,8 +8,8 @@ pytest.importorskip("argon2")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from pelorus_core.auth.pin import PinHasher  # noqa: E402
-from pelorus_core.office_login import OfficeCredential  # noqa: E402
 from pelorus_core.main_office import FleetVesselConfig, OfficeSettings, create_office_app  # noqa: E402
+from pelorus_core.office_login import OfficeCredential  # noqa: E402
 
 TOKEN = "office-token-0123456789"
 FAST = PinHasher(time_cost=1, memory_cost_kib=8, parallelism=1)

@@ -62,7 +62,11 @@ def test_routes_need_a_session(client):
 
 def test_sign_in_screen_routes_stay_open(client):
     crew = client.get("/v1/auth/crew")
-    assert crew.status_code == 200 and {m["user_id"] for m in crew.json()} == {MASTER.user_id, OOW.user_id, CHIEF.user_id}
+    assert crew.status_code == 200 and {m["user_id"] for m in crew.json()} == {
+        MASTER.user_id,
+        OOW.user_id,
+        CHIEF.user_id,
+    }
     # CORS preflight never carries the token.
     pre = client.options(
         "/v1/entries/queue",

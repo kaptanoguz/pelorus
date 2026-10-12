@@ -76,7 +76,9 @@ def test_a_dismissed_draft_does_not_count(client, clock):
     entry = submit(client, "deck", "HOURLY_POS", fields={}).json()
     eid = entry.get("entry_id") or entry["current"]["entry_id"]
     assert states(client, "hourly_position") == ["upcoming", "done"]
-    r = client.post(f"/v1/entries/{eid}/dismiss", json={"officer_id": OOW.user_id, "reason": "wrong entry", "revision": 1})
+    r = client.post(
+        f"/v1/entries/{eid}/dismiss", json={"officer_id": OOW.user_id, "reason": "wrong entry", "revision": 1}
+    )
     assert r.status_code == 200, r.text
     assert states(client, "hourly_position")[0] in ("due", "overdue")
 

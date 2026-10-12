@@ -12,8 +12,12 @@ from .test_ship_app import approve, client, services, sign  # noqa: F401
 
 DEP = "deck.pre_departure"
 TEMPLATES = load_templates()
-STEERING = next(i.item_id for i in TEMPLATES[DEP].items if i.is_log_trigger and i.log_template.entry_code == "STEERING_GEAR_TEST")
-WHISTLE = next(i.item_id for i in TEMPLATES[DEP].items if i.is_log_trigger and i.log_template.entry_code == "WHISTLE_TEST")
+STEERING = next(
+    i.item_id for i in TEMPLATES[DEP].items if i.is_log_trigger and i.log_template.entry_code == "STEERING_GEAR_TEST"
+)
+WHISTLE = next(
+    i.item_id for i in TEMPLATES[DEP].items if i.is_log_trigger and i.log_template.entry_code == "WHISTLE_TEST"
+)
 
 
 def start(client, template=DEP, officer=OOW.user_id):
@@ -73,7 +77,8 @@ def test_built_in_templates_fit_the_log_codes():
 def test_company_forms_carry_no_company_identity():
     """The forms are the ship's own SMS forms: company names, logos and form numbers are not data."""
     text = " ".join(
-        f"{t.title} {t.form_note} " + " ".join(i.text + i.hint + i.section for i in t.items) for t in load_templates().values()
+        f"{t.title} {t.form_note} " + " ".join(i.text + i.hint + i.section for i in t.items)
+        for t in load_templates().values()
     ).lower()
     for word in ("brostrom", "form no", "mpx", "navops", "bcl-", "4112", "4113"):
         assert word not in text
@@ -91,7 +96,11 @@ def test_a_template_naming_a_field_the_code_lacks_is_found(tmp_path):
 
 def test_list_shows_templates_and_the_open_run(client):
     lists = {c["template_id"]: c for c in client.get("/v1/checklists").json()}
-    assert lists[DEP]["run"] is None and lists[DEP]["item_count"] == len(TEMPLATES[DEP].items) and lists[DEP]["priority"] == "high"
+    assert (
+        lists[DEP]["run"] is None
+        and lists[DEP]["item_count"] == len(TEMPLATES[DEP].items)
+        and lists[DEP]["priority"] == "high"
+    )
     assert lists[DEP]["scope"] == "port" and lists["deck.change_of_watch_sea"]["scope"] == "sea"
     run = start(client).json()
     assert run["status"] == "in_progress" and run["started_by"] == OOW.user_id
@@ -131,9 +140,14 @@ def test_whole_run_to_the_completion_draft(client, nav):
     done = client.post(f"/v1/checklists/runs/{rid}/complete", json={"officer_id": OOW.user_id})
     assert done.status_code == 200 and done.json()["status"] == "completed" and done.json()["pending_entry_id"]
     assert [c["run"] for c in client.get("/v1/checklists").json() if c["template_id"] == DEP] == [None]
-    entry = next(q for q in client.get("/v1/entries/queue").json() if q["current"]["entry_id"] == done.json()["pending_entry_id"])
+    entry = next(
+        q for q in client.get("/v1/entries/queue").json() if q["current"]["entry_id"] == done.json()["pending_entry_id"]
+    )
     cur = entry["current"]
-    assert cur["entry_code"] == "PRE_DEPARTURE_CHECKLIST" and cur["fields"]["checklist"]["value"] == "deck.pre_departure v2"
+    assert (
+        cur["entry_code"] == "PRE_DEPARTURE_CHECKLIST"
+        and cur["fields"]["checklist"]["value"] == "deck.pre_departure v2"
+    )
     assert "N/A" in cur["fields"]["result"]["value"] and cur["fields"]["run_ref"]["value"] == rid[:8]
     assert "Exceptions: N/A:" in cur["remarks"] and "Daylight, ship in port" in cur["remarks"]
     assert approve(client, done.json()["pending_entry_id"]).status_code == 200
@@ -164,17 +178,25 @@ def test_form_items_carry_answers(client):
 def test_complete_many_ticks_plain_checks_in_one_go(client):
     rid = start(client, "deck.bridge_daily").json()["run_id"]
     ids = [i["item_id"] for i in client.get(f"/v1/checklists/runs/{rid}").json()["items"]]
-    r = client.post(f"/v1/checklists/runs/{rid}/items/complete-many", json={"officer_id": OOW.user_id, "item_ids": ids[:5]})
+    r = client.post(
+        f"/v1/checklists/runs/{rid}/items/complete-many", json={"officer_id": OOW.user_id, "item_ids": ids[:5]}
+    )
     assert r.status_code == 200 and [i["status"] for i in r.json()["items"]].count("done") == 5
-    again = client.post(f"/v1/checklists/runs/{rid}/items/complete-many", json={"officer_id": OOW.user_id, "item_ids": ids[4:8]})
+    again = client.post(
+        f"/v1/checklists/runs/{rid}/items/complete-many", json={"officer_id": OOW.user_id, "item_ids": ids[4:8]}
+    )
     assert again.status_code == 409  # item 5 was already ticked: nothing is stored
     assert [i["status"] for i in client.get(f"/v1/checklists/runs/{rid}").json()["items"]].count("done") == 5
-    missing = client.post(f"/v1/checklists/runs/{rid}/items/complete-many", json={"officer_id": OOW.user_id, "item_ids": ["9.9"]})
+    missing = client.post(
+        f"/v1/checklists/runs/{rid}/items/complete-many", json={"officer_id": OOW.user_id, "item_ids": ["9.9"]}
+    )
     assert missing.status_code == 404
     # form items and log triggers are ticked one by one
     pid = start(client, DEP).json()["run_id"]
     for item in (STEERING, WHISTLE, "1.6"):
-        many = client.post(f"/v1/checklists/runs/{pid}/items/complete-many", json={"officer_id": OOW.user_id, "item_ids": [item]})
+        many = client.post(
+            f"/v1/checklists/runs/{pid}/items/complete-many", json={"officer_id": OOW.user_id, "item_ids": [item]}
+        )
         assert many.status_code == 409, item
 
 
@@ -185,7 +207,9 @@ def test_a_no_answer_is_an_exception_on_the_log_line(client, nav):
     assert tick(client, rid, items[1]["item_id"], answer="no", note="Battery 2 low").status_code == 200
     assert tick(client, rid, items[2]["item_id"], answer="yes").status_code == 200
     done = client.post(f"/v1/checklists/runs/{rid}/complete", json={"officer_id": OOW.user_id}).json()
-    cur = next(q for q in client.get("/v1/entries/queue").json() if q["current"]["entry_id"] == done["pending_entry_id"])["current"]
+    cur = next(
+        q for q in client.get("/v1/entries/queue").json() if q["current"]["entry_id"] == done["pending_entry_id"]
+    )["current"]
     assert (cur["book"], cur["entry_code"]) == ("gmdss", "GMDSS_TEST")
     assert cur["fields"]["test"]["value"] == "Daily test" and cur["fields"]["result"]["value"] == "Defect found"
     assert "Battery 2 low" in cur["fields"]["details"]["value"]
@@ -205,19 +229,38 @@ def test_watch_handover_cites_the_form_for_what_the_ship_is_doing(client, nav):
     _complete(client, anchor)
     # at sea: the change-of-watch form; at anchor: the anchor watch form
     for status, wanted in (("At sea", "Change of watch at sea"), ("At anchor", "Anchoring and anchor watch")):
-        r = submit(client, "deck", "VESSEL_STATUS", fields={"status": status}, occurred_at=f"2026-10-0{1 if status == 'At sea' else 2}T04:00:00Z")
+        r = submit(
+            client,
+            "deck",
+            "VESSEL_STATUS",
+            fields={"status": status},
+            occurred_at=f"2026-10-0{1 if status == 'At sea' else 2}T04:00:00Z",
+        )
         assert r.status_code == 201, r.text
-        opt = client.get("/v1/form-options", params={"book": "deck", "entry_code": "WATCH_HANDOVER"}).json()["fields"]["checklist_ref"]
+        opt = client.get("/v1/form-options", params={"book": "deck", "entry_code": "WATCH_HANDOVER"}).json()["fields"][
+            "checklist_ref"
+        ]
         assert opt["source"] == "checklists" and opt["default"].startswith(wanted), (status, opt)
         assert opt["options"][0] == opt["default"] and len(opt["options"]) == 2
-    opt = client.get("/v1/form-options", params={"book": "deck", "entry_code": "ANCHORING"}).json()["fields"]["checklist_ref"]
+    opt = client.get("/v1/form-options", params={"book": "deck", "entry_code": "ANCHORING"}).json()["fields"][
+        "checklist_ref"
+    ]
     assert [o.split(" · ")[0] for o in opt["options"]] == ["Anchoring and anchor watch"]
     # the reference is an ordinary field of the line
     ref = opt["default"]
     r = submit(
-        client, "deck", "WATCH_HANDOVER",
-        fields={"handed_over_by": "A", "taken_over_by": "B", "latitude": 40.1, "longitude": 29.1, "course_deg": 90, "speed_kn": 11,
-                "checklist_ref": ref},
+        client,
+        "deck",
+        "WATCH_HANDOVER",
+        fields={
+            "handed_over_by": "A",
+            "taken_over_by": "B",
+            "latitude": 40.1,
+            "longitude": 29.1,
+            "course_deg": 90,
+            "speed_kn": 11,
+            "checklist_ref": ref,
+        },
     )
     assert r.status_code == 201 and r.json()["current"]["fields"]["checklist_ref"]["value"] == ref
 

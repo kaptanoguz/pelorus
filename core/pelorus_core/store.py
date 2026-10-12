@@ -150,7 +150,8 @@ class SqliteEventStore:
         while True:
             with self._lock:
                 rows = self._db.execute(
-                    "SELECT sequence, body FROM events WHERE sequence > ? ORDER BY sequence LIMIT ?", (last, _READ_BATCH)
+                    "SELECT sequence, body FROM events WHERE sequence > ? ORDER BY sequence LIMIT ?",
+                    (last, _READ_BATCH),
                 ).fetchall()
             for _, body in rows:
                 yield EventEnvelope.model_validate_json(body)

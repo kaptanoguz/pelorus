@@ -165,7 +165,10 @@ def test_departure_eta_and_distance_are_kept_as_typed(client, services):
 
     assert datetime.fromisoformat(plan["departure_at"]) == datetime.fromisoformat(sched["departure_at"])
     assert datetime.fromisoformat(plan["eta_at"]) == datetime.fromisoformat(sched["eta_at"])
-    assert set_plan(client, **{**PLAN, "departure_at": sched["eta_at"], "eta_at": sched["departure_at"]}).status_code == 422
+    assert (
+        set_plan(client, **{**PLAN, "departure_at": sched["eta_at"], "eta_at": sched["departure_at"]}).status_code
+        == 422
+    )
     assert set_plan(client, **{**PLAN, "distance_nm": -1}).status_code == 422
     assert set_plan(client, **{**PLAN, "eta_at": "2026-10-14T18:30:00"}).status_code == 422  # no zone, no guess
     from pelorus_core.hashing import verify_chain
@@ -209,7 +212,12 @@ def test_every_port_keeps_its_own_eta_and_departure(client, services):
 
 def test_port_times_must_run_forward(client):
     back = [
-        {"name": "A", "purposes": ["load"], "eta_at": "2026-10-10T10:00:00+00:00", "etd_at": "2026-10-10T08:00:00+00:00"}
+        {
+            "name": "A",
+            "purposes": ["load"],
+            "eta_at": "2026-10-10T10:00:00+00:00",
+            "etd_at": "2026-10-10T08:00:00+00:00",
+        }
     ]
     assert set_plan(client, ports=back).status_code == 422
     overlap = [

@@ -264,14 +264,19 @@ def test_report_pdf_with_a_crew_pin_needs_no_station_token(reports_client):
     unknown = reports_client.post("/v1/reports/garbage.pdf", json={**body, "officer_id": "nobody"})
     assert unknown.status_code == 401
 
+
 def test_queue_shows_each_officer_their_own_lines(client, logbook, make_entry):
     from pelorus_core.auth.roles import Role  # noqa: F401
 
     mine = make_entry()
     logbook.create(mine, OOW.user_id)
-    other = make_entry(book=Book.ENGINE).model_copy(update={"entry_id": mine.entry_id.__class__(int=mine.entry_id.int ^ 1), "author_id": CHIEF.user_id})
+    other = make_entry(book=Book.ENGINE).model_copy(
+        update={"entry_id": mine.entry_id.__class__(int=mine.entry_id.int ^ 1), "author_id": CHIEF.user_id}
+    )
     logbook.create(other, CHIEF.user_id)
-    orphan = make_entry().model_copy(update={"entry_id": mine.entry_id.__class__(int=mine.entry_id.int ^ 2), "author_id": "ghost"})
+    orphan = make_entry().model_copy(
+        update={"entry_id": mine.entry_id.__class__(int=mine.entry_id.int ^ 2), "author_id": "ghost"}
+    )
     logbook.create(orphan, "ghost")
 
     def ids(officer):

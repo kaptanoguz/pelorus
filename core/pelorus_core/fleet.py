@@ -14,7 +14,6 @@ as on board, so a countersignature that no longer matches the page reads as
 
 # No `from __future__ import annotations`: FastAPI reads the annotations at runtime.
 
-import hmac
 import sqlite3
 from collections import defaultdict
 from collections.abc import Callable, Iterator, Mapping, Sequence

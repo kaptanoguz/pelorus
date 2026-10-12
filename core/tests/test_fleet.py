@@ -289,7 +289,9 @@ def test_engine_page_not_countersigned_after_the_grace_period(office, client, dr
     assert [(x["ship_date"], x["reason"], x["entry_count"]) for x in a] == [(DAY, "not_countersigned", 1)]
     assert a[0]["deadline"].startswith("2026-10-09T00:00:00")
     # The day is cut at the ship's clock: UTC+12 ends the day 12 h earlier, so the grace is up by now.
-    assert overdue(office, grace_hours=0, tz=720).json()["alerts"][0]["deadline"].startswith("2026-10-08T00:00:00+12:00")
+    assert (
+        overdue(office, grace_hours=0, tz=720).json()["alerts"][0]["deadline"].startswith("2026-10-08T00:00:00+12:00")
+    )
     # Deck pages are not part of this alert.
     assert overdue(office, imo=OTHER_IMO).json()["alerts"] == []
 
