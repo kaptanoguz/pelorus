@@ -24,3 +24,7 @@ A voice note, sensor feed, or typed input only opens a draft. It never becomes t
 ## Status
 
 Private repository. Product code is not licensed for reuse.
+
+## Checks
+
+One workflow, `.github/workflows/ci.yml`, runs on every pull request: `pytest` and `ruff` for `core/` (separate jobs), and the tests plus the type-checked build for `bridge/` and `office/`.
