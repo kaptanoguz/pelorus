@@ -51,7 +51,12 @@ def sign(client, entry_id: str, signer: str = OOW.user_id, pin: str | None = Non
     return client.post(f"/v1/entries/{entry_id}/sign", json={"revision": revision, "signer_id": signer, "pin": pin})
 
 
-def approve(client, entry_id: str, officer: str = OOW.user_id, revision: int = 1):
+def approve(client, entry_id: str, officer: str | None = None, revision: int = 1):
+    """Approve as the officer who keeps the entry's book (deck officer, or the chief engineer for engine books)."""
+    if officer is None:
+        queue = client.get("/v1/entries/queue").json()
+        book = next((e["current"]["book"] for e in queue if e["current"]["entry_id"] == entry_id), "deck")
+        officer = CHIEF.user_id if book in ("engine", "orb_part_i", "annex_vi") else OOW.user_id
     return client.post(f"/v1/entries/{entry_id}/approve", json={"revision": revision, "officer_id": officer})
 
 

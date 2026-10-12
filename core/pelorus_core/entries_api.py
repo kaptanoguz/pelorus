@@ -7,6 +7,8 @@ but the officer must be an active crew member enrolled on board, and the
 revision must be the one the officer saw. Errors use the same
 ``{"error": <kind>, "message": ...}`` shape as ``auth.api``:
 
+- 403 ``not_authorized``: approve, dismiss and send-back follow the signing table
+  (``auth.roles.ROLE_SIGNING_POLICY``): the officer needs a role that keeps the entry's book
 - 404 ``unknown_entry`` / ``unknown_user``
 - 409 ``stale_revision`` / ``invalid_transition``
 - 422 ``invalid`` (e.g. the entry is incomplete)
@@ -24,7 +26,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from .auth.crew import CrewDirectory
-from .auth.roles import Role
+from .auth.roles import ROLE_SIGNING_POLICY, Role
 from .logbook import Logbook, NotAuthorized
 from .models import Book, Officer, SourceKind
 from .projection import EntryState, EntryStatus, InvalidTransition
@@ -92,6 +94,17 @@ def create_router(logbook: Logbook, directory: CrewDirectory, validation: Valida
             raise _err(404, "unknown_user", f"no active crew member {officer_id}")
         return cred.member.officer()
 
+    def require_book_role(entry_id: UUID, officer_id: str) -> None:
+        """The officer must hold a role that may sign the entry's book (the same table as signing)."""
+        try:
+            book = logbook.state(entry_id).current.book
+        except KeyError as e:
+            raise _err(404, "unknown_entry", f"no entry {entry_id}") from e
+        cred = directory.get(officer_id)
+        roles = frozenset(cred.member.roles) if cred is not None else frozenset()
+        if not roles & ROLE_SIGNING_POLICY.get(book, frozenset()):
+            raise _err(403, "not_authorized", f"no role of this officer keeps the {book} book")
+
     def act(entry_id: UUID, revision: int, fn: Callable[[], EntryState]) -> EntryState:
         try:
             state = logbook.state(entry_id)
@@ -136,6 +149,7 @@ def create_router(logbook: Logbook, directory: CrewDirectory, validation: Valida
     @router.post("/{entry_id}/approve", response_model=EntryState)
     def approve(entry_id: UUID, body: ApproveBody) -> EntryState:
         who = officer(body.officer_id)
+        require_book_role(entry_id, body.officer_id)
 
         def run() -> EntryState:
             if validation is not None:
@@ -151,12 +165,14 @@ def create_router(logbook: Logbook, directory: CrewDirectory, validation: Valida
     def dismiss(entry_id: UUID, body: DismissBody) -> EntryState:
         """Reject, terminate ("Terminate" on the bridge): the flow ends, the line stays on record as dismissed."""
         who = officer(body.officer_id)
+        require_book_role(entry_id, body.officer_id)
         return act(entry_id, body.revision, lambda: logbook.dismiss(entry_id, who, body.reason))
 
     @router.post("/{entry_id}/send-back", response_model=EntryState)
     def send_back(entry_id: UUID, body: DismissBody) -> EntryState:
         """Reject, one step back: the line returns to a pending draft with the reason on record."""
         who = officer(body.officer_id)
+        require_book_role(entry_id, body.officer_id)
         return act(entry_id, body.revision, lambda: logbook.send_back(entry_id, who, body.reason))
 
     @router.patch("/{entry_id}/fields/{name}", response_model=EntryState)
