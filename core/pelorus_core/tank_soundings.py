@@ -33,6 +33,7 @@ from uuid import UUID, uuid4
 from pydantic import AwareDatetime, Field, model_validator
 
 from .auth.crew import CrewDirectory
+from .auth.roles import Role
 from .events import NewEvent, SoundingReason, TankProduct, TankSounded
 from .logbook import Logbook, NotAuthorized
 from .models import Model, Officer, Origin, Rank
@@ -465,6 +466,13 @@ class RecordBody(Model):
     reading_id: UUID | None = None
 
 
+def may_sound(roles: Sequence[Role], rank: Rank, product: TankProduct) -> bool:
+    """Engineers sound every tank; the chief officer may also sound the fresh water tanks. Nobody else records ROB."""
+    if Role.DUTY_ENGINEER in roles or Role.CHIEF_ENGINEER in roles:
+        return True
+    return rank is Rank.CHIEF_OFFICER and product is TankProduct.FRESH_WATER
+
+
 def create_router(service: TankSoundingService, directory: CrewDirectory) -> Any:
     from fastapi import APIRouter, HTTPException
 
@@ -489,6 +497,11 @@ def create_router(service: TankSoundingService, directory: CrewDirectory) -> Any
         cred = directory.get(body.officer_id)
         if cred is None or not cred.member.active:
             raise err(404, "unknown_user", f"no active crew member {body.officer_id}")
+        spec = service.config.get(body.tank_id)
+        if spec is None:
+            raise err(404, "unknown_tank", f"no tank {body.tank_id}")
+        if not may_sound(cred.member.roles, cred.member.rank, spec.product):
+            raise err(403, "not_authorized", "engineers take soundings (the chief officer also for fresh water tanks)")
         try:
             return service.record(
                 cred.member.officer(),

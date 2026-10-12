@@ -44,6 +44,12 @@ function Change({ tank }: { tank: TankStatus }) {
   );
 }
 
+/** Engineers sound every tank; the chief officer also the fresh water tanks (core tank_soundings.may_sound). */
+function maySound(m: { rank: string; roles: string[] }, product: string): boolean {
+  if (m.roles.includes("duty_engineer") || m.roles.includes("chief_engineer")) return true;
+  return m.rank === "chief_officer" && product === "fresh_water";
+}
+
 function SoundModal({ tank, onClose }: { tank: TankStatus; onClose: () => void }) {
   const crew = useCrew();
   const record = useRecordTankSounding();
@@ -121,7 +127,7 @@ function SoundModal({ tank, onClose }: { tank: TankStatus; onClose: () => void }
         <select value={officerId ?? ""} onChange={(e) => setOfficerId(e.target.value || null)} className={field}>
           <option value="">Choose officer</option>
           {(crew.data ?? [])
-            .filter((m) => m.active)
+            .filter((m) => m.active && maySound(m, tank.product))
             .map((m) => (
               <option key={m.user_id} value={m.user_id}>
                 {m.name}

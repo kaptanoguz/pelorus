@@ -57,3 +57,14 @@ def test_unknown_officer_and_unknown_entry_stay_404(client, draft):
     entry_id = draft(Book.DECK)
     assert act(client, entry_id, "approve", "nobody").status_code == 404
     assert act(client, MISSING, "approve", OOW.user_id).status_code == 404
+
+
+def test_master_rejects_but_does_not_approve_an_engine_line(client, draft, logbook):
+    entry_id = draft(Book.ENGINE)
+    assert act(client, entry_id, "approve", MASTER.user_id).status_code == 403
+    assert act(client, entry_id, "send-back", MASTER.user_id).status_code in (
+        200,
+        409,
+    )  # allowed; 409: nothing to send back
+    assert act(client, entry_id, "dismiss", MASTER.user_id).status_code == 200
+    assert logbook.state(entry_id).status is EntryStatus.DISMISSED

@@ -4,7 +4,7 @@ import pytest
 from pelorus_core.logcodes import LOG_CODES
 from pelorus_core.models import Book
 
-from .test_auth import CHIEF, MASTER, OOW
+from .test_auth import CHIEF, OOW
 from .test_manual_entry import submit
 from .test_ship_app import approve, client, draft, services  # noqa: F401
 
@@ -146,7 +146,7 @@ def test_the_marpol_books_take_manual_drafts(client):
     assert {"C11", "H26"} <= {c["entry_code"] for c in codes}
     tpl = next(c for c in codes if c["entry_code"] == "H26")
     assert tpl["fields"]
-    r = submit(client, "orb_part_i", "H26", officer=MASTER.user_id)
+    r = submit(client, "orb_part_i", "H26", officer=CHIEF.user_id)
     assert r.status_code == 201, r.text
     assert r.json()["status"] == "pending" and r.json()["current"]["book"] == "orb_part_i"
 

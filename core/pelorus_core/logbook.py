@@ -35,12 +35,12 @@ _ENGINEERS = frozenset({Rank.CHIEF_ENGINEER, Rank.SECOND_ENGINEER, Rank.THIRD_EN
 # its own (see ``countersign.py``), not an entry signature.
 DEFAULT_SIGNING_POLICY: Mapping[Book, frozenset[Rank]] = {
     Book.DECK: _DECK_OFFICERS,
-    Book.ENGINE: _ENGINEERS | {Rank.MASTER},
-    Book.ORB_PART_I: _ENGINEERS | {Rank.MASTER},
+    Book.ENGINE: _ENGINEERS,
+    Book.ORB_PART_I: _ENGINEERS,
     Book.ORB_PART_II: _DECK_OFFICERS,
     Book.GARBAGE: _DECK_OFFICERS | _ENGINEERS,
     Book.BALLAST_WATER: _DECK_OFFICERS | _ENGINEERS,
-    Book.ANNEX_VI: _ENGINEERS | {Rank.MASTER},
+    Book.ANNEX_VI: _ENGINEERS,
     Book.CARGO_RECORD: _DECK_OFFICERS,
     Book.COMPASS: _DECK_OFFICERS,
     Book.RADAR: _DECK_OFFICERS,
