@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pelorus Shore | Interactive simulation</title>
+<meta name="description" content="Try the Pelorus office module in your browser: fleet overview, fleet log, missing watch alerts, inspection mode and crew assignment. Sample data only.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://esoramaritime.com/office.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--canvas:#f8fafc;--surface:#fff;--raised:#f1f5f9;--line:#e6ebf2;--ink:#0f172a;--muted:#64748b;--accent:#1d6fe0;--accent-strong:#1757b4;--accent-soft:#eaf2fe;--ok:#166534;--ok-soft:#e3f6ea;--caution:#92400e;--caution-soft:#fef0cf;--alarm:#b42318;--alarm-soft:#fde8e6;--card:0 1px 2px rgb(15 23 42/.04),0 4px 16px rgb(15 23 42/.05)}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--canvas);color:var(--ink);font:14px/1.5 "IBM Plex Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.num{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+.sim{background:var(--caution-soft);color:var(--caution);border-bottom:1px solid #f3d99a;font-size:13px;padding:8px 16px;text-align:center}
+.sim a{color:inherit}
+.app{display:flex;min-height:calc(100vh - 38px)}
+aside{width:264px;flex:none;background:var(--surface);border-right:1px solid var(--line);box-shadow:1px 0 0 rgb(15 23 42/.03),8px 0 24px rgb(15 23 42/.04);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;align-self:flex-start}
+.brand{display:flex;align-items:center;gap:12px;padding:22px 22px 16px}
+.logo{width:36px;height:36px;border-radius:12px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:var(--card)}
+.brand b{display:block;font-size:16px;letter-spacing:-.01em;line-height:1.1}.brand small{color:var(--muted);font-size:12px}
+.menu{display:flex;flex-direction:column;gap:2px;padding:0 12px}
+.menu button{display:flex;align-items:center;gap:12px;height:40px;border:0;background:none;border-radius:12px;padding:0 12px;font-weight:500;color:var(--muted);text-align:left}
+.menu button:hover{background:var(--raised);color:var(--ink)}
+.menu button[aria-selected=true]{background:var(--accent-soft);color:var(--accent-strong)}
+.menu svg{flex:none}
+.fl{border-top:1px solid var(--line);margin:16px 22px 0;padding-top:12px;flex:1;overflow:auto}
+.fl h3{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.fl button{display:flex;width:100%;justify-content:space-between;align-items:center;border:0;background:none;padding:7px 8px;border-radius:10px;text-align:left}
+.fl button:hover{background:var(--raised)}
+.fl .n{font-weight:500}.fl small{display:block;color:var(--muted);font-size:11px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok)}.dot.c{background:#d97706}.dot.a{background:var(--alarm)}
+.foot{border-top:1px solid var(--line);padding:14px}
+.foot .smp{background:var(--raised);border-radius:12px;padding:9px 12px;font-size:13px;margin-bottom:10px}.foot .smp small{display:block;color:var(--muted);font-size:11.5px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:7px 14px;font-weight:500;color:var(--ink)}
+.btn:hover{background:var(--raised)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:var(--card)}.btn.pri:hover{background:var(--accent-strong)}
+.btn.sm{padding:3px 10px;font-size:12px;border-radius:8px}
+.btn.soft{background:var(--accent-soft);border-color:transparent;color:var(--accent-strong)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.foot .btn{width:100%}
+main{flex:1;min-width:0;max-width:100vw;padding:30px 40px 50px}
+h1{margin:0;font-size:26px;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:4px 0 22px;max-width:72ch}
+.grid{display:grid;gap:20px}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--card)}
+.card.p{padding:22px}
+.card>header{padding:18px 24px 12px;display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.card>header h2{margin:0;font-size:16px}.card>header p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.lab{font-size:13px;font-weight:500;color:var(--muted)}
+.stat{font-size:34px;font-weight:600;letter-spacing:-.02em;margin-top:10px}.stat.bad{color:var(--alarm)}.stat.ok{color:var(--ok)}
+.note{font-size:12px;color:var(--muted);margin-top:6px}
+.scroll{overflow-x:auto}.grid>*{min-width:0}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;font-weight:500;color:var(--muted);padding:10px 24px;background:var(--canvas);border-top:1px solid var(--line)}
+td.nw{white-space:nowrap}td{padding:14px 24px;border-top:1px solid var(--line);vertical-align:top}
+tr:hover td{background:var(--canvas)}
+.tag{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:500;background:var(--raised);color:var(--muted)}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}.tag.c{background:var(--caution-soft);color:var(--caution)}.tag.a{background:var(--alarm-soft);color:var(--alarm)}.tag.b{background:var(--accent-soft);color:var(--accent-strong)}
+select,input{font:inherit;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface);color:var(--ink);width:100%}
+select:focus,input:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+label.f{display:block;font-size:12px;color:var(--muted);margin-bottom:12px}label.f>*:not(span){margin-top:4px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.vc h3{margin:0;font-size:17px;letter-spacing:-.01em}.vc .imo{color:var(--muted);font-size:12px}
+.vc dl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+.vc dd{margin:0;font-size:20px;font-weight:600}.vc dt{font-size:11px;color:var(--muted)}
+.hash{font:11px "IBM Plex Mono",monospace;color:var(--muted)}
+.al{display:flex;gap:14px;padding:14px 24px;border-top:1px solid var(--line);align-items:flex-start}
+.al .tx{flex:1}.al.done{opacity:.5}
+.login{max-width:380px;margin:12vh auto;text-align:center}
+.login .card{padding:28px}
+.banner{border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:13px}
+.banner.ok{background:var(--ok-soft);color:var(--ok)}.banner.a{background:var(--alarm-soft);color:var(--alarm)}.banner.b{background:var(--accent-soft);color:var(--accent-strong)}
+.pdf{background:#fff;border:1px solid #cfd6df;border-radius:6px;padding:20px;max-width:620px;font-size:12px}
+.pdf table td,.pdf table th{border:1px solid #d5dbe3;padding:3px 6px;font-size:11px;background:#fff}
+.pdf .seal{margin-top:12px;border-top:1px solid #999;padding-top:8px;font:10px "IBM Plex Mono",monospace;word-break:break-all}
+.pin{font:600 28px "IBM Plex Mono",monospace;letter-spacing:.2em;background:var(--accent-soft);border-radius:12px;padding:12px;text-align:center;color:var(--accent-strong)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;z-index:60}
+footer{border-top:1px solid var(--line);padding:16px 40px;font-size:12.5px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+@media (max-width:980px){
+  .app{flex-direction:column}
+  aside{width:100%;min-width:0;position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line)}
+  .brand{padding:12px 16px}.menu{flex-direction:row;overflow-x:auto;padding:0 8px 8px;flex:1 1 100%;min-width:0}.menu button{white-space:nowrap}
+  .fl,.foot{display:none}
+  main{padding:20px 16px 40px}
+  .g4,.g3,.g2{grid-template-columns:1fr}
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  footer{padding:16px}
+  th,td{padding:10px 14px}
+}
+</style>
+</head>
+<body>
+<div class="sim" role="note"><b>SIMULATION · SAMPLE DATA.</b> The vessels, officers and entries are invented. No real PIN, no server. Demo office PIN <b class="num">482915</b>. <a href="/">Back to site</a> · <a href="pelorus.html">Open the bridge simulation</a></div>
+<div id="root"></div>
+<div id="toastbox"></div>
+<script>
+(function () {
+"use strict";
+var $ = function (s) { return document.querySelector(s); };
+var pad = function (n, w) { return String(n).padStart(w || 2, "0"); };
+var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); };
+// Synchronous SHA-256.
+function sha256(str) {
+  var bytes = unescape(encodeURIComponent(str)), l = bytes.length, w = [], i, j;
+  var K = [], H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  var p = 2, n = 0;
+  function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
+  while (n < 64) { var isP = true; for (i = 2; i * i <= p; i++) if (p % i === 0) { isP = false; break; } if (isP) { K[n++] = (Math.pow(p, 1 / 3) * 4294967296) | 0; } p++; }
+  for (i = 0; i < l; i++) w[i >> 2] |= bytes.charCodeAt(i) << (24 - (i % 4) * 8);
+  w[l >> 2] |= 0x80 << (24 - (l % 4) * 8);
+  w[(((l + 8) >> 6) << 4) + 15] = l * 8;
+  for (j = 0; j < w.length; j += 16) {
+    var x = w.slice(j, j + 16), a = H.slice(0);
+    for (i = 0; i < 64; i++) {
+      if (i >= 16) {
+        var s0 = rr(x[i - 15], 7) ^ rr(x[i - 15], 18) ^ (x[i - 15] >>> 3), s1 = rr(x[i - 2], 17) ^ rr(x[i - 2], 19) ^ (x[i - 2] >>> 10);
+        x[i] = (x[i - 16] + s0 + x[i - 7] + s1) | 0;
+      }
+      var S1 = rr(a[4], 6) ^ rr(a[4], 11) ^ rr(a[4], 25), ch = (a[4] & a[5]) ^ (~a[4] & a[6]);
+      var t1 = (a[7] + S1 + ch + K[i] + x[i]) | 0;
+      var S0 = rr(a[0], 2) ^ rr(a[0], 13) ^ rr(a[0], 22), mj = (a[0] & a[1]) ^ (a[0] & a[2]) ^ (a[1] & a[2]);
+      a = [(t1 + ((S0 + mj) | 0)) | 0, a[0], a[1], a[2], (a[3] + t1) | 0, a[4], a[5], a[6]];
+    }
+    for (i = 0; i < 8; i++) H[i] = (H[i] + a[i]) | 0;
+  }
+  var out = ""; for (i = 0; i < 8; i++) out += ("00000000" + (H[i] >>> 0).toString(16)).slice(-8);
+  return out;
+}
+
+
+var PIN = "482915", NOW = new Date();
+var S = { auth: false, view: "overview", vessel: "all", fails: 0, lockUntil: 0, imo: null,
+  alerts: [], inspMsg: null, tamper: false, crew: [], live: null };
+var V = [
+  { imo: "9000001", name: "MV Sample Star", route: "Algeciras to Rotterdam", syncMin: 0, miss: 0, late: 0, unread: 1, state: "ok", live: true },
+  { imo: "9000002", name: "MV Sample Dawn", route: "Singapore to Fujairah", syncMin: 14, miss: 1, late: 0, unread: 0, state: "ok" },
+  { imo: "9000003", name: "MV Sample Tide", route: "Santos to Rotterdam", syncMin: 1710, miss: 0, late: 2, unread: 0, state: "c" },
+  { imo: "9000004", name: "MV Sample Reach", route: "At anchor, Lagos", syncMin: 3120, miss: 2, late: 0, unread: 3, state: "a" }
+];
+var CODES = { POS: "Hourly position", WX: "Weather observation", SBE: "Stand-by engine", EOSP: "End of sea passage", POB: "Pilot on board", FORM: "Checklist form" };
+var OFF = ["J. Almeida (2/O)", "K. Brandt (C/O)", "M. Okafor (3/O)", "P. Varga (2/O)"];
+function seedLog() {
+  var out = [], prev = Array(65).join("0"), id = 0;
+  V.forEach(function (v, vi) {
+    prev = Array(65).join("0");
+    for (var i = 0; i < 9; i++) {
+      id++; var t = new Date(NOW.getTime() - (9 - i) * 3600 * 1000 * (v.imo === "9000004" ? 3 : 1) - (v.syncMin > 1000 ? 36 * 3600 * 1000 : 0));
+      var code = i % 4 === 3 ? "WX" : "POS", e = { id: id, imo: v.imo, at: t, code: code, by: OFF[(i + vi) % 4], src: i % 5 === 4 ? "Manual" : "NMEA", prev: prev, sog: (11 + ((i * 7 + vi) % 9) / 10).toFixed(1), counter: i % 7 === 6 ? "late" : "ok" };
+      e.hash = sha256(e.prev + e.id + e.code + e.at.toISOString() + e.by + e.sog); prev = e.hash; out.push(e);
+    }
+  });
+  return out;
+}
+var LOG = seedLog();
+function mergeLive() {
+  try {
+    var raw = JSON.parse(localStorage.getItem("pelorus-demo-synced") || "null");
+    S.live = raw && raw.entries ? raw : null;
+  } catch (x) { S.live = null; }
+}
+function liveEntries() {
+  if (!S.live) return [];
+  return S.live.entries.map(function (e) { return { id: "L" + e.id, imo: "9000001", at: new Date(e.at), code: e.code, by: e.by, src: e.src === "NMEA" ? "NMEA" : "Manual", prev: "", hash: e.hash, sog: e.data.sog || "", live: true }; });
+}
+function allLog() { var L = liveEntries(); return LOG.filter(function (e) { return !(L.length && e.imo === "9000001"); }).concat(L).sort(function (a, b) { return b.at - a.at; }); }
+function age(m) { return m < 2 ? "just now" : m < 90 ? m + " min ago" : Math.round(m / 60) + " h ago"; }
+function toast(m) { var t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600); }
+function vname(imo) { return V.filter(function (v) { return v.imo === imo; })[0].name; }
+
+function buildAlerts() {
+  var a = [];
+  V.forEach(function (v) {
+    for (var i = 0; i < v.miss; i++) a.push({ k: "Missing watch entry", v: v, t: "No hourly position " + (i ? "02:00" : "23:00") + "Z by the OOW. The watch has no signed entry.", sev: "a" });
+    if (v.late) a.push({ k: "Late countersign", v: v, t: v.late + " pages are waiting for the Master's countersign for more than 24 h.", sev: "c" });
+    if (v.unread) a.push({ k: "Unread orders", v: v, t: v.unread + " Master's orders not read by the OOW for more than 120 min.", sev: "c" });
+    if (v.syncMin >= 1440) a.push({ k: "Sync stale", v: v, t: "No sync for " + age(v.syncMin) + ". The ship may be offline; records are safe on board.", sev: "a" });
+  });
+  return a;
+}
+S.alerts = buildAlerts().map(function (x, i) { x.id = i; x.done = false; return x; });
+
+// ---------- views ----------
+var NAV = [
+  ["overview", "Fleet overview", "M4 13h6V4H4v9Zm0 7h6v-3H4v3Zm10 0h6v-9h-6v9Zm0-16v3h6V4h-6Z"],
+  ["logbook", "Fleet log", "M6 3h10a2 2 0 0 1 2 2v15l-3-2-3 2-3-2-3 2V5a2 2 0 0 1 2-2Zm2 5h6M8 12h6"],
+  ["alerts", "Alerts", "M12 4 3 19h18L12 4Zm0 6v4m0 3h.01"],
+  ["inspection", "Inspection mode", "M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Zm-3 9 2 2 4-4"],
+  ["crew", "Crew", "M16 19v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1m12-9a3 3 0 1 0 0-6m4 15v-1a4 4 0 0 0-3-3.9M10 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"]
+];
+function vLogin() {
+  return '<div class="login"><div class="card"><div class="logo" style="margin:0 auto 14px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg></div><h1 style="font-size:22px">Pelorus Shore</h1><p class="sub" style="margin:6px auto 18px">Sign in with the office PIN. Six to twelve digits; five wrong tries lock the screen.</p><label class="f" style="text-align:left"><span>Office PIN</span><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="Office PIN"></label><div id="pe" role="alert" style="color:var(--alarm);min-height:20px;font-size:13px"></div><button class="btn pri" id="pgo" style="width:100%;margin-top:6px">Sign in</button><p class="note">Demo PIN: <b class="num">482915</b></p></div></div>';
+}
+function head(t, s) { return "<h1>" + t + '</h1><p class="sub">' + s + "</p>"; }
+function vOverview() {
+  var open = S.alerts.filter(function (a) { return !a.done; }).length, urgent = V.reduce(function (n, v) { return n + v.miss + (v.syncMin >= 1440 ? 1 : 0); }, 0);
+  var liveN = S.live ? S.live.entries.length : 0;
+  return head("Fleet overview", "Every vessel's record is a mirror of what the ship synced. The ship stays the single writer; the office reads, countersigns and corrects through separate revisions.") +
+    (liveN ? '<div class="banner b"><b>Live from the bridge simulation.</b> ' + liveN + " entries signed in the bridge demo in this browser are included in MV Sample Star's log.</div>" : '<div class="banner b">Tip: open the <a href="pelorus.html" target="_blank" rel="noopener">bridge simulation</a> in another tab, sign an entry and cut or restore the link. Entries that sync appear here.</div>') +
+    '<div class="grid g4"><div class="card p"><div class="lab">Vessels</div><div class="stat num">' + V.length + '</div><div class="note">sample fleet</div></div><div class="card p"><div class="lab">Open alerts</div><div class="stat num ' + (open ? "bad" : "ok") + '">' + open + '</div><div class="note">missing watch, countersign, orders, sync</div></div><div class="card p"><div class="lab">Urgent</div><div class="stat num ' + (urgent ? "bad" : "ok") + '">' + urgent + '</div><div class="note">needs a call to the ship</div></div><div class="card p"><div class="lab">Entries mirrored</div><div class="stat num">' + allLog().length + '</div><div class="note">signed, in the office mirror</div></div></div>' +
+    '<h2 style="margin:26px 0 12px;font-size:16px">Vessels</h2><div class="grid g2" id="vgrid">' + V.map(function (v) {
+      var s = v.live && S.live ? 0 : v.syncMin;
+      return '<article class="card p vc"><div class="row"><div class="sp"><h3>' + v.name + '</h3><div class="imo num">IMO ' + v.imo + '</div></div><span class="tag ' + (v.state === "ok" ? "ok" : v.state === "c" ? "c" : "a") + '">' + (s >= 1440 ? "Sync stale" : s > 60 ? "Delayed" : "In sync") + '</span></div><p class="note" style="font-size:13px;margin-top:10px">' + v.route + '</p><dl><div><dd class="num" style="color:' + (v.miss ? "var(--alarm)" : "inherit") + '">' + v.miss + '</dd><dt>Missing watches</dt></div><div><dd class="num">' + v.late + '</dd><dt>Late countersign</dt></div><div><dd class="num">' + v.unread + '</dd><dt>Unread orders</dt></div></dl><div class="row" style="margin-top:16px"><span class="note sp" style="margin:0">Last sync <b class="num" style="color:var(--ink)">' + age(s) + '</b></span><button class="btn sm soft" data-open="' + v.imo + '">Open log</button></div></article>';
+    }).join("") + "</div>";
+}
+function vLogbook() {
+  var rows = allLog().filter(function (e) { return S.vessel === "all" || e.imo === S.vessel; }).slice(0, 40);
+  return head("Fleet log", "Signed deck log entries from the office mirror. Corrections made here would be separate revisions; the ship's entry stays as written.") +
+    '<div class="row" style="margin-bottom:16px"><label class="f" style="margin:0;min-width:220px"><span>Vessel</span><select id="vsel"><option value="all">All vessels</option>' + V.map(function (v) { return '<option value="' + v.imo + '"' + (S.vessel === v.imo ? " selected" : "") + ">" + v.name + "</option>"; }).join("") + '</select></label><span class="sp"></span><button class="btn" id="exp">Export CSV (sample)</button></div>' +
+    '<div class="card"><div class="scroll"><table><thead><tr><th>UTC</th><th>Vessel</th><th>Entry</th><th>Source</th><th>Signed by</th><th>Hash</th></tr></thead><tbody>' + rows.map(function (e) {
+      return '<tr><td class="num nw">' + pad(e.at.getUTCDate()) + " " + pad(e.at.getUTCHours()) + ":" + pad(e.at.getUTCMinutes()) + 'Z</td><td>' + vname(e.imo) + (e.live ? ' <span class="tag b">live from bridge demo</span>' : "") + "</td><td><b>" + esc(CODES[e.code] || e.code) + '</b> <span class="num" style="color:var(--muted);font-size:12px">' + e.code + '</span></td><td><span class="tag ' + (e.src === "NMEA" ? "b" : "") + '">' + e.src + "</span></td><td>" + esc(e.by) + '</td><td class="hash">' + e.hash.slice(0, 14) + "…</td></tr>";
+    }).join("") + "</tbody></table></div></div>";
+}
+function vAlerts() {
+  var l = S.alerts;
+  return head("Alerts", "What a person in the office should chase. Acknowledged here, the alert is only hidden; the record on board does not change.") +
+    '<div class="card"><header><div><h2>Open and acknowledged</h2><p>Late countersign after 24 h, unread orders after 120 min, sync stale after 24 h.</p></div><span class="tag">' + l.filter(function (a) { return !a.done; }).length + " open</span></header>" + l.map(function (a) {
+      return '<div class="al ' + (a.done ? "done" : "") + '"><span class="tag ' + a.sev + '">' + a.k + '</span><div class="tx"><b>' + a.v.name + "</b><br>" + a.t + '</div>' + (a.done ? '<span class="tag ok">Acknowledged</span>' : '<button class="btn sm" data-ack="' + a.id + '">Acknowledge</button>') + "</div>";
+    }).join("") + "</div>";
+}
+function vInspection() {
+  var m = S.inspMsg, h = head("Inspection mode", "Select vessel and day range. The package is built only from signed entries, in a fixed page layout, with the hash chain checked first. A broken chain produces nothing.") +
+    '<div class="grid g2" style="align-items:start"><div class="card p"><label class="f"><span>Vessel</span><select id="iv">' + V.map(function (v) { return '<option value="' + v.imo + '">' + v.name + "</option>"; }).join("") + '</select></label><label class="f"><span>Inspection</span><select><option>PSC</option><option>Flag State</option><option>Class</option><option>ISM internal audit</option><option>TMSA / vetting</option></select></label><label class="f"><span>Day range</span><select><option>Last 3 days</option><option>Last 7 days</option><option>Last 31 days</option></select></label><div class="row"><button class="btn pri" id="ibuild">Build inspection package</button><button class="btn" id="itam">' + (S.tamper ? "Restore the entry" : "Demo: alter one entry") + '</button></div>' + (S.tamper ? '<p class="note">An entry was altered outside the system. Building the package will refuse.</p>' : "") + "</div>";
+  h += '<div class="card p" id="ibox">' + (m ? m : '<p class="note" style="margin:0">Press Build. This is a sample layout, not an official document.</p>') + "</div></div>";
+  return h;
+}
+function vCrew() {
+  return head("Crew", "The office assigns an account and a one-time temporary PIN. The mail notice never contains the PIN. The person sets their own PIN at first sign-in. The Master cannot be assigned from the office.") +
+    '<div class="grid g2" style="align-items:start"><div class="card p"><label class="f"><span>Vessel</span><select id="cv">' + V.map(function (v) { return '<option value="' + v.imo + '">' + v.name + "</option>"; }).join("") + '</select></label><label class="f"><span>Name</span><input id="cn" placeholder="e.g. A. Rossi"></label><label class="f"><span>Role</span><select id="cr"><option>Third Officer (Deck OOW)</option><option>Second Officer (Deck OOW)</option><option>Chief Engineer</option><option>Second Engineer</option></select></label><button class="btn pri" id="cgo">Assign and generate temporary PIN</button></div>' +
+    '<div class="card p" id="cbox"><p class="note" style="margin:0">Assigned accounts appear here. The ship applies the assignment at its next sync.</p></div></div>';
+}
+var VIEW_FN = { overview: vOverview, logbook: vLogbook, alerts: vAlerts, inspection: vInspection, crew: vCrew };
+
+function render() {
+  mergeLive();
+  var root = $("#root");
+  if (!S.auth) { root.innerHTML = vLogin(); var go = function () {
+      var now = Date.now(); if (now < S.lockUntil) { $("#pe").textContent = "Locked. Try again in " + Math.ceil((S.lockUntil - now) / 1000) + " s."; return; }
+      if ($("#pin").value === PIN) { S.auth = true; render(); }
+      else { S.fails++; $("#pin").value = ""; if (S.fails >= 5) { S.lockUntil = now + 15000; S.fails = 0; $("#pe").textContent = "Locked for 15 s (demo). The real screen escalates 5 min, 15 min, 1 h."; } else $("#pe").textContent = "Wrong PIN. " + (5 - S.fails) + " tries left. Demo PIN is 482915."; }
+    };
+    $("#pgo").onclick = go; $("#pin").onkeydown = function (e) { if (e.key === "Enter") go(); }; $("#pin").focus(); return; }
+  var open = S.alerts.filter(function (a) { return !a.done; }).length;
+  root.innerHTML = '<div class="app"><aside><div class="brand"><span class="logo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg></span><div><b>Pelorus</b><small>Shore</small></div></div><div class="menu" role="tablist">' + NAV.map(function (n) { return '<button role="tab" aria-selected="' + (S.view === n[0]) + '" data-v="' + n[0] + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' + n[2] + '"/></svg>' + n[1] + (n[0] === "alerts" && open ? ' <span class="tag a" style="margin-left:auto">' + open + "</span>" : "") + "</button>"; }).join("") + '</div><div class="fl"><h3>Fleet</h3>' + V.map(function (v) { var s = v.live && S.live ? 0 : v.syncMin; return '<button data-open="' + v.imo + '"><span><span class="n">' + v.name + "</span><small>" + age(s) + '</small></span><span class="dot ' + (s >= 1440 ? "a" : s > 60 ? "c" : "") + '"></span></button>'; }).join("") + '</div><div class="foot"><div class="smp"><b>Sample data</b><small>Invented fleet, not ship records</small></div><button class="btn" id="out">Sign out</button></div></aside><main id="main">' + VIEW_FN[S.view]() + "</main></div><footer><p style='max-width:70ch;margin:0'><b>A drafting aid is not the official record.</b> The official record closes only with the signature of the responsible officer. Browser simulation; design follows MEPC.312(74) electronic record principles. Type approval and flag acceptance are applied for after the ship system is stable.</p><p class='num' style='margin:0'>© 2026 Pelorus. All rights reserved.</p></footer>";
+}
+document.addEventListener("click", function (ev) {
+  var t = ev.target.closest("button"); if (!t) return;
+  var v = t.getAttribute("data-v"), o = t.getAttribute("data-open"), a = t.getAttribute("data-ack");
+  if (v) { S.view = v; render(); window.scrollTo(0, 0); }
+  else if (o) { S.view = "logbook"; S.vessel = o; render(); window.scrollTo(0, 0); }
+  else if (a !== null) { S.alerts[+a].done = true; render(); toast("Acknowledged. The ship record is unchanged."); }
+  else if (t.id === "out") { S.auth = false; render(); }
+  else if (t.id === "exp") toast("Sample: the real export downloads signed entries as CSV and PDF");
+  else if (t.id === "itam") { S.tamper = !S.tamper; S.inspMsg = null; render(); }
+  else if (t.id === "ibuild") buildPkg();
+  else if (t.id === "cgo") assign();
+});
+document.addEventListener("change", function (ev) { if (ev.target.id === "vsel") { S.vessel = ev.target.value; render(); } });
+function buildPkg() {
+  var imo = $("#iv").value, rows = allLog().filter(function (e) { return e.imo === imo; }).slice(0, 12);
+  var sel = imo;
+  if (S.tamper) { S.inspMsg = '<div class="banner a"><b>Chain broken.</b> Entry ' + (rows[3] ? rows[3].hash.slice(0, 12) : "") + "… does not match its seal. The package is not produced, nothing is handed to the surveyor.</div><p class='note' style='margin:0'>Restore the entry or open a correction on board to continue.</p>"; render(); $("#iv").value = sel; return; }
+  var seal = sha256(rows.map(function (e) { return e.hash; }).join("|"));
+  S.inspMsg = '<div class="banner ok"><b>Chain intact.</b> ' + rows.length + " signed entries verified from genesis. Package ready (sample).</div>" +
+    '<div class="pdf"><b>' + vname(imo) + ' · Deck log · SAMPLE</b><br><span style="font-size:11px">Page 1 of 1 · signed entries only · not an IMO form</span><table style="margin-top:8px"><thead><tr><th>UTC</th><th>Entry</th><th>Signed by</th></tr></thead><tbody>' + rows.map(function (e) { return "<tr><td>" + pad(e.at.getUTCDate()) + " " + pad(e.at.getUTCHours()) + ":" + pad(e.at.getUTCMinutes()) + "Z</td><td>" + (CODES[e.code] || e.code) + "</td><td>" + esc(e.by) + "</td></tr>"; }).join("") + '</tbody></table><div class="seal">PAGE SEAL ' + seal + '<br>Verify: sample, not a live address</div></div>';
+  render(); $("#iv").value = sel;
+}
+function assign() {
+  var n = $("#cn").value.trim(); if (!n) { toast("Enter a name"); return; }
+  var pin = String(Math.floor(100000 + Math.random() * 900000)), v = $("#cv").selectedOptions[0].textContent, r = $("#cr").value;
+  S.crew.unshift({ n: n, v: v, r: r }); var b = $("#cbox");
+  b.innerHTML = '<div class="banner b"><b>Account assigned.</b> Shown once. Read the PIN to the person by phone; it is not in the mail.</div><div class="pin" aria-live="polite">' + pin + '</div><p class="note">' + esc(n) + " · " + esc(r) + " · " + v + ". The person must change this PIN at first sign-in; it cannot sign until then.</p>" + S.crew.slice(1).map(function (c) { return '<p class="note" style="margin:4px 0">Earlier: ' + esc(c.n) + " · " + esc(c.r) + " · " + c.v + '</p>'; }).join("");
+  $("#cn").value = "";
+}
+setInterval(function () { if (S.auth && (S.view === "overview" || S.view === "logbook")) { var before = S.live ? S.live.t : 0; mergeLive(); var after = S.live ? S.live.t : 0; if (before !== after && !document.activeElement.matches("select,input")) render(); } }, 3000);
+render();
+})();
+</script>
+</body>
+</html>
