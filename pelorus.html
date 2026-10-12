@@ -569,6 +569,7 @@ mk("POS", "Hourly position", "Deck", { pos: dmm(S.lat, true) + "  " + dmm(S.lon,
 publish();
 renderTabs(); renderPills(); render();
 setInterval(tick, 1000);
+pinModal("Sign in · MV Sample Star", S.who, function (o) { S.who = o.id; toast("Signed in as " + o.name + " (demo)"); }, S.officers);
 })();
 </script>
 </body>
