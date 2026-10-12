@@ -190,6 +190,7 @@ var NAV = [
   ["logbook", "Fleet log", "M6 3h10a2 2 0 0 1 2 2v15l-3-2-3 2-3-2-3 2V5a2 2 0 0 1 2-2Zm2 5h6M8 12h6"],
   ["alerts", "Alerts", "M12 4 3 19h18L12 4Zm0 6v4m0 3h.01"],
   ["inspection", "Inspection mode", "M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Zm-3 9 2 2 4-4"],
+  ["tmsa", "TMSA evidence", "M5 5h14v14H5V5Zm3 9 2-3 2 2 4-5"],
   ["crew", "Crew", "M16 19v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1m12-9a3 3 0 1 0 0-6m4 15v-1a4 4 0 0 0-3-3.9M10 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"]
 ];
 function vLogin() {
@@ -233,7 +234,33 @@ function vCrew() {
     '<div class="grid g2" style="align-items:start"><div class="card p"><label class="f"><span>Vessel</span><select id="cv">' + V.map(function (v) { return '<option value="' + v.imo + '">' + v.name + "</option>"; }).join("") + '</select></label><label class="f"><span>Name</span><input id="cn" placeholder="e.g. A. Rossi"></label><label class="f"><span>Role</span><select id="cr"><option>Third Officer (Deck OOW)</option><option>Second Officer (Deck OOW)</option><option>Chief Engineer</option><option>Second Engineer</option></select></label><button class="btn pri" id="cgo">Assign and generate temporary PIN</button></div>' +
     '<div class="card p" id="cbox"><p class="note" style="margin:0">Assigned accounts appear here. The ship applies the assignment at its next sync.</p></div></div>';
 }
-var VIEW_FN = { overview: vOverview, logbook: vLogbook, alerts: vAlerts, inspection: vInspection, crew: vCrew };
+var TM = [
+  ["Management, Leadership and Accountability", "Policies, reviews, responsibilities.", 70, ["Master's orders signed as read", "Management review forms"]],
+  ["Recruitment and Management of Shore-Based Personnel", "Office staffing and competence.", null, []],
+  ["Recruitment and Management of Vessel Personnel", "Crew competence, rest hours, familiarisation.", 50, ["Familiarisation forms", "Crew assignment from office"]],
+  ["Vessel Reliability and Maintenance, including Critical Equipment", "Planned maintenance, critical equipment.", 33, ["Engine log entries"]],
+  ["Navigational Safety", "Passage planning, position monitoring, bridge equipment.", 100, ["Deck log: hourly position and weather", "Voyage plan", "Compass / radar / GMDSS logs"]],
+  ["Cargo, Ballast, Tank Cleaning, Bunkering, Mooring and Anchoring Operations", "Cargo and ballast records, bunkering, mooring.", 75, ["Cargo record book entries", "Ballast water entries", "Bunkering forms"]],
+  ["Management of Change", "Planned changes to ship, procedures or crew.", null, []],
+  ["Incident Reporting, Investigation and Analysis", "Incidents and near misses.", null, []],
+  ["Safety Management", "Drills, safety equipment inspections, safety checks.", 40, ["Checklist forms: preparation for sea"]],
+  ["Environmental and Energy Management", "MARPOL record books, energy use.", 80, ["Oil Record Book entries", "Garbage Record Book entries"]],
+  ["Emergency Preparedness and Contingency Planning", "Drills and emergency equipment.", null, []],
+  ["Measurement, Analysis and Improvement", "Inspections, audits and their findings.", null, []],
+  ["Maritime Security", "Security drills, access control, security incidents.", null, []]
+];
+function vTmsa() {
+  var imo = S.vessel === "all" ? "9000001" : S.vessel, n = allLog().filter(function (e) { return e.imo === imo; }).length;
+  var scored = TM.filter(function (t) { return t[2] !== null; }), tot = Math.round(scored.reduce(function (a, t) { return a + t[2]; }, 0) / TM.length);
+  return head("TMSA evidence", "For one vessel and a period, the 13 TMSA elements with the signed records that can stand as evidence. Evidence coverage (internal), not a TMSA assessment: Pelorus counts signed records that map to each element. Stages and scoring stay with the company's own assessment.") +
+    '<div class="card p row" style="margin-bottom:20px"><label class="f" style="margin:0;min-width:240px"><span>Vessel</span><select id="tv">' + V.map(function (v) { return '<option value="' + v.imo + '"' + (v.imo === imo ? " selected" : "") + ">" + v.name + "</option>"; }).join("") + '</select></label><span class="sp"></span><div style="text-align:right"><div class="lab">Evidence coverage (internal)</div><div class="stat num" style="margin:0">' + tot + ' %</div></div></div>' +
+    TM.map(function (t, i) {
+      var pct = t[2], cnt = i === 4 ? n : (pct === null ? 0 : Math.round(pct / 12)), open = S.tmOpen === i;
+      return '<div class="card" style="margin-bottom:12px;padding:14px 20px"><div class="row"><span class="num" style="width:28px;font-size:18px;color:var(--muted)">' + (i + 1) + '</span><div class="sp"><b>' + t[0] + '</b><div class="note" style="margin:0">' + t[1] + '</div></div><div style="width:180px"><div style="height:8px;background:var(--raised);border-radius:99px"><div style="height:100%;width:' + (pct || 0) + '%;background:var(--accent);border-radius:99px"></div></div><div class="note num" style="text-align:right;margin-top:3px">' + (pct === null ? "no mapped records" : pct + " %") + '</div></div><button class="btn sm soft" data-tm="' + i + '">' + (open ? "Hide" : "Evidence") + "</button></div>" +
+      (open ? '<div style="margin:12px 0 0 40px">' + (t[3].length ? t[3].map(function (r, k) { return '<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span class="tag ' + (k === 0 && cnt ? "ok" : "") + '">' + r + " · " + (k === 0 ? cnt : Math.max(0, cnt - k)) + '</span><span class="note" style="margin:0">signed records in the period (sample)</span></div>'; }).join("") + '<p class="note">An officer can also tag a signed entry as evidence for this element by hand.</p>' : '<p class="note" style="margin:0">No record types of this element are kept in the ship system. Nothing is invented here.</p>') + "</div>" : "") + "</div>";
+    }).join("");
+}
+var VIEW_FN = { tmsa: vTmsa, overview: vOverview, logbook: vLogbook, alerts: vAlerts, inspection: vInspection, crew: vCrew };
 
 function render() {
   mergeLive();
@@ -253,13 +280,14 @@ document.addEventListener("click", function (ev) {
   if (v) { S.view = v; render(); window.scrollTo(0, 0); }
   else if (o) { S.view = "logbook"; S.vessel = o; render(); window.scrollTo(0, 0); }
   else if (a !== null) { S.alerts[+a].done = true; render(); toast("Acknowledged. The ship record is unchanged."); }
+  else if (t.getAttribute("data-tm") !== null) { var k = +t.getAttribute("data-tm"); S.tmOpen = S.tmOpen === k ? -1 : k; render(); }
   else if (t.id === "out") { S.auth = false; render(); }
   else if (t.id === "exp") toast("Sample: the real export downloads signed entries as CSV and PDF");
   else if (t.id === "itam") { S.tamper = !S.tamper; S.inspMsg = null; render(); }
   else if (t.id === "ibuild") buildPkg();
   else if (t.id === "cgo") assign();
 });
-document.addEventListener("change", function (ev) { if (ev.target.id === "vsel") { S.vessel = ev.target.value; render(); } });
+document.addEventListener("change", function (ev) { if (ev.target.id === "vsel" || ev.target.id === "tv") { S.vessel = ev.target.value; render(); } });
 function buildPkg() {
   var imo = $("#iv").value, rows = allLog().filter(function (e) { return e.imo === imo; }).slice(0, 12);
   var sel = imo;
