@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pelorus Bridge | Interactive simulation</title>
+<meta name="description" content="Try the Pelorus bridge screens in your browser: simulated NMEA feed, drafts, approve and PIN signing, hash chain, office sync and software update. Sample data only.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://esoramaritime.com/pelorus.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root, [data-theme="day"] {
+  --canvas:#edf0f4; --surface:#f8f9fb; --raised:#e3e8ee; --field:#e8ecf1; --line:#cbd3dd; --line-strong:#a9b4c2;
+  --ink:#131c2b; --ink-strong:#0b1220; --muted:#4a5668; --primary:#1f63c6; --accent:#f26a1b; --ok:#1e8f5a;
+  --caution:#c26a00; --alarm:#d7352b; --info:#2b6cd9; --on-accent:#131c2b; --shadow:rgba(15,27,45,.10);
+}
+[data-theme="twilight"] {
+  --canvas:#0e1626; --surface:#142034; --raised:#1b2a42; --field:#0b1322; --line:#27395a; --line-strong:#3a507a;
+  --ink:#c2cbd9; --ink-strong:#d2dae6; --muted:#8191a8; --primary:#6f95d1; --accent:#e0842f; --ok:#4aa578;
+  --caution:#d9962b; --alarm:#e0503f; --info:#7f9cc9; --on-accent:#0f1b2d; --shadow:rgba(0,0,0,.4);
+}
+[data-theme="night"] {
+  --canvas:#050b16; --surface:#0a1424; --raised:#101d33; --field:#070f1d; --line:#1a2a45; --line-strong:#2a3f63;
+  --ink:#e58b44; --ink-strong:#e58b44; --muted:#9c5f2f; --primary:#4a78b8; --accent:#e58b44; --ok:#5f8a3a;
+  --caution:#c9772f; --alarm:#d9472b; --info:#a8754a; --on-accent:#050b16; --shadow:rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--canvas);color:var(--ink);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+.num,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--primary)}
+.sim{background:var(--accent);color:var(--on-accent);font-size:12.5px;font-weight:600;padding:7px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;text-align:center}
+.sim a{color:inherit}
+.sim .mono{font-weight:500}
+header.top{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 1px 0 var(--shadow)}
+.bar{display:flex;align-items:center;gap:14px;padding:8px 16px;max-width:1280px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;font-size:13px;color:var(--ink-strong)}
+.brand small{letter-spacing:0;text-transform:none;color:var(--muted);font-weight:400;font-size:12px}
+.pills{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--raised);padding:3px 9px;border-radius:4px;font-size:12px;white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
+.pill.ok i{background:var(--ok)} .pill.caution i{background:var(--caution)} .pill.alarm i{background:var(--alarm)}
+nav.tabs{border-top:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+nav.tabs .in{display:flex;gap:2px;padding:0 12px;max-width:1280px;margin:0 auto}
+nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;color:var(--muted);font-weight:500;white-space:nowrap}
+nav.tabs button:hover{color:var(--ink)}
+nav.tabs button[aria-selected=true]{color:var(--ink-strong);border-bottom-color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:4px;overflow:hidden}
+.seg button{background:var(--field);border:0;padding:3px 10px;font-size:12px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--primary);color:#fff}
+[data-theme="night"] .seg button[aria-pressed=true]{color:var(--canvas)}
+main{max-width:1280px;margin:0 auto;padding:18px 16px 60px}
+h1{font-size:20px;margin:0 0 4px;color:var(--ink-strong)}
+h2{font-size:14px;margin:0;color:var(--ink-strong)}
+.lead{color:var(--muted);margin:0 0 16px;max-width:70ch}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))} .g3{grid-template-columns:repeat(3,minmax(0,1fr))} .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+@media (max-width:900px){.g2,.g3,.g4,.g21{grid-template-columns:1fr}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 2px var(--shadow);overflow:hidden}
+.card>header{background:var(--raised);border-bottom:1px solid var(--line);padding:9px 14px;display:flex;align-items:center;gap:10px;justify-content:space-between}
+.card .body{padding:14px}
+.muted{color:var(--muted)} .small{font-size:12px}
+.lab{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.big{font-size:30px;font-weight:500;color:var(--ink-strong);line-height:1.1}
+.big small{font-size:13px;color:var(--muted);font-weight:400;margin-left:4px}
+.val.blank{color:var(--muted)}
+.badge{display:inline-block;border:1px solid var(--line-strong);border-radius:3px;padding:0 6px;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--muted);background:var(--field)}
+.badge.nmea{border-color:var(--primary);color:var(--primary)}
+.badge.ok{border-color:var(--ok);color:var(--ok)} .badge.caution{border-color:var(--caution);color:var(--caution)} .badge.alarm{border-color:var(--alarm);color:var(--alarm)}
+.btn{border:1px solid var(--line-strong);background:var(--raised);padding:7px 14px;border-radius:4px;font-weight:500}
+.btn:hover{border-color:var(--primary)}
+.btn.pri{background:var(--primary);border-color:var(--primary);color:#fff}
+[data-theme="night"] .btn.pri{color:var(--canvas)}
+.btn.acc{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.sm{padding:3px 10px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+table{width:100%;border-collapse:collapse}
+th{background:var(--raised);text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:7px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+input,select,textarea{background:var(--field);color:var(--ink);border:1px solid var(--line-strong);border-radius:4px;padding:7px 9px;font:inherit;box-shadow:inset 0 1px 2px var(--shadow);width:100%}
+input.nm{border-left:3px solid var(--primary);box-shadow:none}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+label.f{display:block;font-size:12px;color:var(--muted);margin-bottom:10px}
+label.f>*:not(span){margin-top:3px}
+.bar-track{height:10px;background:var(--field);border:1px solid var(--line);border-radius:2px}
+.bar-fill{height:100%;background:var(--primary)}
+.modal{position:fixed;inset:0;background:rgba(5,11,22,.6);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal .box{background:var(--surface);border:1px solid var(--line-strong);border-radius:6px;width:100%;max-width:440px;max-height:92vh;overflow:auto;box-shadow:0 12px 40px var(--shadow)}
+.modal .box>header{padding:11px 14px;background:var(--raised);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.modal .box .body{padding:14px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.pad button{padding:12px;font-size:18px;background:var(--raised);border:1px solid var(--line-strong);border-radius:4px;font-family:"IBM Plex Mono",monospace}
+.dots{display:flex;gap:10px;justify-content:center;margin:10px 0}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-strong)} .dots i.on{background:var(--ink-strong);border-color:var(--ink-strong)}
+.err{color:var(--alarm);font-size:12.5px;min-height:18px}
+.console{background:var(--field);border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:12px/1.5 "IBM Plex Mono",monospace;height:176px;overflow:auto;white-space:pre}
+.console .bad{color:var(--alarm)} .console .nofix{color:var(--caution)}
+.hash{font:11px "IBM Plex Mono",monospace;color:var(--muted);word-break:break-all}
+.hash.broken{color:var(--alarm)}
+.stamp{display:inline-block;border:2px solid var(--alarm);color:var(--alarm);padding:1px 8px;font-weight:700;transform:rotate(-3deg);letter-spacing:.1em}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink-strong);color:var(--canvas);padding:9px 16px;border-radius:4px;z-index:70;font-weight:500;max-width:90vw}
+.check{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line)}
+.check input{width:auto;margin-top:3px}
+.stage{display:flex;gap:10px;align-items:center;padding:6px 0}
+.stage .d{width:18px;height:18px;border-radius:50%;border:2px solid var(--line-strong);flex:none;text-align:center;font-size:11px;line-height:14px}
+.stage.done .d{background:var(--ok);border-color:var(--ok);color:#fff}
+.stage.run .d{border-color:var(--accent);animation:pulse 1s infinite}
+.stage.fail .d{background:var(--alarm);border-color:var(--alarm);color:#fff}
+@keyframes pulse{50%{opacity:.35}}
+footer{border-top:1px solid var(--line);padding:18px 16px;font-size:12.5px;color:var(--muted)}
+footer .in{max-width:1280px;margin:0 auto;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+.tank{display:grid;grid-template-columns:90px 1fr 110px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.pdfpage{background:#fff;color:#111;border:1px solid #bbb;padding:22px;font:12px/1.5 "IBM Plex Sans",sans-serif;max-width:560px}
+.pdfpage h3{margin:0 0 6px;font-size:14px}
+.pdfpage table td,.pdfpage table th{border:1px solid #ccc;background:#fff;color:#111;padding:3px 6px;font-size:11px}
+.pdfseal{margin-top:12px;border-top:1px solid #999;padding-top:8px;display:flex;gap:12px;align-items:center;font:10px "IBM Plex Mono",monospace;word-break:break-all}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="sim" role="note"><span>SIMULATION · SAMPLE DATA ·</span><span style="font-weight:500">Nothing here is a ship record. No real vessel, no real PIN, no network calls. Demo PIN <b class="mono">1234</b>.</span><a href="/">Back to site</a><a href="office.html">Open the office simulation</a></div>
+<header class="top">
+  <div class="bar">
+    <div class="brand"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10.5" stroke="currentColor"/><path d="M12 3 L15 12 L12 21 L9 12 Z" fill="var(--accent)"/></svg>Pelorus <small>Bridge · MV Sample Star</small></div>
+    <div class="pills" id="pills"></div>
+    <div class="seg" role="group" aria-label="Theme" id="themeseg"><button data-t="day">Day</button><button data-t="twilight">Twilight</button><button data-t="night">Night</button></div>
+  </div>
+  <nav class="tabs" aria-label="Screens"><div class="in" role="tablist" id="tabs"></div></nav>
+</header>
+<main id="screen"></main>
+<footer><div class="in"><p style="max-width:70ch;margin:0"><b>A drafting aid is not the official record.</b> The official record closes only with the signature of the responsible officer. This page is a browser simulation for demonstration; design follows MEPC.312(74) electronic record principles. Type approval and flag acceptance are applied for after the ship system is stable.</p><p class="mono" style="margin:0">© 2026 Pelorus. All rights reserved.</p></div></footer>
+<div id="modal"></div>
+
+<script>
+(function () {
+"use strict";
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var pad = function (n, w) { return String(n).padStart(w || 2, "0"); };
+var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); };
+
+// Synchronous SHA-256.
+function sha256(str) {
+  var bytes = unescape(encodeURIComponent(str)), l = bytes.length, w = [], i, j;
+  var K = [], H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  var p = 2, n = 0;
+  function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
+  while (n < 64) { var isP = true; for (i = 2; i * i <= p; i++) if (p % i === 0) { isP = false; break; } if (isP) { K[n++] = (Math.pow(p, 1 / 3) * 4294967296) | 0; } p++; }
+  for (i = 0; i < l; i++) w[i >> 2] |= bytes.charCodeAt(i) << (24 - (i % 4) * 8);
+  w[l >> 2] |= 0x80 << (24 - (l % 4) * 8);
+  w[(((l + 8) >> 6) << 4) + 15] = l * 8;
+  for (j = 0; j < w.length; j += 16) {
+    var x = w.slice(j, j + 16), a = H.slice(0);
+    for (i = 0; i < 64; i++) {
+      if (i >= 16) {
+        var s0 = rr(x[i - 15], 7) ^ rr(x[i - 15], 18) ^ (x[i - 15] >>> 3), s1 = rr(x[i - 2], 17) ^ rr(x[i - 2], 19) ^ (x[i - 2] >>> 10);
+        x[i] = (x[i - 16] + s0 + x[i - 7] + s1) | 0;
+      }
+      var S1 = rr(a[4], 6) ^ rr(a[4], 11) ^ rr(a[4], 25), ch = (a[4] & a[5]) ^ (~a[4] & a[6]);
+      var t1 = (a[7] + S1 + ch + K[i] + x[i]) | 0;
+      var S0 = rr(a[0], 2) ^ rr(a[0], 13) ^ rr(a[0], 22), mj = (a[0] & a[1]) ^ (a[0] & a[2]) ^ (a[1] & a[2]);
+      a = [(t1 + ((S0 + mj) | 0)) | 0, a[0], a[1], a[2], (a[3] + t1) | 0, a[4], a[5], a[6]];
+    }
+    for (i = 0; i < 8; i++) H[i] = (H[i] + a[i]) | 0;
+  }
+  var out = ""; for (i = 0; i < 8; i++) out += ("00000000" + (H[i] >>> 0).toString(16)).slice(-8);
+  return out;
+}
+
+
+// ---------- state ----------
+var BOOT = Date.now();
+var S = {
+  view: "home", theme: "day", pin: "1234",
+  officers: [
+    { id: "oow", name: "J. Almeida", rank: "2/O", role: "Deck OOW" },
+    { id: "co", name: "K. Brandt", rank: "C/O", role: "Deck OOW" },
+    { id: "ce", name: "D. Ivanov", rank: "C/E", role: "Engine" },
+    { id: "te", name: "L. Novak", rank: "3/E", role: "Engine" },
+    { id: "master", name: "Capt. R. Hale", rank: "Master", role: "Master" }
+  ],
+  who: "oow",
+  // simulated ship
+  lat: 36.0300, lon: -5.4000, cog: 262, sog: 12.4, hdg: 262, wind: { dir: 48, spd: 17.5 }, depth: 412,
+  nmea: { lat: null, lon: null, sog: null, cog: null, hdg: null, wdir: null, wspd: null, depth: null, lastOk: 0, lastAny: 0, lastKind: "none", lastFix: false },
+  fault: "none", forceManual: false, feedOn: true, rx: 0, bad: 0, lines: [],
+  online: true, lastSync: null, queue: 0, syncing: false,
+  entries: [], seq: 0,
+  orders: [
+    { id: "o1", title: "Night order: passing Cabo Trafalgar", text: "Maintain 3 NM CPA to all traffic. Call Master at 0.5 NM CPA or if in doubt. Check AIS filter and radar guard zone at 2200.", from: "Capt. R. Hale", read: false },
+    { id: "o2", title: "Standing order: restricted visibility", text: "Reduce to safe speed, sound signals, post lookout, call Master before reducing below 8 kn.", from: "Capt. R. Hale", read: true }
+  ],
+  tanks: [
+    { n: "No.1 P", cap: 3200, v: 2640 }, { n: "No.1 S", cap: 3200, v: 2610 },
+    { n: "No.2 P", cap: 4100, v: 1180 }, { n: "No.2 S", cap: 4100, v: 1205 },
+    { n: "Slop P", cap: 900, v: 120 }, { n: "Slop S", cap: 900, v: 95 }
+  ],
+  ports: [
+    { n: "Algeciras", role: "Departed", eta: "08 OCT 14:30", ok: true },
+    { n: "Gibraltar Strait", role: "Pilot / TSS", eta: "12 OCT 21:40", ok: false },
+    { n: "Rotterdam", role: "Discharge", eta: "16 OCT 07:00", ok: false }
+  ],
+  version: "1.4.2", upd: { state: "idle", target: "1.5.0", step: 0, failTest: false },
+  verifyMsg: "", tampered: null, book: "Deck"
+};
+var HR = ["Fix at 00:00", "Fix at 01:00"];
+
+function utcNow() { return new Date(); }
+function hhmm(d) { return pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()); }
+function dmm(v, isLat) {
+  var h = isLat ? (v >= 0 ? "N" : "S") : (v >= 0 ? "E" : "W"); var a = Math.abs(v);
+  var d = Math.floor(a), m = (a - d) * 60;
+  return pad(d, isLat ? 2 : 3) + "° " + pad(m.toFixed(1), 4) + "' " + h;
+}
+function cs(body) { var c = 0; for (var i = 0; i < body.length; i++) c ^= body.charCodeAt(i); return pad(c.toString(16).toUpperCase()); }
+function nmeaLat(v) { var a = Math.abs(v), d = Math.floor(a); return pad(d) + pad(((a - d) * 60).toFixed(4), 7) + "," + (v >= 0 ? "N" : "S"); }
+function nmeaLon(v) { var a = Math.abs(v), d = Math.floor(a); return pad(d, 3) + pad(((a - d) * 60).toFixed(4), 7) + "," + (v >= 0 ? "E" : "W"); }
+
+// ---------- NMEA feed (simulated) ----------
+function emit(body, kind) {
+  var d = S.fault === "bad_checksum" && kind === "RMC" ? "00" : cs(body);
+  var line = "$" + body + "*" + d;
+  receive(line);
+}
+function receive(line) {
+  var now = Date.now(), m = /^\$([^*]+)\*([0-9A-F]{2})$/.exec(line), cls = "";
+  S.nmea.lastAny = now;
+  if (!m || cs(m[1]) !== m[2]) {
+    S.bad++; if (line.slice(3, 6) === "RMC") S.nmea.lastKind = "bad"; cls = "bad"; log(line + "   REJECTED invalid_checksum", cls); return;
+  }
+  var f = m[1].split(","), t = f[0].slice(2); S.rx++;
+  if (t === "RMC") {
+    if (f[2] !== "A") { S.nmea.lastKind = "nofix"; S.nmea.lastFix = false; S.nmea.lastOk = 0; log(line + "   no_fix", "nofix"); return; }
+    S.nmea.lastKind = "ok"; S.nmea.lastFix = true; S.nmea.lastOk = now;
+    var la = parseFloat(f[3].slice(0, 2)) + parseFloat(f[3].slice(2)) / 60; if (f[4] === "S") la = -la;
+    var lo = parseFloat(f[5].slice(0, 3)) + parseFloat(f[5].slice(3)) / 60; if (f[6] === "W") lo = -lo;
+    S.nmea.lat = la; S.nmea.lon = lo; S.nmea.sog = parseFloat(f[7]); S.nmea.cog = parseFloat(f[8]);
+  } else if (t === "HDT") { S.nmea.hdg = parseFloat(f[1]); }
+  else if (t === "MWV") { S.nmea.wdir = parseFloat(f[1]); S.nmea.wspd = parseFloat(f[3]); }
+  else if (t === "DBT") { S.nmea.depth = parseFloat(f[3]); }
+  log(line, "");
+}
+function log(l, c) { S.lines.push({ t: l, c: c }); if (S.lines.length > 60) S.lines.shift(); }
+function feedStatus() {
+  if (S.forceManual) return "manual";
+  var n = S.nmea, age = Date.now() - n.lastAny;
+  if (!S.feedOn || age > 10000 && n.lastAny) return "no_feed";
+  if (!n.lastAny) return "no_feed";
+  if (n.lastKind === "bad") return "invalid_checksum";
+  if (n.lastKind === "nofix") return "no_fix";
+  return "live";
+}
+function nav() {
+  // never the last good value: blank unless the feed is live
+  var st = feedStatus(), n = S.nmea;
+  if (st !== "live") return { st: st, lat: null, lon: null, sog: null, cog: null, hdg: null, wdir: null, wspd: null, depth: null };
+  return { st: st, lat: n.lat, lon: n.lon, sog: n.sog, cog: n.cog, hdg: n.hdg, wdir: n.wdir, wspd: n.wspd, depth: n.depth };
+}
+var tickN = 0;
+function tick() {
+  tickN++;
+  var rad = S.cog * Math.PI / 180, nmPerSec = S.sog / 3600;
+  S.lat += Math.cos(rad) * nmPerSec / 60; S.lon += Math.sin(rad) * nmPerSec / 60 / Math.cos(S.lat * Math.PI / 180);
+  S.cog = 262 + Math.sin(tickN / 40) * 1.2; S.hdg = S.cog + 1.5; S.sog = 12.4 + Math.sin(tickN / 25) * .3;
+  S.wind.spd = 17.5 + Math.sin(tickN / 15) * 2; S.depth = 412 + Math.sin(tickN / 30) * 14;
+  if (S.feedOn && S.fault !== "no_feed") {
+    var d = utcNow(), hms = pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + pad(d.getUTCSeconds()) + ".00";
+    var date = pad(d.getUTCDate()) + pad(d.getUTCMonth() + 1) + pad(d.getUTCFullYear() % 100);
+    if (S.fault === "no_fix") emit("GPRMC," + hms + ",V,,,,,,," + date + ",,,N", "RMC");
+    else emit("GPRMC," + hms + ",A," + nmeaLat(S.lat) + "," + nmeaLon(S.lon) + "," + S.sog.toFixed(1) + "," + S.cog.toFixed(1) + "," + date + ",,,A", "RMC");
+    emit("HEHDT," + S.hdg.toFixed(1) + ",T", "HDT");
+    if (tickN % 2 === 0) emit("WIMWV," + S.wind.dir + ".0,R," + S.wind.spd.toFixed(1) + ",N,A", "MWV");
+    if (tickN % 3 === 0) emit("SDDBT,,f," + S.depth.toFixed(1) + ",M,,F", "DBT");
+  }
+  if (S.online && S.queue > 0 && tickN % 2 === 0) syncOne();
+  refreshLive();
+}
+
+// ---------- entries ----------
+function mk(code, title, book, data, src) {
+  S.seq++;
+  var e = { id: S.seq, rev: 1, code: code, title: title, book: book, at: new Date(), data: data, src: src, state: "PENDING", by: null, hash: null, prev: null, synced: false, office: false, sup: false };
+  S.entries.unshift(e); return e;
+}
+function seedEntries() {
+  var t = Date.now() - 3 * 3600 * 1000;
+  var prev = Array(65).join("0");
+  [["POS", "Hourly position", { pos: "36° 08.1' N  005° 02.0' W", sog: "12.3", hdg: "261", wind: "NE 17 kn", depth: "398 m" }, "J. Almeida"],
+   ["POS", "Hourly position", { pos: "36° 07.5' N  005° 15.8' W", sog: "12.5", hdg: "262", wind: "NE 18 kn", depth: "405 m" }, "J. Almeida"],
+   ["WX", "Weather observation", { pos: "36° 06.9' N  005° 29.6' W", sog: "12.4", hdg: "262", wind: "NE 17 kn", depth: "410 m" }, "J. Almeida"],
+   ["ER_WH", "Engine watch handover", { remarks: "ME 78 rpm, load 71 %, all alarms normal, no abnormal conditions" }, "L. Novak (3/E)", "Engine", "Manual", 0.5],
+   ["ME_OPS", "Main engine operation", { remarks: "Full away, ME 82 rpm. FO purifiers running" }, "L. Novak (3/E)", "Engine", "Manual", 1.5],
+   ["ORB1-C", "ORB I (C) Bunkering", { remarks: "Item C: HFO 420 m³ received at Algeciras, tank 3C (sample)" }, "D. Ivanov (C/E)", "ORB I", "Manual", 0.7],
+   ["GRB-A", "Garbage discharge (A)", { remarks: "Category A food waste, 12 NM from land, 2 m³ (sample)" }, "K. Brandt (C/O)", "Garbage", "Manual", 1.2],
+   ["BWRB-1", "Ballast operation", { remarks: "Ballast exchange, sequential method, tank No.2 P, 45°N (sample)" }, "K. Brandt (C/O)", "Ballast", "Manual", 2.2]]
+  .forEach(function (r, i) {
+    S.seq++;
+    var e = { id: S.seq, rev: 1, code: r[0], title: r[1], book: r[4] || "Deck", at: new Date(t + (r[6] !== undefined ? r[6] : i) * 3600 * 1000), data: r[2], src: r[5] || "NMEA", state: "SIGNED", by: r[3], hash: null, prev: prev, synced: true, office: false, sup: false };
+    e.hash = sha256(e.prev + JSON.stringify([e.id, e.rev, e.code, e.at.toISOString(), e.data, e.by]));
+    prev = e.hash; S.entries.unshift(e);
+  });
+}
+function lastHash() {
+  var s = S.entries.filter(function (e) { return e.hash; }).sort(function (a, b) { return a.id - b.id; });
+  return s.length ? s[s.length - 1].hash : Array(65).join("0");
+}
+function payload(e) { return e.prev + JSON.stringify([e.id, e.rev, e.code, e.at.toISOString(), e.data, e.by]); }
+function sign(e, off) {
+  e.state = "SIGNED"; e.by = off.name + " (" + off.rank + ")"; e.prev = lastHash(); e.hash = sha256(payload(e)); e.synced = false; S.queue++;
+}
+function chain() {
+  var s = S.entries.filter(function (e) { return e.hash; }).sort(function (a, b) { return a.id - b.id; }), prev = Array(65).join("0");
+  for (var i = 0; i < s.length; i++) { if (s[i].prev !== prev || sha256(payload(s[i])) !== s[i].hash) return { ok: false, at: s[i] }; prev = s[i].hash; }
+  return { ok: true, n: s.length };
+}
+function syncOne() {
+  var e = S.entries.filter(function (x) { return x.state === "SIGNED" && !x.synced && !x.office; }).sort(function (a, b) { return a.id - b.id; })[0];
+  if (!e) { S.queue = 0; return; }
+  e.synced = true; S.queue = Math.max(0, S.queue - 1); S.lastSync = new Date(); publish();
+  if (S.queue === 0) toast("Sync complete: ship records are on the office server");
+}
+function publish() {
+  try {
+    var out = S.entries.filter(function (e) { return e.synced && !e.office && e.state === "SIGNED"; }).map(function (e) {
+      return { id: e.id, at: e.at.toISOString(), code: e.code, title: e.title, book: e.book, by: e.by, hash: e.hash, data: e.data, src: e.src };
+    });
+    localStorage.setItem("pelorus-demo-synced", JSON.stringify({ vessel: "MV Sample Star", t: Date.now(), entries: out }));
+  } catch (x) {}
+}
+
+// ---------- ui helpers ----------
+function toast(m) { var t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2800); }
+function closeModal() { $("#modal").innerHTML = ""; }
+function modal(title, html, wire) {
+  $("#modal").innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="box"><header><b>' + esc(title) + '</b><button class="btn sm" id="mx" aria-label="Close">Close</button></header><div class="body">' + html + '</div></div></div>';
+  $("#mx").onclick = closeModal; if (wire) wire($("#modal .body"));
+}
+function pinModal(title, who, done, officersOnly) {
+  var typed = "", offs = officersOnly || S.officers;
+  var sel = '<label class="f"><span>Officer</span><select id="pw">' + offs.map(function (o) { return '<option value="' + o.id + '"' + (o.id === who ? " selected" : "") + ">" + esc(o.name + " · " + o.rank) + "</option>"; }).join("") + "</select></label>";
+  modal(title, sel + '<div class="dots" id="pd"></div><div class="err" id="pe" role="alert"></div><div class="pad" id="pp"></div><p class="small muted" style="margin:10px 0 0">Demo PIN is 1234. Signing always asks for the PIN, in the real system too.</p>', function (b) {
+    function paint() { $("#pd").innerHTML = [0, 1, 2, 3].map(function (i) { return '<i class="' + (i < typed.length ? "on" : "") + '"></i>'; }).join(""); }
+    var keys = ["1","2","3","4","5","6","7","8","9","C","0","OK"];
+    $("#pp").innerHTML = keys.map(function (k) { return '<button data-k="' + k + '">' + k + "</button>"; }).join("");
+    function go() {
+      if (typed === S.pin) { var o = offs.filter(function (x) { return x.id === $("#pw").value; })[0]; closeModal(); done(o); }
+      else { typed = ""; paint(); $("#pe").textContent = "Wrong PIN. Try 1234 in this demo."; }
+    }
+    $("#pp").onclick = function (ev) { var k = ev.target.getAttribute("data-k"); if (!k) return; if (k === "C") typed = ""; else if (k === "OK") return go(); else if (typed.length < 4) { typed += k; if (typed.length === 4) { paint(); return go(); } } $("#pe").textContent = ""; paint(); };
+    b.addEventListener("keydown", function (ev) { if (/^[0-9]$/.test(ev.key)) $("#pp [data-k='" + ev.key + "']").click(); else if (ev.key === "Enter") go(); else if (ev.key === "Backspace") { typed = typed.slice(0, -1); paint(); } });
+    paint(); $("#pw").focus();
+  });
+}
+function srcBadge(e) { return e.src === "NMEA" ? '<span class="badge nmea">NMEA</span>' : '<span class="badge">MANUAL</span>'; }
+function stateBadge(s) { return '<span class="badge ' + (s === "SIGNED" ? "ok" : s === "APPROVED" ? "caution" : "") + '">' + s + "</span>"; }
+function signers(e) {
+  var eng = e.book === "Engine" || e.book === "ORB I";
+  return S.officers.filter(function (o) { return o.role === "Master" || (eng ? o.role === "Engine" : o.role === "Deck OOW"); });
+}
+function officer() { return S.officers.filter(function (o) { return o.id === S.who; })[0]; }
+
+// draft form (used by quick events, manual entry, hourly)
+function draftForm(code, title, book) {
+  var n = nav(), live = n.st === "live";
+  function nmf(id, label, val, unit) {
+    return '<label class="f"><span>' + label + (live && val !== null ? ' <span class="badge nmea">NMEA</span>' : "") + '</span><input id="' + id + '" ' + (live && val !== null ? 'class="nm num" ' : 'class="num" ') + 'value="' + (live && val !== null ? esc(val) : "") + '" placeholder="' + (live ? "" : "enter manually") + '" autocomplete="off"></label>';
+  }
+  modal(title, '<p class="small muted" style="margin-top:0">' + (live ? "Fields with a blue edge were filled by the NMEA feed. Check and change them: the sensor is not the record." : "No live feed (" + n.st + "). Nothing is pre-filled; the officer types the values.") + "</p>" +
+    '<div class="grid g2">' + nmf("fp", "Position", live ? dmm(n.lat, true) + "  " + dmm(n.lon, false) : null) + nmf("fs", "SOG kn", live ? n.sog.toFixed(1) : null) + nmf("fh", "Heading °T", live ? Math.round(n.hdg) : null) + nmf("fw", "Wind", live ? "NE " + Math.round(n.wspd) + " kn" : null) + nmf("fd", "Depth m", live ? Math.round(n.depth) + " m" : null) +
+    '</div><label class="f"><span>Remarks</span><input id="fr" placeholder="optional"></label><div class="row"><div class="sp"></div><button class="btn pri" id="fsv">Save as Pending</button></div>', function () {
+    $("#fsv").onclick = function () {
+      var d = { pos: $("#fp").value.trim(), sog: $("#fs").value.trim(), hdg: $("#fh").value.trim(), wind: $("#fw").value.trim(), depth: $("#fd").value.trim() };
+      if ($("#fr").value.trim()) d.remarks = $("#fr").value.trim();
+      if (!d.pos || !d.sog || !d.hdg) { toast("Position, SOG and heading are required"); return; }
+      var anyNm = live && $("#fp").classList.contains("nm");
+      mk(code, title, book, d, anyNm ? "NMEA" : "Manual"); closeModal(); toast("Saved as Pending. Approve, then sign with PIN."); go("logbook");
+    };
+  });
+}
+
+// ---------- views ----------
+var VIEWS = [["home","Home"],["voyage","Voyage"],["logbook","Logbook"],["tasks","Tasks"],["orders","Orders"],["tanks","Tanks"],["reports","Reports"],["settings","Settings"]];
+function go(v) { S.view = v; renderTabs(); render(); window.scrollTo(0, 0); try { location.hash = v; } catch (x) {} }
+function renderTabs() {
+  $("#tabs").innerHTML = VIEWS.map(function (v) { return '<button role="tab" aria-selected="' + (S.view === v[0]) + '" data-v="' + v[0] + '">' + v[1] + (v[0] === "orders" && S.orders.some(function (o) { return !o.read; }) ? ' <span class="badge caution">1</span>' : "") + (v[0] === "logbook" && S.entries.some(function (e) { return e.state === "PENDING"; }) ? ' <span class="badge">' + S.entries.filter(function (e) { return e.state === "PENDING"; }).length + "</span>" : "") + "</button>"; }).join("");
+}
+function renderPills() {
+  var st = feedStatus(), cls = st === "live" ? "ok" : st === "manual" ? "caution" : "alarm";
+  var label = { live: "NMEA live", no_feed: "NMEA no feed", no_fix: "NMEA no fix", invalid_checksum: "NMEA bad checksum", manual: "Manual entry" }[st];
+  var sy = !S.online ? ["alarm", "Offline · " + S.queue + " queued"] : S.queue > 0 ? ["caution", "Syncing " + S.queue] : ["ok", "Office in sync"];
+  $("#pills").innerHTML = '<span class="pill ' + cls + '"><i></i>' + label + '</span><span class="pill ' + sy[0] + '"><i></i>' + sy[1] + '</span><span class="pill mono">' + hhmm(utcNow()) + ":" + pad(utcNow().getUTCSeconds()) + ' UTC</span><span class="pill">v' + S.version + "</span>";
+}
+function val(v, fmt, unit) { return v === null ? '<span class="val blank">—</span>' : fmt(v) + (unit ? "<small>" + unit + "</small>" : ""); }
+function navCards() {
+  var n = nav(), st = n.st;
+  var note = st === "live" ? '<span class="badge nmea">NMEA</span>' : '<span class="badge alarm">' + st + "</span>";
+  return '<div class="grid g4" id="navcards">' +
+    '<div class="card"><div class="body"><div class="lab">Position ' + note + '</div><div class="num" style="font-size:18px;margin-top:6px;color:var(--ink-strong)" data-b="pos">' + (n.lat === null ? '<span class="val blank">—</span>' : dmm(n.lat, true) + "<br>" + dmm(n.lon, false)) + "</div></div></div>" +
+    '<div class="card"><div class="body"><div class="lab">SOG / COG</div><div class="big num" data-b="sog">' + val(n.sog, function (v) { return v.toFixed(1); }, "kn") + '</div><div class="muted num small" data-b="cog">' + (n.cog === null ? "—" : "COG " + pad(Math.round(n.cog), 3) + "°") + "</div></div></div>" +
+    '<div class="card"><div class="body"><div class="lab">Heading</div><div class="big num" data-b="hdg">' + val(n.hdg, function (v) { return pad(Math.round(v), 3); }, "°T") + '</div><div class="muted small">Source: HEHDT</div></div></div>' +
+    '<div class="card"><div class="body"><div class="lab">Wind · Depth</div><div class="num" style="font-size:18px;margin-top:6px;color:var(--ink-strong)" data-b="wd">' + (n.wspd === null ? '<span class="val blank">—</span>' : "NE " + Math.round(n.wspd) + " kn<br>" + Math.round(n.depth) + " m") + "</div></div></div></div>";
+}
+function pendingRows(list) {
+  return list.map(function (e) { return "<tr><td class='num'>" + hhmm(e.at) + "Z</td><td>" + esc(e.title) + " " + srcBadge(e) + "</td><td>" + stateBadge(e.state) + "</td><td style='text-align:right;white-space:nowrap'>" + actions(e) + "</td></tr>"; }).join("");
+}
+function actions(e) {
+  if (e.state === "PENDING") return '<button class="btn sm acc" data-act="approve" data-id="' + e.id + '">Approve</button>';
+  if (e.state === "APPROVED") return '<button class="btn sm pri" data-act="sign" data-id="' + e.id + '">Sign with PIN</button>';
+  return "";
+}
+function vHome() {
+  var pend = S.entries.filter(function (e) { return e.state !== "SIGNED"; });
+  return "<h1>Home</h1><p class='lead'>Status board of the bridge. Values come only from the live feed: when the feed drops they go blank, the last good value is never shown.</p>" + navCards() +
+    '<div class="grid g21" style="margin-top:14px"><div class="card"><header><h2>Pending approvals</h2><span class="badge">' + pend.length + '</span></header><div class="scroll"><table><tbody id="pendbody">' + (pend.length ? pendingRows(pend) : '<tr><td class="muted">Nothing pending. Use a quick action to create a draft.</td></tr>') + "</tbody></table></div></div>" +
+    '<div class="card"><header><h2>Quick actions</h2></header><div class="body grid" style="gap:8px">' +
+    '<button class="btn" data-q="SBE|Stand-by engine|Deck">SBE · Stand-by engine</button><button class="btn" data-q="POB|Pilot on board|Deck">POB · Pilot on board</button><button class="btn" data-q="EOSP|End of sea passage|Deck">EOSP · End of sea passage</button><button class="btn" data-q="POS|Hourly position|Deck">Hourly position</button><button class="btn" data-q="WX|Weather observation|Deck">Weather observation</button>' +
+    '<p class="small muted" style="margin:4px 0 0">Codes are Pelorus codes, not IMO codes.</p></div></div></div>' +
+    '<div class="card" style="margin-top:14px"><header><h2>Watch tasks</h2><span class="muted small">Next hourly fix 00:00 UTC</span></header><div class="body small muted">Hourly position, weather, steering check at 2300. Finished tasks become one Pending entry each.</div></div>';
+}
+function vVoyage() {
+  return "<h1>Voyage</h1><p class='lead'>Passage plan with port ETAs. Sample data.</p><div class='grid g3'><div class='card'><div class='body'><div class='lab'>SOG</div><div class='big num'>12.4<small>kn</small></div></div></div><div class='card'><div class='body'><div class='lab'>Next waypoint ETA</div><div class='big num'>21:40<small>UTC</small></div></div></div><div class='card'><div class='body'><div class='lab'>To Rotterdam</div><div class='big num'>1,128<small>NM</small></div></div></div></div>" +
+    "<div class='card' style='margin-top:14px'><header><h2>Ports</h2></header><div class='scroll'><table><thead><tr><th>Port</th><th>Role</th><th>ETA / ETD (UTC)</th><th>Status</th></tr></thead><tbody>" + S.ports.map(function (p) { return "<tr><td>" + esc(p.n) + "</td><td>" + esc(p.role) + "</td><td class='num'>" + esc(p.eta) + "</td><td>" + (p.ok ? '<span class="badge ok">DONE</span>' : '<span class="badge">PLANNED</span>') + "</td></tr>"; }).join("") + "</tbody></table></div></div>" +
+    "<div class='card' style='margin-top:14px'><header><h2>Voyage plan · Algeciras to Rotterdam</h2></header><div class='body small'><p style='margin:0 0 6px'>Appraisal, planning, execution and monitoring recorded in four steps; each is a Pending entry the officer signs.</p>" + ["Appraisal", "Planning", "Execution", "Monitoring"].map(function (s, i) { return "<div class='stage " + (i < 3 ? "done" : "run") + "'><span class='d'>" + (i < 3 ? "✓" : "") + "</span>" + s + "</div>"; }).join("") + "</div></div>";
+}
+var BOOKS = [["Deck", "Deck log"], ["Engine", "Engine log"], ["ORB I", "Oil Record Book I"], ["ORB II", "Oil Record Book II"], ["Garbage", "Garbage Record Book"], ["Ballast", "Ballast Water Record Book"]];
+var BOOK_CODES = { "Engine": [["ER_WH", "Engine watch handover"], ["ME_OPS", "Main engine operation"], ["FO_CHG", "Fuel oil changeover"]], "ORB I": [["ORB1-C", "(C) Bunkering of fuel or bulk lubricating oil"], ["ORB1-E", "(E) Oil residues, sludge"], ["ORB1-I", "(I) Oily bilge water"]], "ORB II": [["ORB2-A", "(A) Loading of oil cargo"], ["ORB2-C", "(C) Discharge of oil cargo"], ["ORB2-F", "(F) Ballasting of cargo tanks"]], "Garbage": [["GRB-A", "Discharge into the sea"], ["GRB-B", "Incineration"], ["GRB-C", "Discharge to a facility"]], "Ballast": [["BWRB-1", "Ballast operation"], ["BWRB-2", "Exchange"], ["BWRB-3", "Discharge ashore"]] };
+function bookForm(book) {
+  var codes = BOOK_CODES[book];
+  modal("New entry · " + (BOOKS.filter(function (b) { return b[0] === book; })[0][1]), '<label class="f"><span>Entry type</span><select id="bc">' + codes.map(function (c) { return '<option value="' + c[0] + '">' + esc(c[1]) + "</option>"; }).join("") + '</select></label><label class="f"><span>Details (required)</span><input id="bd2" placeholder="what, where, how much"></label><p class="small muted">Pelorus codes, not IMO forms. A tank list and quantities are asked in the real form.</p><div class="row"><div class="sp"></div><button class="btn pri" id="bsv">Save as Pending</button></div>', function () {
+    $("#bsv").onclick = function () { var d = $("#bd2").value.trim(); if (!d) { toast("Details are required"); return; } mk($("#bc").value, $("#bc").selectedOptions[0].textContent, book, { remarks: d }, "Manual"); closeModal(); renderTabs(); render(); toast("Saved as Pending. Approve, then sign with PIN."); };
+  });
+}
+function vLogbook() {
+  var ch = chain(), bn = BOOKS.filter(function (b) { return b[0] === S.book; })[0][1];
+  var h = "<h1>Logbook</h1><p class='lead'>Choose the book. Drafts are approved in one tap and signed with the officer's PIN. A signed entry is never overwritten: a correction is a new revision. One hash chain covers all books.</p>" +
+    '<div class="seg" role="group" aria-label="Book" style="margin-bottom:12px;flex-wrap:wrap">' + BOOKS.map(function (b) { return '<button data-book="' + b[0] + '" aria-pressed="' + (S.book === b[0]) + '" style="padding:6px 12px;font-size:13px">' + b[1] + "</button>"; }).join("") + "</div>" +
+    '<div class="row" style="margin-bottom:12px"><button class="btn acc" id="newm">New manual entry</button><button class="btn" id="vch">Verify hash chain</button><button class="btn" id="tam">Demo: tamper with a signed entry</button><span class="sp"></span><span class="small muted" id="chainmsg">' + (S.verifyMsg || "") + "</span></div>" +
+    '<div class="card"><div class="scroll"><table><thead><tr><th>UTC</th><th>Entry</th><th>Position / data</th><th>Source</th><th>State</th><th>Signed by</th><th></th></tr></thead><tbody>';
+  S.entries.filter(function (e) { return e.book === S.book; }).forEach(function (e) {
+    var d = e.data, bad = !ch.ok && ch.at === e;
+    h += "<tr" + (e.sup ? ' style="opacity:.55"' : "") + "><td class='num'>" + pad(e.at.getUTCDate()) + " " + hhmm(e.at) + "Z</td><td><b" + (e.sup ? ' style="text-decoration:line-through"' : "") + ">" + esc(e.title) + "</b> <span class='mono muted small'>" + e.code + (e.rev > 1 ? " r" + e.rev : "") + "</span>" + (e.office ? ' <span class="badge caution">OFFICE REVISION</span>' : "") + (e.sup ? ' <span class="badge">SUPERSEDED</span>' : "") + "</td>" +
+      "<td class='num small'>" + esc(d.pos || "") + "<br>" + esc((d.sog ? d.sog + " kn · " : "") + (d.hdg ? d.hdg + "°T · " : "") + (d.wind || "") + (d.depth ? " · " + d.depth : "")) + (d.remarks ? "<br><i>" + esc(d.remarks) + "</i>" : "") + "</td><td>" + srcBadge(e) + "</td><td>" + stateBadge(e.state) + (e.state === "SIGNED" ? (e.synced ? ' <span class="badge ok">SYNCED</span>' : ' <span class="badge caution">QUEUED</span>') : "") + "</td><td class='small'>" + esc(e.by || "—") + (e.hash ? "<div class='hash" + (bad ? " broken" : "") + "'>" + (bad ? "CHAIN BROKEN " : "") + e.hash.slice(0, 16) + "…<br>prev " + e.prev.slice(0, 8) + "…</div>" : "") + "</td><td style='white-space:nowrap'>" + actions(e) + (e.state === "SIGNED" && !e.sup && !e.office ? ' <button class="btn sm" data-act="correct" data-id="' + e.id + '">Correct</button>' : "") + "</td></tr>";
+  });
+  return h + "</tbody></table></div></div>";
+}
+var FORMS = [
+  ["Preparation for sea", ["Main engine tested ahead / astern", "Steering gear tested, both pumps", "Navigation lights and shapes checked", "GMDSS and VHF tested", "Charts and publications corrected", "Passage plan approved by Master"]],
+  ["Anchoring", ["Anchor and windlass ready, brake free", "Position and swing circle checked", "Anchor watch established", "Engine on notice"]],
+  ["Watch handover", ["Course, speed and traffic reviewed", "Night orders read and understood", "Alarms and equipment status reviewed"]],
+  ["Pilotage and mooring", ["Pilot card exchanged", "Master-pilot exchange held", "Mooring parties and tugs confirmed"]]
+];
+function vTasks() {
+  return "<h1>Tasks</h1><p class='lead'>Checklist forms from the company procedures. A finished form becomes one Pending entry with its form reference. Sample wording only.</p><div class='grid g2'>" + FORMS.map(function (f, i) { return "<div class='card'><header><h2>" + f[0] + "</h2><span class='badge'>" + f[1].length + " items</span></header><div class='body'><button class='btn pri' data-form='" + i + "'>Open form</button></div></div>"; }).join("") + "</div>";
+}
+function vOrders() {
+  return "<h1>Orders</h1><p class='lead'>Master's and night orders. The OOW reads and signs the order with a PIN; the Master sees who has read it.</p>" + S.orders.map(function (o) {
+    return "<div class='card' style='margin-bottom:12px'><header><h2>" + esc(o.title) + "</h2>" + (o.read ? '<span class="badge ok">READ AND SIGNED</span>' : '<span class="badge caution">UNREAD</span>') + "</header><div class='body'><p style='margin-top:0;max-width:68ch'>" + esc(o.text) + "</p><p class='small muted'>Issued by " + esc(o.from) + "</p>" + (o.read ? "" : "<button class='btn pri' data-read='" + o.id + "'>Read and sign</button>") + "</div></div>";
+  }).join("");
+}
+function vTanks() {
+  return "<h1>Tanks</h1><p class='lead'>Remaining on board (ROB) by tank. Changes are recorded as a Pending entry, not edited in place.</p><div class='card'><div class='body'>" + S.tanks.map(function (t, i) {
+    var p = Math.round(t.v / t.cap * 100);
+    return "<div class='tank'><b>" + t.n + "</b><div><div class='bar-track'><div class='bar-fill' style='width:" + p + "%'></div></div><span class='small muted num'>" + p + " % of " + t.cap + " m³</span></div><input class='num' data-tank='" + i + "' value='" + t.v + "' aria-label='" + t.n + " ROB m3'></div>";
+  }).join("") + "<div class='row' style='margin-top:12px'><button class='btn pri' id='rob'>Record ROB as Pending</button></div></div></div>";
+}
+function vReports() {
+  var c = chain();
+  return "<h1>Reports</h1><p class='lead'>Inspector PDF for a chosen date range: fixed pages, a chained page seal and a QR that opens the public verification page. This is a preview of the layout, not a real document.</p><div class='grid g2'><div class='card'><header><h2>Inspector PDF</h2></header><div class='body'><label class='f'><span>Book</span><select id='rb'><option>Deck log</option><option>Engine log</option><option>Oil Record Book Part I</option><option>Garbage Record Book</option><option>Ballast Water Record Book</option></select></label><label class='f'><span>Period</span><select><option>Last 24 hours</option><option>Last 7 days</option><option>Selected range</option></select></label><div class='row'><button class='btn acc' id='mkpdf'>Build preview</button></div><p class='small muted'>Chain status now: " + (c.ok ? '<span class="badge ok">INTACT · ' + c.n + " signed</span>" : '<span class="badge alarm">BROKEN</span> no report is produced from a broken chain') + "</p></div></div><div class='card'><header><h2>Preview</h2></header><div class='body' id='pdfbox'><p class='muted small' style='margin:0'>Press Build preview.</p></div></div></div>";
+}
+function vSettings() {
+  var st = feedStatus(), up = S.upd;
+  var feed = '<div class="card"><header><h2>NMEA feed</h2><span class="badge ' + (st === "live" ? "ok" : "alarm") + '" id="fst">' + st + '</span></header><div class="body">' +
+    '<div class="grid g2"><label class="f"><span>Source</span><select id="fsrc"><option>NMEA 0183 · UDP :10110</option><option>NMEA 0183 · TCP</option><option>Signal K</option><option>Serial</option></select></label><div class="small muted">Checksummed sentences are parsed in this page. A bad checksum is rejected; a lost fix blanks the fields.</div></div>' +
+    '<div class="row" style="margin-bottom:10px"><button class="btn" id="ftoggle">' + (S.feedOn ? "Stop feed" : "Start feed") + '</button><button class="btn" data-fault="no_fix">Inject: lose GPS fix</button><button class="btn" data-fault="bad_checksum">Inject: bad checksum</button><button class="btn" data-fault="none">Clear fault</button></div>' +
+    '<label class="check" style="border:0;padding-top:0"><input type="checkbox" id="fm"' + (S.forceManual ? " checked" : "") + '><span><b>Force manual entry</b><br><span class="small muted">Ignore the feed completely. Entries are typed by the officer.</span></span></label>' +
+    '<div class="console" id="console" aria-live="off"></div><p class="small muted" style="margin:6px 0 0">Valid <b class="num" id="rx">0</b> · rejected <b class="num" id="bd">0</b></p></div></div>';
+  var sync = '<div class="card"><header><h2>Office sync</h2><span class="badge ' + (S.online ? "ok" : "alarm") + '">' + (S.online ? "ONLINE" : "OFFLINE") + '</span></header><div class="body"><p class="small muted" style="margin-top:0">The ship is the single writer. When the link drops, logging continues; signed entries queue and go out when it returns.</p><div class="row" style="margin-bottom:10px"><button class="btn ' + (S.online ? "" : "acc") + '" id="link">' + (S.online ? "Cut the satellite link" : "Restore the link") + '</button><button class="btn" id="offrev">Simulate office correction</button></div><div class="grid g3"><div><div class="lab">Queued</div><div class="big num">' + S.queue + '</div></div><div><div class="lab">Last sync</div><div class="num">' + (S.lastSync ? hhmm(S.lastSync) + ":" + pad(S.lastSync.getUTCSeconds()) + "Z" : "—") + '</div></div><div><div class="lab">Chain</div><div>' + (chain().ok ? '<span class="badge ok">INTACT</span>' : '<span class="badge alarm">BROKEN</span>') + "</div></div></div><p class='small muted'>If the office and the ship disagree, the ship record is kept. An office correction arrives as a separate revision.</p></div></div>";
+  var upd = '<div class="card"><header><h2>Software update</h2><span class="badge">v' + S.version + '</span></header><div class="body">' + updBody() + "</div></div>";
+  return "<h1>Settings</h1><p class='lead'>The three things worth showing to a visitor: the NMEA feed, the office link and the update.</p><div class='grid g2'>" + feed + "<div class='grid' style='align-content:start'>" + sync + upd + "</div></div>";
+}
+function updBody() {
+  var u = S.upd, steps = ["Verify the signed manifest", "Back up the ship database", "Pull images by digest", "Restart services", "Health check"];
+  if (u.state === "idle") return "<p class='small muted' style='margin-top:0'>Updates are online, signed and pinned by digest. The ship database is backed up first; an unhealthy start rolls back automatically.</p><button class='btn pri' id='uchk'>Check for update</button>";
+  if (u.state === "checking") return "<p class='muted'>Contacting the update server and checking the manifest signature…</p>";
+  if (u.state === "avail") return "<p style='margin-top:0'><b>v" + u.target + " available</b> <span class='badge'>signature OK</span></p><ul class='small muted' style='margin:0 0 10px 18px'><li>Faster hourly form</li><li>Tank list improvements</li><li>Sync retry back-off</li></ul><label class='check' style='border:0'><input type='checkbox' id='ufail'" + (u.failTest ? " checked" : "") + "><span class='small'>Demo: make the health check fail (shows the rollback)</span></label><button class='btn acc' id='uapply'>Apply with Master PIN</button>";
+  if (u.state === "run" || u.state === "done" || u.state === "rolled") {
+    var h = steps.map(function (s, i) { var c = u.state === "run" && i === u.step ? "run" : (i < u.step || u.state === "done") ? "done" : (u.state === "rolled" && i === u.step ? "fail" : ""); return '<div class="stage ' + c + '"><span class="d">' + (c === "done" ? "✓" : c === "fail" ? "!" : "") + "</span>" + s + "</div>"; }).join("");
+    if (u.state === "done") h += "<p><span class='badge ok'>UPDATED</span> Now on v" + S.version + ". Logging was not interrupted.</p>";
+    if (u.state === "rolled") h += "<p><span class='badge caution'>ROLLED BACK</span> Health check failed, v" + S.version + " restored from the backup. The log is intact.</p><button class='btn' id='uchk'>Check again</button>";
+    return h;
+  }
+}
+
+function render() {
+  var m = $("#screen");
+  m.innerHTML = { home: vHome, voyage: vVoyage, logbook: vLogbook, tasks: vTasks, orders: vOrders, tanks: vTanks, reports: vReports, settings: vSettings }[S.view]();
+  wire();
+}
+function refreshLive() {
+  renderPills();
+  if (S.view === "home") { var n = nav(), box = $("#navcards"); if (box && !document.activeElement.closest("#modal")) box.outerHTML = navCards(); }
+  if (S.view === "settings") {
+    var c = $("#console"); if (c) { c.innerHTML = S.lines.slice(-14).map(function (l) { return '<div class="' + l.c + '">' + esc(l.t) + "</div>"; }).join(""); c.scrollTop = c.scrollHeight; }
+    var s = feedStatus(), f = $("#fst"); if (f) { f.textContent = s; f.className = "badge " + (s === "live" ? "ok" : "alarm"); }
+    if ($("#rx")) { $("#rx").textContent = S.rx; $("#bd").textContent = S.bad; }
+  }
+}
+function wire() {
+  var m = $("#screen");
+  m.onclick = function (ev) {
+    var bk = ev.target.closest("[data-book]"); if (bk) { S.book = bk.getAttribute("data-book"); render(); return; }
+    var t = ev.target.closest("[data-act],[data-q],[data-form],[data-read],[data-fault],button[id]"); if (!t) return;
+    var id = t.id, act = t.getAttribute("data-act"), e;
+    if (act) {
+      e = S.entries.filter(function (x) { return x.id == t.getAttribute("data-id"); })[0];
+      if (act === "approve") { e.state = "APPROVED"; renderTabs(); render(); toast("Approved. Sign with PIN to make it official."); }
+      else if (act === "sign") pinModal("Sign entry · " + e.title, signers(e)[0].id, function (o) { sign(e, o); S.who = o.id; renderTabs(); render(); toast("Signed and sealed into the hash chain"); }, signers(e));
+      else if (act === "correct") modal("Correct entry", "<p class='small muted' style='margin-top:0'>The signed entry stays in the record. A correction is a new revision, struck through on the page.</p><label class='f'><span>Corrected SOG kn</span><input id='cv' class='num' value='" + esc(e.data.sog) + "'></label><label class='f'><span>Reason (required)</span><input id='cr'></label><button class='btn pri' id='cok'>Create revision</button>", function () {
+        $("#cok").onclick = function () { if (!$("#cr").value.trim()) { toast("A reason is required"); return; } var d = JSON.parse(JSON.stringify(e.data)); d.sog = $("#cv").value; d.remarks = "Correction: " + $("#cr").value.trim(); e.sup = true; var n = mk(e.code, e.title, e.book, d, "Manual"); n.rev = e.rev + 1; n.at = e.at; closeModal(); renderTabs(); render(); toast("Revision created as Pending"); };
+      });
+      return;
+    }
+    if (t.getAttribute("data-q")) { var q = t.getAttribute("data-q").split("|"); draftForm(q[0], q[1], q[2]); return; }
+    if (t.getAttribute("data-form")) { openForm(+t.getAttribute("data-form")); return; }
+    if (t.getAttribute("data-read")) { var o = S.orders.filter(function (x) { return x.id === t.getAttribute("data-read"); })[0]; pinModal("Sign as read · " + o.title, S.who, function (of) { o.read = true; S.who = of.id; renderTabs(); render(); toast("Order read and signed by " + of.name); }, S.officers.filter(function (x) { return x.role !== "Master"; })); return; }
+    if (t.getAttribute("data-fault")) { S.fault = t.getAttribute("data-fault"); S.feedOn = true; if (S.fault !== "none") log("-- operator injected: " + S.fault, "nofix"); toast("Fault: " + S.fault); render(); refreshLive(); return; }
+    if (id === "newm") { if (S.book === "Deck") draftForm("MAN", "Manual deck log entry", "Deck"); else bookForm(S.book); }
+    else if (id === "vch") { var c = chain(); S.verifyMsg = c.ok ? "Chain intact: " + c.n + " signed entries verified from genesis." : "Chain BROKEN at entry #" + c.at.id + ". Report production refused."; render(); }
+    else if (id === "tam") { var s = S.entries.filter(function (x) { return x.state === "SIGNED" && !x.sup && x.hash; }); if (!s.length) return; if (S.tampered) { S.tampered.data.sog = S.tampered.keep; S.tampered = null; S.verifyMsg = "Restored."; } else { var x = s[s.length - 1]; x.keep = x.data.sog; x.data.sog = "9.9"; S.tampered = x; S.verifyMsg = "Entry #" + x.id + " edited behind the system's back. Press Verify."; } render(); }
+    else if (id === "ftoggle") { S.feedOn = !S.feedOn; render(); }
+    else if (id === "link") { S.online = !S.online; render(); toast(S.online ? "Link restored. Queue flushes." : "Offline. Logging continues, entries queue."); }
+    else if (id === "offrev") { var tgt = S.entries.filter(function (x) { return x.synced && !x.office && !x.sup; })[0]; if (!tgt) { toast("Nothing synced yet. Sign an entry first."); return; } S.seq++; S.entries.unshift({ id: S.seq, rev: tgt.rev + 1, code: tgt.code, title: tgt.title, book: tgt.book, at: tgt.at, data: tgt.data, src: "Office", state: "SIGNED", by: "Office (DPA)", hash: null, prev: null, synced: true, office: true, sup: false }); toast("Office correction arrived as a separate revision. The ship record was not changed."); render(); }
+    else if (id === "uchk") { if (!S.online) { toast("No link. Updates need the connection."); return; } S.upd.state = "checking"; render(); setTimeout(function () { S.upd.state = "avail"; if (S.view === "settings") render(); }, 900); }
+    else if (id === "uapply") { pinModal("Master PIN · apply update", "master", function () { S.upd.failTest = $("#ufail") ? $("#ufail").checked : S.upd.failTest; runUpdate(); }, S.officers.filter(function (x) { return x.role === "Master"; })); }
+    else if (id === "rob") { var d = {}; S.tanks.forEach(function (t2) { d[t2.n] = t2.v; }); var ee = mk("ROB", "Tank ROB readings", "ORB II", { pos: "Tank soundings", sog: "", hdg: "", remarks: S.tanks.map(function (t2) { return t2.n + " " + t2.v + " m³"; }).join(" · ") }, "Manual"); go("logbook"); toast("Saved as Pending"); }
+    else if (id === "mkpdf") buildPdf();
+  };
+  m.onchange = function (ev) {
+    var t = ev.target;
+    if (t.id === "fm") { S.forceManual = t.checked; renderPills(); toast(t.checked ? "Manual entry forced: feed ignored" : "Feed in use again"); }
+    if (t.hasAttribute("data-tank")) { var n = parseFloat(t.value); var k = S.tanks[+t.getAttribute("data-tank")]; if (isNaN(n) || n < 0 || n > k.cap) { toast("Value must be between 0 and " + k.cap); t.value = k.v; } else { k.v = n; render(); } }
+  };
+  if (S.view === "settings") refreshLive();
+}
+function openForm(i) {
+  var f = FORMS[i];
+  modal(f[0], f[1].map(function (x, k) { return '<label class="check"><input type="checkbox" class="ck"><span>' + esc(x) + "</span></label>"; }).join("") + '<div class="row" style="margin-top:12px"><span class="small muted sp" id="ckn">0 / ' + f[1].length + '</span><button class="btn pri" id="ffin" disabled>Finish</button></div>', function (b) {
+    b.addEventListener("change", function () { var n = b.querySelectorAll(".ck:checked").length; $("#ckn").textContent = n + " / " + f[1].length; $("#ffin").disabled = n < f[1].length; });
+    $("#ffin").onclick = function () { mk("FORM", f[0] + " (form)", "Deck", { pos: "Form reference: " + f[0], sog: "", hdg: "", remarks: "All " + f[1].length + " items checked" }, "Manual"); closeModal(); toast("One Pending entry created"); go("logbook"); };
+  });
+}
+function runUpdate() {
+  var u = S.upd; u.state = "run"; u.step = 0; render();
+  (function next() {
+    setTimeout(function () {
+      if (u.failTest && u.step === 4) { u.state = "rolled"; if (S.view === "settings") render(); return; }
+      u.step++;
+      if (u.step >= 5) { u.state = "done"; S.version = u.target; if (S.view === "settings") render(); renderPills(); return; }
+      if (S.view === "settings") render(); next();
+    }, 900);
+  })();
+}
+function buildPdf() {
+  var c = chain(), box = $("#pdfbox");
+  if (!c.ok) { box.innerHTML = "<p><span class='stamp'>NOT PRODUCED</span></p><p class='small muted'>The hash chain is broken, so no inspector report is made. Open the Logbook and restore the entry.</p>"; return; }
+  var rows = S.entries.filter(function (e) { return e.state === "SIGNED" && !e.sup; }).sort(function (a, b) { return a.at - b.at; });
+  var seal = sha256(rows.map(function (e) { return e.hash; }).join("|") + $("#rb").value);
+  box.innerHTML = '<div class="pdfpage"><h3>' + esc($("#rb").value) + ' · MV Sample Star · SAMPLE</h3><p style="margin:0 0 6px;font-size:11px">Page 1 of 1 · Signed entries only · Period as selected · Not an IMO form</p><table><thead><tr><th>UTC</th><th>Entry</th><th>Data</th><th>Signed</th></tr></thead><tbody>' + rows.map(function (e) { return "<tr><td>" + pad(e.at.getUTCDate()) + " " + hhmm(e.at) + "Z</td><td>" + esc(e.title) + "</td><td>" + esc((e.data.pos || "") + " " + (e.data.sog ? e.data.sog + " kn" : "")) + "</td><td>" + esc(e.by) + "</td></tr>"; }).join("") + '</tbody></table><div class="pdfseal"><canvas id="qr" width="64" height="64"></canvas><div>PAGE SEAL<br>' + seal + '<br>Verify: sample, not a live address</div></div></div>';
+  var cv = $("#qr").getContext("2d"), h = parseInt(seal.slice(0, 8), 16); cv.fillStyle = "#000";
+  for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) { var corner = (x < 5 && y < 5) || (x > 10 && y < 5) || (x < 5 && y > 10); h = (h * 1103515245 + 12345) & 0x7fffffff; if (corner ? (x % 4 === 0 || y % 4 === 0 || (x % 4 === 2 && y % 4 === 2)) : (h >> 8) & 1) cv.fillRect(x * 4, y * 4, 4, 4); }
+}
+
+// ---------- boot ----------
+function setTheme(t) { S.theme = t; document.documentElement.setAttribute("data-theme", t); try { localStorage.setItem("pelorus-demo-theme", t); } catch (x) {} document.querySelectorAll("#themeseg button").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-t") === t); }); }
+$("#themeseg").onclick = function (ev) { var t = ev.target.getAttribute("data-t"); if (t) setTheme(t); };
+$("#tabs").onclick = function (ev) { var b = ev.target.closest("[data-v]"); if (b) go(b.getAttribute("data-v")); };
+var saved = null; try { saved = localStorage.getItem("pelorus-demo-theme"); } catch (x) {}
+setTheme(saved || "day");
+var h0 = (location.hash || "").slice(1); if (VIEWS.some(function (v) { return v[0] === h0; })) S.view = h0;
+seedEntries();
+for (var i = 0; i < 4; i++) tick(); // warm the feed
+mk("POS", "Hourly position", "Deck", { pos: dmm(S.lat, true) + "  " + dmm(S.lon, false), sog: S.sog.toFixed(1), hdg: String(Math.round(S.hdg)), wind: "NE 17 kn", depth: "412 m" }, "NMEA");
+publish();
+renderTabs(); renderPills(); render();
+setInterval(tick, 1000);
+pinModal("Sign in · MV Sample Star", S.who, function (o) { S.who = o.id; toast("Signed in as " + o.name + " (demo)"); }, S.officers);
+})();
+</script>
+</body>
+</html>
