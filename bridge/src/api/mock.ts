@@ -74,7 +74,7 @@ export const DEMO_CREW: CrewMember[] = [
 
 // core auth.roles.ROLE_SIGNING_POLICY.
 const DECK: SigningPolicy["book_roles"]["deck"] = ["master", "oow"];
-const ENGINE: SigningPolicy["book_roles"]["engine"] = ["chief_engineer", "duty_engineer", "master"];
+const ENGINE: SigningPolicy["book_roles"]["engine"] = ["chief_engineer", "duty_engineer"];
 const DEMO_POLICY: SigningPolicy = {
   role_ranks: {
     master: ["master"],

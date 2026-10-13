@@ -9,10 +9,12 @@ would refuse.
 ``ROLE_SIGNING_POLICY`` follows who the regulations say signs each entry:
 
 - Deck log: the officer of the watch; the master.
-- Engine log: the engineer of the watch; the chief engineer; the master.
+- Engine log: the engineer of the watch; the chief engineer. The master does
+  not enter or sign engine-side lines: the master's part is the final
+  approve or reject (page countersignature, reject / send back).
 - Oil Record Book Part I (MARPOL Annex I reg. 17.4): the officer in charge
   of the machinery space operation. The master signs each completed page
-  and may sign an entry.
+  (countersign, not an entry signature).
 - Oil Record Book Part II (Annex I reg. 36.5): the officer in charge of the
   cargo/ballast operation, a deck officer. Master likewise.
 - Garbage Record Book (Annex V reg. 10.3.1): the officer in charge of the
@@ -20,7 +22,6 @@ would refuse.
 - Ballast Water Record Book (BWM Convention reg. B-2.5): the officer in
   charge of the ballast operation, deck or engine. Master likewise.
 - Annex VI records (fuel changeover, ODS, NOx tier): the engineer in charge.
-  Master likewise.
 - Cargo Record Book (Annex II reg. 15.3): the officer in charge of the cargo
   operation, a deck officer. Master likewise.
 
@@ -49,12 +50,12 @@ _ENGINE = frozenset({Role.DUTY_ENGINEER, Role.CHIEF_ENGINEER})
 
 ROLE_SIGNING_POLICY: Mapping[Book, frozenset[Role]] = {
     Book.DECK: _DECK,
-    Book.ENGINE: _ENGINE | {Role.MASTER},
-    Book.ORB_PART_I: _ENGINE | {Role.MASTER},
+    Book.ENGINE: _ENGINE,
+    Book.ORB_PART_I: _ENGINE,
     Book.ORB_PART_II: _DECK,
     Book.GARBAGE: _DECK | _ENGINE,
     Book.BALLAST_WATER: _DECK | _ENGINE,
-    Book.ANNEX_VI: _ENGINE | {Role.MASTER},
+    Book.ANNEX_VI: _ENGINE,
     Book.CARGO_RECORD: _DECK,
     Book.COMPASS: _DECK,
     Book.RADAR: _DECK,

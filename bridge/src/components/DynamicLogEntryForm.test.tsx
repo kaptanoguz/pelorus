@@ -61,7 +61,7 @@ describe("manual entry form", () => {
     fireEvent.change(field(/^Entry$/), { target: { value: "FO_CHANGEOVER" } });
     expect(field(/^Sulphur content of the new fuel \(% m\/m\) \*/)).toBeTruthy();
     const authors = Array.from((field(/Entered by/) as HTMLSelectElement).options).map((o) => o.value);
-    expect(authors).toEqual(["", "demo-master", "demo-ce"]);
+    expect(authors).toEqual(["", "demo-ce"]);
 
     fireEvent.change(field(/Entered by/), { target: { value: "demo-ce" } });
     fireEvent.change(field(/^To fuel/), { target: { value: "MGO" } });

@@ -10,7 +10,7 @@ from pelorus_core.hashing import verify_chain
 from pelorus_core.main import ShipSettings, create_ship_app
 from pelorus_core.tank_soundings import RobConfig, TankSpec
 
-from .test_auth import OOW
+from .test_auth import CHIEF, OOW
 from .test_ship_app import TOKEN, services  # noqa: F401
 
 CONFIG = RobConfig.model_validate(
@@ -53,7 +53,7 @@ def client(services):
     return TestClient(create_ship_app(services, ShipSettings(station_token=TOKEN)))
 
 
-def sound(client, tank="MDO1", officer=OOW.user_id, **kw):
+def sound(client, tank="MDO1", officer=CHIEF.user_id, **kw):
     body = {"officer_id": officer, "tank_id": tank, **kw}
     return client.post("/v1/tank-soundings", json=body)
 
@@ -106,7 +106,7 @@ def test_sounding_through_the_table_and_volume_entered(client, logbook):
     assert r.status_code == 201, r.text
     latest = r.json()["latest"]
     assert latest["rob_m3"] == 100 and latest["source"] == "table" and latest["rob_t"] == 99.0
-    assert latest["recorded_by_name"] == OOW.name
+    assert latest["recorded_by_name"] == CHIEF.name
     r = sound(client, "MDO1", rob_m3=22.5, note="after bunkering", reason="bunker")
     assert r.status_code == 201 and r.json()["latest"]["source"] == "entered" and r.json()["fill_percent"] == 56.2
     envs = list(logbook.store.read_all())
@@ -216,5 +216,26 @@ def test_read_only_licence_blocks_recording_but_not_reading(client, services):
     services.license = LicenseGuard("9876543", "/nonexistent/license.key", None, cache_seconds=0)
     c = TestClient(create_ship_app(services, ShipSettings(station_token=TOKEN)))
     assert c.get("/v1/tank-soundings").status_code == 200
-    r = c.post("/v1/tank-soundings", json={"officer_id": OOW.user_id, "tank_id": "MDO1", "rob_m3": 1})
+    r = c.post("/v1/tank-soundings", json={"officer_id": CHIEF.user_id, "tank_id": "MDO1", "rob_m3": 1})
     assert r.status_code == 403 and r.json()["detail"]["error"] == "license_read_only"
+
+
+# --- who may sound -----------------------------------------------------------------------------------
+
+
+def test_the_deck_officer_cannot_record_a_sounding(client):
+    r = sound(client, officer=OOW.user_id, rob_m3=10)
+    assert r.status_code == 403 and r.json()["detail"]["error"] == "not_authorized"
+    assert tank(client, "MDO1")["latest"] is None
+
+
+def test_the_chief_officer_may_sound_fresh_water_tanks_only(services, client):
+    from pelorus_core.auth import CrewMember
+    from pelorus_core.auth.roles import Role
+    from pelorus_core.models import Rank
+
+    mate = CrewMember(user_id="CO-ARSLAN", name="K. Arslan", rank=Rank.CHIEF_OFFICER, roles=(Role.OOW,))
+    services.auth.enrol(mate, "7413", ("MASTER-DEMIR", "4071"))
+    assert sound(client, "FW1", officer=mate.user_id, rob_m3=50).status_code == 201
+    assert sound(client, "MDO1", officer=mate.user_id, rob_m3=10).status_code == 403
+    assert sound(client, "FW1", officer=OOW.user_id, rob_m3=120).status_code == 403

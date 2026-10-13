@@ -94,14 +94,19 @@ def create_router(logbook: Logbook, directory: CrewDirectory, validation: Valida
             raise _err(404, "unknown_user", f"no active crew member {officer_id}")
         return cred.member.officer()
 
-    def require_book_role(entry_id: UUID, officer_id: str) -> None:
-        """The officer must hold a role that may sign the entry's book (the same table as signing)."""
+    def require_book_role(entry_id: UUID, officer_id: str, master_may: bool = False) -> None:
+        """The officer must hold a role that may sign the entry's book (the same table as signing).
+
+        The master is not in the engine-side tables: the master's part there is the final approve or reject,
+        so ``master_may`` lets the master through for dismiss and send-back on any book."""
         try:
             book = logbook.state(entry_id).current.book
         except KeyError as e:
             raise _err(404, "unknown_entry", f"no entry {entry_id}") from e
         cred = directory.get(officer_id)
         roles = frozenset(cred.member.roles) if cred is not None else frozenset()
+        if master_may and Role.MASTER in roles:
+            return
         if not roles & ROLE_SIGNING_POLICY.get(book, frozenset()):
             raise _err(403, "not_authorized", f"no role of this officer keeps the {book} book")
 
@@ -165,14 +170,14 @@ def create_router(logbook: Logbook, directory: CrewDirectory, validation: Valida
     def dismiss(entry_id: UUID, body: DismissBody) -> EntryState:
         """Reject, terminate ("Terminate" on the bridge): the flow ends, the line stays on record as dismissed."""
         who = officer(body.officer_id)
-        require_book_role(entry_id, body.officer_id)
+        require_book_role(entry_id, body.officer_id, master_may=True)
         return act(entry_id, body.revision, lambda: logbook.dismiss(entry_id, who, body.reason))
 
     @router.post("/{entry_id}/send-back", response_model=EntryState)
     def send_back(entry_id: UUID, body: DismissBody) -> EntryState:
         """Reject, one step back: the line returns to a pending draft with the reason on record."""
         who = officer(body.officer_id)
-        require_book_role(entry_id, body.officer_id)
+        require_book_role(entry_id, body.officer_id, master_may=True)
         return act(entry_id, body.revision, lambda: logbook.send_back(entry_id, who, body.reason))
 
     @router.patch("/{entry_id}/fields/{name}", response_model=EntryState)
