@@ -359,6 +359,15 @@ def create_app(
     def get_ship_head(v: ShipVessel) -> ChainHead:
         return v.ship_head()
 
+    @app.get("/v1/vessels/{imo}/ship-chain", response_model=list[EventEnvelope])
+    def get_ship_events(
+        v: ShipVessel,
+        after: Annotated[int, Query(ge=0)] = 0,
+        limit: Annotated[int, Query(ge=1, le=MAX_BATCH)] = MAX_BATCH,
+    ) -> list[EventEnvelope]:
+        """The mirrored ship chain, for rebuilding a ship whose own database was lost (``restore``)."""
+        return v.ship_events(after, limit)
+
     @app.post("/v1/vessels/{imo}/ship-chain", response_model=ChainHead)
     def push_ship_events(batch: PushBatch, v: ShipVessel) -> ChainHead:
         try:

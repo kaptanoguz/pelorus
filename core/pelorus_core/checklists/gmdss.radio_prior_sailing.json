@@ -5,7 +5,7 @@
   "category": "Radio",
   "description": "Checks and tests of the radio station before sailing.",
   "priority": "medium",
-  "scope": "any",
+  "scope": "port",
   "form_note": "In accordance with SOLAS and STCW. The radio operator with primary responsibility for radio communications during distress incidents carries these out. Each test line goes to the GMDSS radio log.",
   "master_verifies": false,
   "logs_under": [],
