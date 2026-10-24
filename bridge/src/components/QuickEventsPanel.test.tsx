@@ -93,11 +93,14 @@ describe("quick actions", () => {
 
   it("leave buttons with no clear log book disabled, with the reason", async () => {
     renderDashboard();
-    for (const label of ["Bunker operation", "Safety drill"]) {
-      const b = await button(label);
-      expect(b.disabled).toBe(true);
-      expect(b.title).not.toBe("");
-    }
+    const b = await button("Safety drill");
+    expect(b.disabled).toBe(true);
+    expect(b.title).not.toBe("");
+  });
+
+  it("opens the bunkering form from the deck log, as the ship server does", async () => {
+    renderDashboard();
+    expect((await button("Bunker operation")).disabled).toBe(false);
   });
 });
 
