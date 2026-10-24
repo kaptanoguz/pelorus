@@ -19,6 +19,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from .auth.crew import CrewDirectory
+from .auth.roles import Role
 from .checklist import ChecklistEngine, RunState, RunStatus
 from .logbook import Logbook
 from .models import Book
@@ -57,6 +58,19 @@ CREW_FIELDS = frozenset(
         "port_official",
     }
 )
+# Person fields that only make sense for some roles. A field absent here lists every active crew member.
+# The role set may depend on the book (a watch handover is deck or engine). Should nobody hold the roles
+# (crew not assigned yet), the field falls back to everyone rather than offering an empty list.
+_DECK_ROLES = frozenset({Role.OOW, Role.MASTER})
+_ENGINE_ROLES = frozenset({Role.DUTY_ENGINEER, Role.CHIEF_ENGINEER})
+_HANDOVER_ROLES: dict[Book, frozenset[Role]] = {Book.DECK: _DECK_ROLES, Book.ENGINE: _ENGINE_ROLES}
+CREW_ROLE_FILTERS: dict[str, Callable[[Book], frozenset[Role] | None]] = {
+    "handed_over_by": lambda book: _HANDOVER_ROLES.get(book),
+    "taken_over_by": lambda book: _HANDOVER_ROLES.get(book),
+    "duty_engineer": lambda book: _ENGINE_ROLES,
+    "cargo_watch": lambda book: _DECK_ROLES,
+    "approved_by": lambda book: frozenset({Role.MASTER}),
+}
 MULTI_FIELDS = frozenset(
     {
         "tanks",
@@ -139,20 +153,28 @@ class FormOptionsService:
         configured = [t.name for t in self.rob_config().tanks]
         return _uniq([*configured, *self.tank_names(), *self._history(TANK_FIELDS)])
 
-    def crew(self) -> list[str]:
-        return [m.name for m in self.directory.members() if m.active]
+    def crew(self, roles: frozenset[Role] | None = None) -> list[str]:
+        active = [m for m in self.directory.members() if m.active]
+        if roles:
+            fitting = [m for m in active if roles & set(m.roles)]
+            if fitting:
+                return [m.name for m in fitting]
+        return [m.name for m in active]
 
     def for_code(self, book: Book, entry_code: str, field_names: list[str]) -> FormOptions:
         planned, all_ports = self.ports()
-        tanks, crew = fixed_tanks(book) or self.tanks(), self.crew()
+        tanks = fixed_tanks(book, entry_code) or self.tanks()
         out: dict[str, FieldOptions] = {}
         for name in field_names:
             if name in PORT_FIELDS and all_ports:
                 out[name] = FieldOptions(source="ports", options=all_ports)
             elif name in TANK_FIELDS and tanks:
                 out[name] = FieldOptions(source="tanks", options=tanks, multi=name in MULTI_FIELDS)
-            elif name in CREW_FIELDS and crew:
-                out[name] = FieldOptions(source="crew", options=crew, multi=name in MULTI_FIELDS)
+            elif name in CREW_FIELDS:
+                pick = CREW_ROLE_FILTERS.get(name)
+                crew = self.crew(pick(book) if pick else None)
+                if crew:
+                    out[name] = FieldOptions(source="crew", options=crew, multi=name in MULTI_FIELDS)
         hint = None
         if book is Book.DECK and entry_code == "CARGO_OPS":
             hint = self._cargo(out, planned, all_ports)

@@ -5,7 +5,7 @@
   "category": "Radio",
   "description": "Radio station set for cargo operations.",
   "priority": "medium",
-  "scope": "any",
+  "scope": "port",
   "form_note": "In accordance with SOLAS and STCW. The radio operator with primary responsibility for radio communications during distress incidents carries these out. Each test line goes to the GMDSS radio log.",
   "master_verifies": false,
   "logs_under": [],

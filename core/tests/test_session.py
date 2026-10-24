@@ -173,7 +173,10 @@ def test_first_master_can_be_enrolled_before_anyone_can_sign_in(logbook, tmp_pat
 
 def test_login_is_on_by_default_in_a_ship_installation():
     assert settings_from_env({}).require_login is True
-    assert settings_from_env({"PELORUS_REQUIRE_LOGIN": "false"}).require_login is False
+    # Switching login off is a test-install setting: ignored unless PELORUS_ENV=development.
+    assert settings_from_env({"PELORUS_REQUIRE_LOGIN": "false"}).require_login is True
+    off = {"PELORUS_REQUIRE_LOGIN": "false", "PELORUS_ENV": "development"}
+    assert settings_from_env(off).require_login is False
     assert settings_from_env({"PELORUS_SESSION_IDLE_MIN": "90"}).session_idle == timedelta(minutes=90)
 
 

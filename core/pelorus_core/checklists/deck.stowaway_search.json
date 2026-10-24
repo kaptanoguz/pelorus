@@ -5,7 +5,7 @@
   "category": "Security",
   "description": "Search of the ship's spaces before departure and arrival, space by space.",
   "priority": "high",
-  "scope": "port",
+  "scope": "any",
   "form_note": "Carried out before departure and arrival as the Master decides, by a responsible officer assisted by crew members. Where possible a searched space is secured afterwards. Put the door number and remarks in the remark of each item. Signed by the Master.",
   "master_verifies": true,
   "logs_under": [],

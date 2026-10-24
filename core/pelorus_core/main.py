@@ -44,7 +44,9 @@ Settings (environment):
 - ``PELORUS_STATION_TOKEN``: shared secret for ``/engine-deck``; unset, those
   routes answer 503.
 - ``PELORUS_REQUIRE_LOGIN`` (default ``true``): every ``/v1`` route needs a session opened with a crew
-  member's PIN (``auth.session``) or the station token. ``false`` leaves the routes open on the LAN.
+  member's PIN (``auth.session``) or the station token. ``false`` leaves the routes open on the LAN, so it is
+  honoured only with ``PELORUS_ENV=development`` (the same rule as the licence bypass); anywhere else it is
+  ignored with a warning and login stays on.
 - ``PELORUS_SESSION_IDLE_MIN``: minutes without a request after which a session ends (720).
 - ``PELORUS_NMEA``: the navigation feed drafts take their snapshot from:
   ``udp:10110``, ``tcp:HOST:PORT``, ``signalk:HOST:PORT`` or
@@ -71,6 +73,7 @@ Settings (environment):
 # No `from __future__ import annotations`: FastAPI reads the annotations at runtime.
 
 import hmac
+import logging
 import os
 import socket
 from collections.abc import AsyncIterator, Callable, Mapping, Sequence
@@ -107,6 +110,8 @@ from .license_api import create_router as license_router
 from .license_validator import LicenseGuard, bypass_enabled, embedded_public_key, hardware_id
 from .logbook import Logbook
 from .logcodes import LOG_CODES, load_log_codes
+from .maintenance import IntegrityMonitor
+from .maintenance import create_router as integrity_router
 from .manual_entry import create_router as manual_entry_router
 from .marpol import CodeTable
 from .models import NmeaSnapshot
@@ -134,6 +139,8 @@ from .validation import ValidationService
 from .validation import create_router as validation_router
 from .voyage import VoyageService
 from .voyage import create_router as voyage_router
+
+log = logging.getLogger(__name__)
 
 DEV_ORIGINS: tuple[str, ...] = (
     "http://localhost:5173",
@@ -192,6 +199,7 @@ class ShipServices:
     updates: UpdateService | None = None  # None: the update routes answer "not set up"
     nmea: NmeaService | None = None  # None: no NMEA settings routes (tests that inject snapshot_provider)
     sync: ShipSyncRunner | None = None  # None: no office sync configured (PELORUS_OFFICE_URL unset)
+    integrity: IntegrityMonitor | None = None  # None: no scheduled chain check or backup (library and test use)
 
 
 def create_ship_app(services: ShipServices, settings: ShipSettings | None = None) -> Any:
@@ -212,6 +220,8 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        if services.integrity is not None:
+            services.integrity.start()
         yield
         for c in services.closers:
             c.close()
@@ -248,7 +258,14 @@ def create_ship_app(services: ShipServices, settings: ShipSettings | None = None
 
     @app.get("/health")
     def health() -> dict[str, str]:
-        return {"status": "ok", "vessel_imo": services.logbook.vessel_imo}
+        # Still "ok" when the chain check fails: the container must not be restarted over it; "integrity" says.
+        out = {"status": "ok", "vessel_imo": services.logbook.vessel_imo}
+        if services.integrity is not None:
+            out["integrity"] = services.integrity.summary()
+        return out
+
+    if services.integrity is not None:
+        app.include_router(integrity_router(services.integrity))
 
     validation = ValidationService(services.logbook, services.logbook.code_table, log_codes=services.log_codes)
     app.include_router(auth_router(services.auth, services.signing, validation))
@@ -380,6 +397,17 @@ def services_from_env(env: dict[str, str] | None = None) -> ShipServices:
     )
     services.profile = ShipProfileStore(db, imo, services.vessel, services.particulars_extra)
     services.closers.append(services.profile)
+    if db != ":memory:" and (env.get("PELORUS_BACKUP") or "on").strip().lower() not in ("off", "false", "0", "no"):
+        copy_dir = env.get("PELORUS_BACKUP_COPY_DIR")
+        services.integrity = IntegrityMonitor(
+            store,
+            Path(env.get("PELORUS_BACKUP_DIR") or Path(db).resolve().parent / "backups"),
+            Path(copy_dir) if copy_dir else None,
+            verify_every=timedelta(hours=float(env.get("PELORUS_VERIFY_HOURS") or 6)),
+            backup_every=timedelta(hours=float(env.get("PELORUS_BACKUP_HOURS") or 6)),
+            keep=int(env.get("PELORUS_BACKUP_KEEP") or 8),
+        )
+        services.closers.insert(0, services.integrity)  # stop the thread before the store closes
     services.nmea = NmeaService(services.profile, env.get("PELORUS_NMEA", ""))
     services.snapshot_provider = services.nmea.snapshot
     services.closers.append(services.nmea)
@@ -445,6 +473,14 @@ def _license_guard(env: Mapping[str, str], imo: str, db: str, store: SqliteEvent
     )
 
 
+def _require_login(env: Mapping[str, str]) -> bool:
+    off = (env.get("PELORUS_REQUIRE_LOGIN") or "true").strip().lower() in ("false", "0", "no")
+    if off and (env.get("PELORUS_ENV") or "").strip().lower() != "development":
+        log.warning("PELORUS_REQUIRE_LOGIN=false ignored: it only works with PELORUS_ENV=development")
+        return True
+    return not off
+
+
 def settings_from_env(env: dict[str, str] | None = None) -> ShipSettings:
     env = dict(os.environ if env is None else env)
     raw = env.get("PELORUS_CORS_ORIGINS")
@@ -452,7 +488,7 @@ def settings_from_env(env: dict[str, str] | None = None) -> ShipSettings:
     return ShipSettings(
         cors_origins=origins,
         station_token=env.get("PELORUS_STATION_TOKEN") or None,
-        require_login=(env.get("PELORUS_REQUIRE_LOGIN") or "true").strip().lower() not in ("false", "0", "no"),
+        require_login=_require_login(env),
         session_idle=timedelta(minutes=int(env.get("PELORUS_SESSION_IDLE_MIN") or 720)),
     )
 

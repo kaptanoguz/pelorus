@@ -136,6 +136,29 @@ version and image pins are kept in `.update.env`, so a later `docker compose up 
   public key is committed as `core/pelorus_core/update_public_key.pem`, a build trusts no update. A test installation
   can set `PELORUS_ENV=development` and `PELORUS_UPDATE_ALLOW_UNSIGNED=true`.
 
+## Backups and restore
+
+The ship server copies its database every 6 hours (only when something new was written) to `/data/backups` in the
+data volume, keeps the last 8, and checks each copy before it counts. `GET /v1/system/integrity` shows the last
+copy and the result of the hash chain check (also run at start and every 6 hours); `/health` carries the same
+word as `integrity`. A failed chain check does not stop the log, it is flagged.
+
+That volume sits on the ship's own disk. For a copy that survives the disk, mount a USB disk or a second drive
+into the backend container and set `PELORUS_BACKUP_COPY_DIR` to its path (a compose volume line such as
+`- /mnt/usb/pelorus:/backup`); a failed copy shows under `backup.second_copy_error`. The office mirror is the
+other copy.
+
+**Ship disk lost, office still has the log.** Install a fresh ship (same `.env`: `PELORUS_VESSEL_IMO`,
+`PELORUS_OFFICE_URL`, `PELORUS_OFFICE_SYNC_TOKEN`), stop it, then from `deploy/`:
+
+    docker compose stop backend
+    docker compose run --rm --no-deps backend python -m pelorus_core.restore
+    docker compose up -d backend
+
+It pulls the mirrored chain, checks every link and writes it into the empty ship database; it refuses a database
+that already holds events. What comes back is the log. Events written after the last sync, the crew table with
+PINs and the saved ship settings do not (the Master is set up again on the bridge, other crew from the office).
+
 ## After a power cut
 
 The ship server comes back by itself when the PC powers on again; nobody needs to log in. Three things make that

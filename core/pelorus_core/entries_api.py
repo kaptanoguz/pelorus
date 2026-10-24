@@ -194,8 +194,7 @@ def create_router(logbook: Logbook, directory: CrewDirectory, validation: Valida
             state = logbook.state(entry_id)
         except KeyError as e:
             raise _err(404, "unknown_entry", f"no entry {entry_id}") from e
-        if who.rank not in logbook.signing_policy.get(state.current.book, frozenset()):
-            raise _err(403, "not_authorized", f"{who.rank} does not keep the {state.current.book} log")
+        require_book_role(entry_id, body.officer_id)
         if state.status is not EntryStatus.PENDING:
             raise _err(409, "invalid_transition", "only a pending draft can be filled in")
         current = state.current.fields.get(name)

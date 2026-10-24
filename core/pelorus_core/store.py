@@ -14,7 +14,7 @@ from collections.abc import Iterator, Sequence
 from uuid import UUID
 
 from .events import GENESIS_HASH, EventEnvelope, NewEvent
-from .hashing import envelope_hash
+from .hashing import envelope_hash, verify_chain
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (
@@ -69,6 +69,37 @@ class SqliteEventStore:
                 self._db.backup(target)
             finally:
                 target.close()
+
+    def restore(self, envelopes: Sequence[EventEnvelope]) -> int:
+        """Load an already sealed chain (e.g. the office mirror) into an EMPTY store, all or nothing.
+
+        The chain is checked end to end first; a store that holds any event refuses, so a restore can never
+        mix two histories. Returns the number of events written."""
+        verify_chain(envelopes)
+        with self._lock:
+            if self.head()[0]:
+                raise ValueError("restore needs an empty event store")
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                for env in envelopes:
+                    self._db.execute(
+                        "INSERT INTO events (sequence, event_id, stream_id, stream_version, event_type, hash, body)"
+                        " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (
+                            env.sequence,
+                            str(env.event_id),
+                            str(env.stream_id),
+                            env.stream_version,
+                            env.payload.event_type,
+                            env.hash,
+                            env.model_dump_json(),
+                        ),
+                    )
+                self._db.execute("COMMIT")
+            except BaseException:
+                self._db.execute("ROLLBACK")
+                raise
+        return len(envelopes)
 
     def append(self, new: NewEvent, expected_version: int) -> EventEnvelope:
         """Seal and append one event.

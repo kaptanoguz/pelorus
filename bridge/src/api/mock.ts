@@ -513,11 +513,12 @@ const DEMO_EVENTS: (SuggestedEvent & { title?: string })[] = [
   {
     event_code: "BUNKER_OPERATION",
     label: "Bunker operation",
-    book: "orb_part_i",
-    reason: "Oil Record Book Part I",
+    book: "deck",
+    reason: "Deck log: bunkering commenced / completed",
     entry_code: null,
-    enabled: false,
-    disabled_reason: "Bunkering is entered by the engine department in ORB Part I; not opened from the bridge.",
+    opens_form: "BUNKER_OPS",
+    enabled: true,
+    disabled_reason: null,
   },
   {
     event_code: "SAFETY_DRILL",
