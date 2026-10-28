@@ -111,6 +111,7 @@ class AssignmentStore:
         self._db = sqlite3.connect(str(path), isolation_level=None, check_same_thread=False)
         self._db.execute("PRAGMA journal_mode=WAL")
         self._db.execute("PRAGMA busy_timeout=5000")
+        self._db.execute("PRAGMA synchronous=FULL")  # a power cut must not lose a committed change
         self._db.executescript(_SCHEMA)
         self._lock = threading.Lock()
 

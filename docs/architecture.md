@@ -54,7 +54,7 @@ accounts are made at the office and applied on the ship with a one-time temporar
 
 ## Safety copies
 
-Database copies every 6 hours to the data volume, optional second directory (USB), verified before they count.
+Database copies every hour to the data volume, optional second directory (USB), verified before they count.
 The office mirror is the off-ship copy. Restore procedure: `deploy/README.md`.
 
 ## Decisions on record

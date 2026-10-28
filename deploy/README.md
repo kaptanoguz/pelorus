@@ -138,8 +138,8 @@ version and image pins are kept in `.update.env`, so a later `docker compose up 
 
 ## Backups and restore
 
-The ship server copies its database every 6 hours (only when something new was written) to `/data/backups` in the
-data volume, keeps the last 8, and checks each copy before it counts. `GET /v1/system/integrity` shows the last
+The ship server copies its database every hour (only when something new was written) to `/data/backups` in the
+data volume, keeps the last 24, and checks each copy before it counts. `GET /v1/system/integrity` shows the last
 copy and the result of the hash chain check (also run at start and every 6 hours); `/health` carries the same
 word as `integrity`. A failed chain check does not stop the log, it is flagged.
 
