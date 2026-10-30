@@ -404,8 +404,8 @@ def services_from_env(env: dict[str, str] | None = None) -> ShipServices:
             Path(env.get("PELORUS_BACKUP_DIR") or Path(db).resolve().parent / "backups"),
             Path(copy_dir) if copy_dir else None,
             verify_every=timedelta(hours=float(env.get("PELORUS_VERIFY_HOURS") or 6)),
-            backup_every=timedelta(hours=float(env.get("PELORUS_BACKUP_HOURS") or 6)),
-            keep=int(env.get("PELORUS_BACKUP_KEEP") or 8),
+            backup_every=timedelta(hours=float(env.get("PELORUS_BACKUP_HOURS") or 1)),
+            keep=int(env.get("PELORUS_BACKUP_KEEP") or 24),
         )
         services.closers.insert(0, services.integrity)  # stop the thread before the store closes
     services.nmea = NmeaService(services.profile, env.get("PELORUS_NMEA", ""))

@@ -7,7 +7,7 @@ server in the background:
   chain that fails is reported (log, ``/v1/system/integrity``, ``/health``); the ship keeps accepting entries,
   because stopping the log is worse than a flagged one, and the office sync refuses a diverged chain anyway.
 - **Backup.** A consistent copy of the database file (``PELORUS_BACKUP_DIR``, default ``backups/`` next to the
-  database) every ``backup_every`` (default 6 h), only when the chain moved since the last copy. Each copy is
+  database) every ``backup_every`` (default 1 h), only when the chain moved since the last copy. Each copy is
   opened and checked (SQLite ``integrity_check``, event count, chain head) before it counts; a bad copy is
   removed. ``PELORUS_BACKUP_COPY_DIR`` (a USB disk, another drive) gets a second copy of each one. The last
   ``keep`` copies of each directory stay.
@@ -33,7 +33,7 @@ from .store import SqliteEventStore
 log = logging.getLogger(__name__)
 
 PREFIX = "auto-"  # the updater's pre-update copies use "pelorus-"; the two rotate separately
-DEFAULT_KEEP = 8
+DEFAULT_KEEP = 24
 
 
 def _now() -> datetime:
@@ -61,7 +61,7 @@ class IntegrityMonitor:
         backup_dir: Path | None,
         copy_dir: Path | None = None,
         verify_every: timedelta = timedelta(hours=6),
-        backup_every: timedelta = timedelta(hours=6),
+        backup_every: timedelta = timedelta(hours=1),
         keep: int = DEFAULT_KEEP,
         clock: Callable[[], datetime] = _now,
     ) -> None:
